@@ -43,3 +43,31 @@ ou changer un type = ajouter une étape à la fin de `MIGRATIONS` (avec test), j
 
 Copier `src/renderer/widgets/_template/` vers `src/renderer/widgets/<nom>/`, puis remplir `manifest.ts`
 et le composant. Rien d'autre à toucher : l'app découvre le dossier toute seule. Guide : `README.md`.
+
+<!-- cap:début · bloc géré par Cap, réécrit à chaque liaison : ne le modifie pas, mets tes propres règles en dehors -->
+## Cap : suivi de ce projet
+
+Ce projet est suivi dans **Cap** (l'app d'organisation de Hugo), objectif « Photon » (id `5b53fe8f-35f0-4b22-8167-1d127a070897`).
+Cap lit ce dépôt (commits, `CAP.md`, TODO du code) pour savoir où en est le projet et cocher ses tâches.
+Ces règles servent à ce que rien ne se perde et que Cap reste précis.
+
+### Tâches Cap (outils MCP `cap`)
+- Début de session : `lire_cap` avec `dossier` = ce dossier → tâches ouvertes du projet et leurs ids.
+- Tâche finie → `modifier_tache` avec `done: true`. Travail restant découvert → `ajouter_taches` (titre qui commence par un verbe, 15 à 90 min, `estimate_min`, `goal_id` = `5b53fe8f-35f0-4b22-8167-1d127a070897`), sans doublon.
+- Objectif en mode auto (`auto_sync: true` dans `lire_cap`) : fais-le sans demander, puis une ligne de compte rendu. Sinon : propose et attends l'accord de Hugo.
+
+### Commits
+- Message : `type: résumé court à l'impératif`, type parmi feat, fix, refactor, perf, docs, test, chore, style. Un commit = un seul changement cohérent.
+- Commit qui termine une tâche Cap : à la fin du message, après une ligne vide, ajoute `Cap-Task: <id de la tâche>` (une ligne par tâche). Cap coche ces tâches sans hésiter.
+- Jamais de secret (mot de passe, clé, `.env`) dans un commit.
+
+### Mémoire du projet : `CAP.md`
+`CAP.md` est la mémoire partagée du projet : Cap la lit, la prochaine session de Claude aussi. Ce qui n'est que dans ta mémoire perso est perdu pour Cap.
+Mets-le à jour à la fin de chaque session de travail et avant chaque commit important :
+- **État actuel** : réécris-le entièrement, 5 à 10 lignes, chacune préfixée `Fait :`, `En cours :`, `Prochaine étape :` ou `Bloquant :`.
+- **Décisions** : ajoute chaque choix technique ou produit qui compte, `AAAA-MM-JJ : décision (raison)`. N'en efface jamais : si une décision change, ajoute la nouvelle en disant ce qu'elle remplace.
+- **Journal** : ajoute une entrée EN HAUT, `AAAA-MM-JJ : ce qui a été fait → ce qui reste`, 1 à 3 lignes, faits concrets (fonctionnalités, fichiers, bugs), pas de blabla.
+
+### Code
+- Travail laissé pour plus tard : commentaire `TODO: …` (ou `FIXME: …` pour un bug connu), une phrase claire qui se comprend seule. Cap les relève.
+<!-- cap:fin -->
