@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import type { Toast, ToastLook } from '../shared/api'
 import { data } from './data'
 import type { NotifyOptions } from './notify'
+import { setIslandLook } from './island'
 
 const SIZE = { width: 400, height: 600 } // 4 cartes au plus, plus la place des ombres
 const LOOK_KEYS = ['accent', 'onAccent', 'font'] as const
@@ -133,4 +134,5 @@ export function setToastLook(raw: unknown): void {
     scale: v.scale as number
   }
   if (win && !win.isDestroyed()) win.webContents.send('toast:look', look)
+  setIslandLook(look) // même thème pour l'îlot
 }

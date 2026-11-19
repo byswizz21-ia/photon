@@ -28,6 +28,59 @@ export interface Settings {
   notifications: NotifySettings
   introSeen: boolean // animation de première ouverture déjà vue (ou passée)
   favorites: string[] // types de widgets en favori (étoile), en tête du menu « Ajouter »
+  island: IslandSettings // Îlot : pilule en haut de l'écran (src/main/island.ts)
+}
+
+// --- Îlot ---
+// Ce que devient l'îlot sur un écran : affiché, réduit à un point, ou caché.
+export type IslandRule = 'show' | 'dot' | 'hide'
+
+export interface IslandSettings {
+  enabled: boolean // désactivé par défaut
+  shape: 'float' | 'notch' // pilule flottante, ou encoche collée au bord haut
+  screen: 'primary' | 'mouse' | 'all' // all : un îlot par écran
+  offset: number // px entre le bord haut et la pilule flottante
+  show: { clock: boolean; music: boolean; timer: boolean } // contenu au repos
+  fullscreen: Exclude<IslandRule, 'show'> // app en plein écran (jeu, visio, vidéo)
+  apps: Record<string, IslandRule> // « jeu.exe » → règle, prioritaire sur la précédente
+}
+
+export const defaultIsland = (): IslandSettings => ({
+  enabled: false,
+  shape: 'float',
+  screen: 'primary',
+  offset: 8,
+  show: { clock: true, music: true, timer: true },
+  fullscreen: 'hide',
+  apps: {}
+})
+
+const ISLAND_RULES = ['show', 'dot', 'hide'] as const
+const MAX_ISLAND_APPS = 50
+
+function parseIsland(v: unknown): IslandSettings {
+  const d = defaultIsland()
+  if (!isObject(v)) return d
+  const show = isObject(v.show) ? v.show : {}
+  const apps = isObject(v.apps)
+    ? Object.entries(v.apps)
+        .filter(([exe, rule]) => isExeName(exe) && ISLAND_RULES.includes(rule as IslandRule))
+        .map(([exe, rule]) => [exe.toLowerCase(), rule as IslandRule] as const)
+        .slice(0, MAX_ISLAND_APPS)
+    : []
+  return {
+    enabled: v.enabled === true,
+    shape: oneOf(v.shape, ['float', 'notch'], d.shape),
+    screen: oneOf(v.screen, ['primary', 'mouse', 'all'], d.screen),
+    offset: int(v.offset, 0, 200, d.offset),
+    show: {
+      clock: show.clock !== false,
+      music: show.music !== false,
+      timer: show.timer !== false
+    },
+    fullscreen: oneOf(v.fullscreen, ['hide', 'dot'], d.fullscreen),
+    apps: Object.fromEntries(apps)
+  }
 }
 
 // Notifications de Photon, par source : [nom, quand elle arrive]. L'avertissement du
@@ -170,7 +223,8 @@ export const defaultSettings = (): Settings => ({
   sound: defaultSound(),
   notifications: { enabled: true, style: 'photon', sources: {} },
   introSeen: false,
-  favorites: []
+  favorites: [],
+  island: defaultIsland()
 })
 
 export const defaultSound = (): SoundSettings => ({
@@ -309,7 +363,8 @@ export function parseSettings(raw: unknown): Settings {
     // Types inconnus gardés (widget d'une version plus récente) ; doublons retirés.
     favorites: Array.isArray(v.favorites)
       ? [...new Set(v.favorites.filter(isName))].slice(0, 200)
-      : []
+      : [],
+    island: parseIsland(v.island)
   }
 }
 
