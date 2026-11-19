@@ -1,14 +1,15 @@
 // Noms des fichiers reçus du téléphone : jamais de chemin (pas de « ..\ »), jamais un nom
 // interdit par Windows, jamais d'écrasement (« photo (2).jpg »).
 
-const RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)/i
+// « nul .txt » vise aussi le périphérique NUL (espaces ignorés avant l'extension).
+const RESERVED = /^(con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³])\s*(\.|$)/i
 const MAX_LENGTH = 150 // caractères : marge sous la limite de 260 du chemin complet
 
 export function safeName(raw: string): string {
   const base = raw.split(/[\\/]/).pop() ?? ''
   const name = base
     .normalize('NFC')
-    .replace(/[\p{Cc}<>:"|?*]/gu, '_') // caractères de contrôle et interdits par Windows
+    .replace(/[\p{Cc}\p{Cf}<>:"|?*]/gu, '_') // contrôle, format (U+202E « gpj.exe »), interdits par Windows
     .replace(/^[\s.]+|[\s.]+$/g, '') // « .. », espaces et points en bord de nom
   if (!name) return 'fichier'
   const safe = RESERVED.test(name) ? `_${name}` : name

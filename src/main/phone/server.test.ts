@@ -128,3 +128,9 @@ test('télécommande : appairage par code, liste blanche, survit au QR fermé', 
   phoneStop()
   await expect(http(base)).rejects.toThrow()
 })
+
+test('QR fermé pendant le démarrage : aucun serveur ne reste ouvert', async () => {
+  const starting = phoneStart(false)
+  phoneClose()
+  expect((await starting).on).toBe(false)
+})

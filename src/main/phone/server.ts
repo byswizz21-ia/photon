@@ -49,6 +49,7 @@ interface Share {
 
 let share: Share | null = null
 let starting: Promise<PhoneState> | null = null
+let cancelled = false // QR fermé pendant le démarrage : le serveur ne doit pas rester ouvert
 let lastError = ''
 
 const sharing = (s: Share): boolean => Date.now() < s.until
@@ -77,6 +78,7 @@ export function phoneStart(remote: unknown): Promise<PhoneState> {
     setRemote(share, wanted)
     return Promise.resolve(phoneState())
   }
+  cancelled = false
   starting ??= start(wanted).finally(() => (starting = null))
   return starting
 }
@@ -112,9 +114,9 @@ async function start(remote: boolean): Promise<PhoneState> {
       resolve(typeof address === 'object' && address ? address.port : null)
     })
   })
-  if (port === null) {
+  if (port === null || cancelled) {
     server.close()
-    lastError = 'Impossible d’ouvrir le partage sur ce réseau.'
+    if (port === null) lastError = 'Impossible d’ouvrir le partage sur ce réseau.'
     return phoneState()
   }
   server.on('error', () => phoneStop())
@@ -142,14 +144,14 @@ async function start(remote: boolean): Promise<PhoneState> {
 
 // QR fermé : plus de fichiers ni d'appairage ; le serveur ne reste que pour une télécommande.
 export function phoneClose(): void {
-  if (!share) return
+  if (!share) return void (cancelled = starting !== null)
   share.until = 0
   check()
 }
 
 export function phoneStop(): void {
   const s = share
-  if (!s) return
+  if (!s) return void (cancelled = starting !== null)
   share = null
   clearInterval(s.timer)
   s.pairing.clear()
@@ -280,6 +282,20 @@ async function upload(s: Share, req: IncomingMessage, res: ServerResponse): Prom
   const length = Number(req.headers['content-length'])
   if (!Number.isSafeInteger(length) || length < 0) return reply(res, 411, 'Taille inconnue.')
   if (length > MAX_UPLOAD) return reply(res, 413, 'Fichier trop gros (2 Go au plus).')
+  s.uploads++ // réservé avant tout await : deux envois simultanés ne passent pas le contrôle ensemble
+  try {
+    await receive(s, req, res, length)
+  } finally {
+    s.uploads--
+  }
+}
+
+async function receive(
+  s: Share,
+  req: IncomingMessage,
+  res: ServerResponse,
+  length: number
+): Promise<void> {
   let raw = ''
   try {
     raw = decodeURIComponent(String(req.headers['x-file-name'] ?? ''))
@@ -299,7 +315,6 @@ async function upload(s: Share, req: IncomingMessage, res: ServerResponse): Prom
     })
   }
   if (!file) return reply(res, 409, 'Trop de fichiers du même nom.')
-  s.uploads++
   let total = 0
   try {
     await pipeline(
@@ -318,8 +333,6 @@ async function upload(s: Share, req: IncomingMessage, res: ServerResponse): Prom
     await file.close().catch(() => undefined) // déjà fermé si l'écriture a fini
     await fs.rm(path, { force: true })
     return reply(res, 400, 'Envoi interrompu.')
-  } finally {
-    s.uploads--
   }
   s.received++
   await shelfAdd([path])
