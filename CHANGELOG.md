@@ -1,5 +1,19 @@
 # Mises à jour
 
+## À venir
+
+### Nouveau
+
+- **Étagère** : dépose des fichiers depuis l'Explorateur, ressors-les en les glissant vers une
+  autre app (plusieurs à la fois avec Ctrl ou Maj), ouvre-les, retire-les. Fichier déplacé ou
+  supprimé : grisé. Liste commune à tous les profils.
+- **Vers mon téléphone** (Étagère) : QR code à scanner sur le même Wi-Fi, rien à installer. Le
+  téléphone télécharge les fichiers de l'étagère et envoie les siens dans Téléchargements ›
+  Photon (2 Go par fichier, jamais d'écrasement). Partage arrêté à la fermeture du QR ou après
+  10 min ; refusé sur un réseau « Public ».
+- **Télécommande** (option de l'Étagère, désactivée par défaut) : après un code à 4 chiffres tapé
+  dans Photon, le téléphone gère la musique, le volume, le micro et lance les apps du Lanceur.
+
 ## 1.5.0 · 6 novembre 2026
 
 ### Amélioré
