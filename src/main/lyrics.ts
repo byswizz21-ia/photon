@@ -1,4 +1,4 @@
-// Paroles synchronisées du design « Adapté » de Spotify (LRCLIB, gratuit, sans clé). Demandées
+// Paroles synchronisées des widgets de musique (LRCLIB, gratuit, sans clé). Demandées
 // par le widget quand le morceau change, jamais à l'ouverture de Photon : l'affichage n'attend pas.
 // Seuls titre, artiste et durée partent sur le réseau. Un résultat par morceau, gardé en mémoire.
 import { net } from 'electron'
@@ -34,7 +34,7 @@ async function download(
     duration: String(Math.round(duration))
   })
   const response = await net.fetch(`https://lrclib.net/api/get?${query}`, {
-    headers: { 'User-Agent': 'Photon (widget Spotify)' },
+    headers: { 'User-Agent': 'Photon (paroles des widgets musique)' },
     signal: AbortSignal.timeout(TIMEOUT_MS)
   })
   if (response.status === 404) return null

@@ -18,7 +18,7 @@
     save
   }: WidgetProps<MusicSettings> & {
     service: MusicService
-    custom: Component<{ source: MusicSource; track: MusicTrack }>
+    custom: Component<{ source: MusicSource; track: MusicTrack; lyrics: boolean }>
   } = $props()
 
   // Le service d'un widget ne change jamais : lu une fois.
@@ -36,6 +36,8 @@
     ytmusic: ['var(--brand-ytmusic)', 'var(--white)']
   }
   const isCustom = $derived(settings.design === 'custom')
+  // Paroles : réglage du widget ; jamais réglé, seul le design « Adapté » de Spotify les montre.
+  const lyrics = $derived(settings.lyrics ?? (service === 'spotify' && isCustom))
   let width = $state(0)
   let height = $state(0)
   const roomy = $derived(width >= CUSTOM_MIN.width && height >= CUSTOM_MIN.height)
@@ -74,6 +76,9 @@
       'Notification au changement de morceau (Photon caché)',
       settings.notify,
       (notify) => save({ ...settings, notify })
+    )}
+    {@render toggle('Afficher les paroles', lyrics, (value) =>
+      save({ ...settings, lyrics: value })
     )}
     {@render toggle(
       "Accent de l'app pris sur la pochette pendant la lecture",
@@ -114,9 +119,9 @@
     bind:clientHeight={height}
   >
     {#if isCustom && roomy}
-      <Custom {source} track={source.track} />
+      <Custom {source} track={source.track} {lyrics} />
     {:else}
-      <MusicPlayer {source} track={source.track} />
+      <MusicPlayer {source} track={source.track} {lyrics} />
     {/if}
   </div>
 {/if}

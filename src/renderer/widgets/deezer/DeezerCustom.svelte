@@ -12,9 +12,11 @@
   import WaveformIcon from 'phosphor-svelte/lib/WaveformIcon'
   import type { MusicTrack } from '../../../shared/api'
   import { clock, ratioAt, type MusicSource } from '../../lib/music/source.svelte'
+  import Lyrics from '../../lib/music/Lyrics.svelte'
   import Volume from '../../lib/music/Volume.svelte'
 
-  let { source, track }: { source: MusicSource; track: MusicTrack } = $props()
+  let { source, track, lyrics }: { source: MusicSource; track: MusicTrack; lyrics: boolean } =
+    $props()
 
   const progress = $derived(track.duration ? Math.min(1, track.time / track.duration) : 0)
   const seek = (event: MouseEvent): void => {
@@ -122,6 +124,8 @@
       </div>
     </div>
   </div>
+
+  {#if lyrics}<Lyrics {track} />{/if}
 
   <div class="progress">
     <span>{clock(track.time)}</span>

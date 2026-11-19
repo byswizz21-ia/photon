@@ -1,7 +1,8 @@
 <script lang="ts" module>
   import { cardPx } from './DesignPicker.svelte'
-  // Réglages communs aux widgets de musique : notification, accent pris sur la pochette, design.
-  export type MusicSettings = { notify: boolean; accent: boolean; design: string }
+  // Réglages communs aux widgets de musique : notification, accent pris sur la pochette, design,
+  // paroles (absent : affichées seulement sur le design « Adapté » de Spotify, comme avant).
+  export type MusicSettings = { notify: boolean; accent: boolean; design: string; lyrics?: boolean }
   export const MUSIC_DEFAULTS: MusicSettings = { notify: false, accent: false, design: 'sober' }
   // Place qu'il faut au design « Adapté » (3×3) ; la grille y agrandit la carte quand on le choisit.
   export const CUSTOM_MIN = cardPx(3, 3)
@@ -13,7 +14,7 @@
   // Design « Sobre », le même pour YT Music, Deezer, SoundCloud et Spotify (lib/music/) :
   // petite case : pochette + lecture ; moyenne : titre, like, progression, volume ; grande : aussi
   // « je n'aime pas », aléatoire, répéter et, pour YT Music, la file « À suivre » (clic = jouer ce
-  // morceau). Ce qu'un service n'offre pas (état null) n'a pas de bouton. La couleur de la
+  // morceau) et les paroles si le réglage est coché. Ce qu'un service n'offre pas (état null) n'a pas de bouton. La couleur de la
   // pochette teinte le fond du widget.
   import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon'
   import MusicNotesIcon from 'phosphor-svelte/lib/MusicNotesIcon'
@@ -27,10 +28,15 @@
   import ThumbsDownIcon from 'phosphor-svelte/lib/ThumbsDownIcon'
   import ThumbsUpIcon from 'phosphor-svelte/lib/ThumbsUpIcon'
   import { MUSIC_SERVICES, type MusicTrack } from '../../shared/api'
+  import Lyrics from './music/Lyrics.svelte'
   import { clock, type MusicSource } from './music/source.svelte'
   import Volume from './music/Volume.svelte'
 
-  let { source, track }: { source: MusicSource; track: MusicTrack } = $props()
+  let {
+    source,
+    track,
+    lyrics = false
+  }: { source: MusicSource; track: MusicTrack; lyrics?: boolean } = $props()
 
   const service = $derived(source.service)
   const name = $derived(MUSIC_SERVICES[service])
@@ -210,6 +216,7 @@
       </div>
     </div>
   </div>
+  {#if large && lyrics}<Lyrics {track} />{/if}
   {#if large && queue.length > 1}
     <span class="label queue-label">À suivre</span>
     <ul class="queue">
