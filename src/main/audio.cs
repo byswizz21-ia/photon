@@ -4,6 +4,7 @@
 //   volume <0-100>   mute <0|1>   device <id>   → même réponse que state
 //   apps             → {"apps":[{"id":"spotify","name":"Spotify","volume":80,"muted":false,"path":…}]}
 //   appvolume <id> <0-100>   → même réponse que apps (toutes les sessions de cette app)
+//   micmute          → {"micMuted":true} : coupe ou rétablit le micro par défaut (télécommande)
 // Changer de sortie passe par IPolicyConfig, interface non documentée mais stable depuis
 // Windows 7 (utilisée par SoundSwitch, AudioDeviceCmdlets…).
 using System;
@@ -283,6 +284,18 @@ namespace Photon {
           case "mute":
             Volume().SetMute(arg == "1", ref context);
             break;
+          case "micmute": {
+            IMMDevice mic;
+            Enumerator().GetDefaultAudioEndpoint(1, 0, out mic); // 1 : capture (micro)
+            Guid iid = typeof(IAudioEndpointVolume).GUID;
+            object result;
+            mic.Activate(ref iid, CLSCTX_ALL, IntPtr.Zero, out result);
+            IAudioEndpointVolume micVolume = (IAudioEndpointVolume)result;
+            bool muted;
+            micVolume.GetMute(out muted);
+            micVolume.SetMute(!muted, ref context);
+            return "{\"micMuted\":" + (muted ? "false" : "true") + "}";
+          }
           case "device":
             IPolicyConfig policy = (IPolicyConfig)new PolicyConfigClient();
             for (int role = 0; role < 3; role++) policy.SetDefaultEndpoint(arg, role); // console, multimédia, communications

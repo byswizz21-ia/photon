@@ -80,3 +80,14 @@ export async function audioAppIcon(id: unknown): Promise<string | null> {
   const path = apps.find((a) => a.id === id)?.path
   return path ? fileIcon(path) : null
 }
+
+// --- Téléphone (télécommande) ---
+// Coupe ou rétablit le micro par défaut. null : aucun micro (ou outil indisponible).
+export async function toggleMic(): Promise<boolean | null> {
+  try {
+    const raw = JSON.parse((await tool.send('micmute')) ?? 'null') as { micMuted?: unknown } | null
+    return typeof raw?.micMuted === 'boolean' ? raw.micMuted : null
+  } catch {
+    return null
+  }
+}
