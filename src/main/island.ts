@@ -51,6 +51,7 @@ const slots: Slot[] = []
 let look: ToastLook | null = null
 let timer: NodeJS.Timeout | undefined
 let ticking = false
+let quitting = false // Photon quitte : ses fenêtres vont être détruites, plus de tour
 let apps: ScreenApps = { fullscreen: new Map(), front: null }
 let base: Omit<IslandView, 'mode' | 'activity'> | null = null
 let musicService: MusicService | null = null
@@ -63,6 +64,10 @@ const settings = () => data.settings.island
 // Démarrage : branché une fois, la fenêtre de Photon sert à cacher l'îlot sous Photon plein écran.
 export function startIsland(photon: BrowserWindow): void {
   main = photon
+  app.on('before-quit', () => {
+    quitting = true
+    clearInterval(timer)
+  })
   photon.on('show', render)
   photon.on('hide', render)
   const replace = (): void => void (settings().enabled && tick())
@@ -71,7 +76,7 @@ export function startIsland(photon: BrowserWindow): void {
   screen.on('display-metrics-changed', replace)
   const on = (channel: string, run: (slot: Slot, ...args: unknown[]) => void): void => {
     ipcMain.on(channel, (event: IpcMainEvent, ...args: unknown[]) => {
-      const slot = slots.find((s) => s.win.webContents === event.sender)
+      const slot = slots.find((s) => !s.win.isDestroyed() && s.win.webContents === event.sender)
       if (slot) run(slot, ...args)
     })
   }
@@ -96,6 +101,7 @@ export function syncIsland(): void {
     for (const slot of slots.splice(0)) slot.win.destroy()
     for (const { timer: t } of activities.values()) clearTimeout(t)
     activities.clear()
+    base = null // réactivé : pas d'ancien contenu affiché avant le premier tour
     return
   }
   timer ??= setInterval(() => void tick(), TICK_MS)
@@ -189,12 +195,12 @@ function place(): void {
 }
 
 async function tick(): Promise<void> {
-  if (ticking || !settings().enabled) return
+  if (ticking || quitting || !settings().enabled) return
   ticking = true
   try {
     place()
     apps = await screenApps(NATIVE_WAIT_MS)
-    if (!settings().enabled) return
+    if (quitting || !settings().enabled) return
     place() // l'outil a pu répondre après un changement d'écrans
     const { apps: rules, fullscreen } = settings()
     for (const slot of slots) {
@@ -307,12 +313,14 @@ export function showIslandActivity(activity: IslandActivity): boolean {
   const covered = photonDisplay()
   const visible = slots.some((s) => s.rule === 'show' && s.display !== covered)
   if (!settings().enabled || !visible) return false
-  const shown = parseActivity(activity, `activity-${nextActivity++}`)
+  const fallback = `activity-${nextActivity++}`
+  const shown = parseActivity(activity, fallback)
   if (!shown) return false
   clearTimeout(activities.get(shown.id)?.timer)
   activities.delete(shown.id) // remise en dernier : la plus récente s'affiche
+  // Sans id, l'appelant ne pourrait jamais la retirer : sticky ignoré.
   const timer =
-    activity.sticky === true
+    activity.sticky === true && shown.id !== fallback
       ? undefined
       : setTimeout(() => hideIslandActivity(shown.id), activityMs(activity.durationMs))
   activities.set(shown.id, { shown, timer })
