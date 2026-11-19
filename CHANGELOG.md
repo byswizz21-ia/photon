@@ -1,5 +1,17 @@
 # Mises à jour
 
+## À venir
+
+### Nouveau
+
+- **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur
+  127.0.0.1, avec un jeton. `POST /notify` affiche une notification, `POST /tile` remplit le
+  nouveau widget **Tuiles**. Exemple PowerShell prêt à copier.
+- **Agents** : Photon dit quand une session Claude Code attend ta réponse ou a fini, et le widget
+  liste les sessions récentes. Hooks à copier dans Réglages (Claude Code sous Windows ou dans WSL).
+- **Micro coupé** : Ctrl+Alt+M (réglable) coupe ou rétablit le micro partout ; une carte reste
+  affichée tant qu'il est coupé. Widget **Appel** : bouton micro, app qui l'utilise, durée.
+
 ## 1.5.0 · 6 novembre 2026
 
 ### Amélioré
