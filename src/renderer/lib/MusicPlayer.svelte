@@ -1,9 +1,21 @@
 <script lang="ts" module>
   import { cardPx } from './DesignPicker.svelte'
   // Réglages communs aux widgets de musique : notification, accent pris sur la pochette, design,
-  // paroles (absent : affichées seulement sur le design « Adapté » de Spotify, comme avant).
-  export type MusicSettings = { notify: boolean; accent: boolean; design: string; lyrics?: boolean }
-  export const MUSIC_DEFAULTS: MusicSettings = { notify: false, accent: false, design: 'sober' }
+  // teinte du widget prise sur la pochette, paroles (absent : affichées seulement sur le design
+  // « Adapté » de Spotify, comme avant).
+  export type MusicSettings = {
+    notify: boolean
+    accent: boolean
+    design: string
+    tint: boolean
+    lyrics?: boolean
+  }
+  export const MUSIC_DEFAULTS: MusicSettings = {
+    notify: false,
+    accent: false,
+    design: 'sober',
+    tint: false
+  }
   // Place qu'il faut au design « Adapté » (3×3) ; la grille y agrandit la carte quand on le choisit.
   export const CUSTOM_MIN = cardPx(3, 3)
   export const musicMinSize = (settings: MusicSettings): typeof CUSTOM_MIN | null =>

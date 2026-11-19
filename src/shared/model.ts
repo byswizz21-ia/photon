@@ -103,6 +103,7 @@ export interface Theme {
   tint: string // '#rrggbb', couleur du verre du panneau (fond derrière les widgets)
   panelWidth: number // plein écran : largeur du panneau, 0,5 à 1 (part de l'écran)
   fill: boolean // plein écran : le panneau remplit tout l'écran, sans marge
+  musicTint: boolean // le verre prend la teinte de la pochette pendant la lecture
 }
 
 export interface WidgetInstance {
@@ -192,7 +193,8 @@ export const defaultTheme = (): Theme => ({
   font: { family: '', weight: 0, scale: 1 },
   tint: DEFAULT_TINT,
   panelWidth: 0.7,
-  fill: false
+  fill: false,
+  musicTint: false
 })
 
 export const defaultProfile = (): Profile => ({
@@ -352,7 +354,8 @@ export function parseTheme(raw: unknown): Theme {
     font: parseFont(v.font),
     tint: isHex(v.tint) ? v.tint : d.tint,
     panelWidth: num(v.panelWidth, 0.5, 1, d.panelWidth),
-    fill: v.fill === true
+    fill: v.fill === true,
+    musicTint: v.musicTint === true
   }
 }
 
