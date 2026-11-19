@@ -1,5 +1,15 @@
 # Mises à jour
 
+## À venir
+
+### Nouveau
+
+- **Presse-papiers complet** : garde aussi les images (miniature, recopie, glisser vers une
+  autre app), les fichiers copiés dans l'Explorateur (recopiés comme des fichiers, glissables) et
+  les liens (bouton pour les ouvrir). Recherche, filtres par type, « Tout effacer » (les épinglés
+  restent). L'historique survit au redémarrage (réglage pour ne garder que les épinglés) ; les
+  copies des gestionnaires de mots de passe ne sont jamais gardées. Les épingles d'avant sont reprises.
+
 ## 1.5.0 · 6 novembre 2026
 
 ### Amélioré
