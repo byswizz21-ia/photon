@@ -75,6 +75,10 @@ import { transit, transitLines, transitStops } from './transit'
 import { translate } from './translate'
 import { trash, trashEmpty, trashOpen } from './trash'
 import { httpsHref } from './web'
+import { bridgeStatus, newToken } from './bridge'
+import { removeTile, tiles } from './tiles'
+import { agents, forgetAgent } from './agents'
+import { call, setMic } from './mic'
 
 interface IpcActions {
   ready: () => void
@@ -100,7 +104,10 @@ const EDITABLE: readonly string[] = [
   'sound',
   'notifications',
   'introSeen',
-  'favorites'
+  'favorites',
+  // --- Point d'entrée local et micro ---
+  'bridge',
+  'micShortcut'
 ]
 
 const editable = (patch: unknown): Partial<Settings> =>
@@ -306,4 +313,15 @@ export function registerIpc(actions: IpcActions): void {
   })
   handle('photon:twitchLogout', twitchLogout)
   on('photon:toastLook', setToastLook)
+  // --- Point d'entrée local, agents Claude Code, micro ---
+  handle('photon:bridgeStatus', bridgeStatus)
+  handle('photon:bridgeNewToken', () =>
+    actions.updateSettings({ bridge: { ...data.settings.bridge, token: newToken() } })
+  )
+  handle('photon:tiles', tiles)
+  on('photon:tileRemove', removeTile) // id validé contre la liste
+  handle('photon:agents', agents)
+  on('photon:agentForget', forgetAgent)
+  handle('photon:call', call)
+  handle('photon:callMute', setMic) // booléen validé dans mic.ts
 }

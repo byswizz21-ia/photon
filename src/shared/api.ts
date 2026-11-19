@@ -1,5 +1,7 @@
 // Contrat du pont : seules ces fonctions passent entre l'interface et Windows (window.photon).
 import type { Profile, ProfileInfo, Settings, SoundPreset, Theme } from './model'
+import type { AgentSession, Tile } from './bridge'
+import type { CallState } from './call'
 
 export interface AppState {
   settings: Settings
@@ -657,6 +659,23 @@ export interface PhotonApi {
   ): Promise<{ feed: Feed<TwitchStream>; signedIn: boolean }>
   twitchLogin(): void // fenêtre de connexion de Twitch
   twitchLogout(): Promise<void>
+  // --- Point d'entrée local, agents Claude Code, micro ---
+  bridgeStatus(): Promise<BridgeStatus>
+  bridgeNewToken(): Promise<Settings> // nouveau jeton : les anciens scripts sont refusés
+  tiles(): Promise<Tile[]>
+  onTiles(callback: (tiles: Tile[]) => void): () => void
+  tileRemove(id: string): void
+  agents(): Promise<AgentSession[]>
+  onAgents(callback: (sessions: AgentSession[]) => void): () => void
+  agentForget(id: string): void
+  call(): Promise<CallState>
+  callMute(muted: boolean): Promise<CallState | null>
+}
+
+// État du serveur local (Réglages › Point d'entrée local).
+export interface BridgeStatus {
+  listening: boolean
+  error: string | null // « Port 47615 déjà pris »
 }
 
 // Fenêtre des notifications de Photon (src/main/toast.ts, src/renderer/toast/).
@@ -686,6 +705,7 @@ export interface ToastLook {
 export interface ToastApi {
   onShow(callback: (toast: Toast) => void): () => void
   onLook(callback: (look: ToastLook) => void): () => void
+  onHide(callback: (id: number) => void): () => void // carte retirée par Photon
   click(id: number, action: number): void // action -1 : la carte elle-même
   close(id: number): void // fermée, ou temps écoulé
   hover(inside: boolean): void // souris sur une carte : la fenêtre capte les clics

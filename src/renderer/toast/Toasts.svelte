@@ -40,6 +40,8 @@
     ring('notify', toast.sound, toast.preset)
   })
 
+  window.toasts.onHide((id) => leave(id))
+
   // Sortie animée ; Photon sait tout de suite que la carte est fermée.
   function leave(id: number, action?: number): void {
     if (leaving.includes(id) || !toasts.some((t) => t.id === id)) return

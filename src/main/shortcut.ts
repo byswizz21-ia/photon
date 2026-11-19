@@ -25,7 +25,8 @@ export function registerShortcut(
     lastPress = now
     if (!repeated) onPress()
   }
-  const candidates = [preferred, ...fallbacks.filter((s) => s !== preferred)]
+  // '' : raccourci désactivé, l'ancien est seulement libéré.
+  const candidates = [preferred, ...fallbacks.filter((s) => s !== preferred)].filter(Boolean)
   for (const accelerator of candidates.filter((s) => !taken.has(s))) {
     try {
       if (globalShortcut.register(accelerator, press)) {

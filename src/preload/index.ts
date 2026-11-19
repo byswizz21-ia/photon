@@ -131,7 +131,18 @@ const photon: PhotonApi = {
   releases: (settings) => ipcRenderer.invoke('photon:releases', settings),
   twitch: (settings) => ipcRenderer.invoke('photon:twitch', settings),
   twitchLogin: () => ipcRenderer.send('photon:twitchLogin'),
-  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout')
+  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout'),
+  // --- Point d'entrée local, agents Claude Code, micro ---
+  bridgeStatus: () => ipcRenderer.invoke('photon:bridgeStatus'),
+  bridgeNewToken: () => ipcRenderer.invoke('photon:bridgeNewToken'),
+  tiles: () => ipcRenderer.invoke('photon:tiles'),
+  onTiles: listen('photon:tiles'),
+  tileRemove: (id) => ipcRenderer.send('photon:tileRemove', id),
+  agents: () => ipcRenderer.invoke('photon:agents'),
+  onAgents: listen('photon:agents'),
+  agentForget: (id) => ipcRenderer.send('photon:agentForget', id),
+  call: () => ipcRenderer.invoke('photon:call'),
+  callMute: (muted) => ipcRenderer.invoke('photon:callMute', muted)
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

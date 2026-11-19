@@ -20,6 +20,7 @@
   import { play, type SoundName } from '../sound.svelte'
   import { app, reducedMotion, saveTheme } from '../state.svelte'
   import { importedFamily, importedFontName, resolvedAccent } from './apply.svelte'
+  import BridgeSettings from './BridgeSettings.svelte'
 
   let { onclose, onintro }: { onclose: () => void; onintro: () => void } = $props()
 
@@ -630,6 +631,8 @@
       Envoyer une notification d'essai
     </button>
   </section>
+  <!-- Point d'entrée local et micro -->
+  <BridgeSettings />
 </div>
 
 <style>

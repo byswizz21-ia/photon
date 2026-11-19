@@ -1,6 +1,8 @@
 // Modèle de données de Photon : types, valeurs par défaut et validation des JSON lus sur disque.
 // Les fonctions parse* reçoivent du JSON brut (non fiable) et renvoient un objet valide :
 // champ absent ou invalide → valeur par défaut ; racine invalide → erreur (le store passe au .bak).
+import { parseBridge, type BridgeSettings } from './bridge'
+import { MIC_SHORTCUTS } from './call'
 
 export type WindowMode = 'fullscreen' | 'window'
 
@@ -28,6 +30,9 @@ export interface Settings {
   notifications: NotifySettings
   introSeen: boolean // animation de première ouverture déjà vue (ou passée)
   favorites: string[] // types de widgets en favori (étoile), en tête du menu « Ajouter »
+  // --- Point d'entrée local et micro ---
+  bridge: BridgeSettings // serveur HTTP local (src/main/bridge.ts), désactivé par défaut
+  micShortcut: string // couper / rétablir le micro, '' = aucun raccourci
 }
 
 // Notifications de Photon, par source : [nom, quand elle arrive]. L'avertissement du
@@ -43,7 +48,11 @@ export const NOTIFY_SOURCES = {
   music: ['Musique', 'Changement de morceau (option de chaque lecteur)'],
   profiles: ['Profils automatiques', 'Bascule vers un autre profil'],
   birthdays: ['Anniversaires', 'La veille et le jour J, à partir de 9 h'],
-  subscriptions: ['Abonnements', 'La veille d’un prélèvement, 7 jours avant un abonnement annuel']
+  subscriptions: ['Abonnements', 'La veille d’un prélèvement, 7 jours avant un abonnement annuel'],
+  // --- Point d'entrée local et micro ---
+  bridge: ['Point d’entrée local', 'Messages envoyés par tes scripts (POST /notify)'],
+  agents: ['Claude Code', 'Une session attend ta réponse ou a fini (hooks)'],
+  call: ['Micro', 'Micro coupé par le raccourci, tant qu’il le reste']
 } as const
 export type NotifySource = keyof typeof NOTIFY_SOURCES
 
@@ -170,7 +179,9 @@ export const defaultSettings = (): Settings => ({
   sound: defaultSound(),
   notifications: { enabled: true, style: 'photon', sources: {} },
   introSeen: false,
-  favorites: []
+  favorites: [],
+  bridge: parseBridge(null),
+  micShortcut: MIC_SHORTCUTS[0]
 })
 
 export const defaultSound = (): SoundSettings => ({
@@ -309,7 +320,12 @@ export function parseSettings(raw: unknown): Settings {
     // Types inconnus gardés (widget d'une version plus récente) ; doublons retirés.
     favorites: Array.isArray(v.favorites)
       ? [...new Set(v.favorites.filter(isName))].slice(0, 200)
-      : []
+      : [],
+    bridge: parseBridge(v.bridge),
+    micShortcut:
+      typeof v.micShortcut === 'string' && v.micShortcut.length <= 60
+        ? v.micShortcut
+        : d.micShortcut
   }
 }
 

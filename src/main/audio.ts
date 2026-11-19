@@ -5,7 +5,7 @@ import source from './audio.cs?raw'
 import { nativeTool } from './native'
 import { fileIcon } from './system'
 
-const tool = nativeTool(source, 'Photon.Audio')
+export const tool = nativeTool(source, 'Photon.Audio') // partagé avec mic.ts (même PowerShell)
 let last: AudioState | null = null
 
 function parse(line: string | null): AudioState | null {
