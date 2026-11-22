@@ -115,7 +115,9 @@ export const NOTIFY_SOURCES = {
   // --- Point d'entrée local et micro ---
   bridge: ['Point d’entrée local', 'Messages envoyés par tes scripts (POST /notify)'],
   agents: ['Claude Code', 'Une session attend ta réponse ou a fini (hooks)'],
-  call: ['Micro', 'Micro coupé par le raccourci, tant qu’il le reste']
+  call: ['Micro', 'Micro coupé par le raccourci, tant qu’il le reste'],
+  // --- Widgets du lot 6 ---
+  sites: ['Sites en ligne', 'Site en panne puis revenu (option de chaque site)']
 } as const
 export type NotifySource = keyof typeof NOTIFY_SOURCES
 

@@ -17,6 +17,7 @@
   import PlugIcon from 'phosphor-svelte/lib/PlugIcon'
   import RobotIcon from 'phosphor-svelte/lib/RobotIcon'
   import MicrophoneSlashIcon from 'phosphor-svelte/lib/MicrophoneSlashIcon'
+  import GlobeIcon from 'phosphor-svelte/lib/GlobeIcon'
   import type { Toast } from '../../shared/api'
   import { NOTIFY_SOURCES } from '../../shared/model'
 
@@ -51,7 +52,8 @@
     // --- Point d'entrée local et micro ---
     bridge: PlugIcon,
     agents: RobotIcon,
-    call: MicrophoneSlashIcon
+    call: MicrophoneSlashIcon,
+    sites: GlobeIcon
   } as Record<string, typeof BellIcon>
 
   const LABELS: Record<string, string> = { always: 'Arrêt du PC', test: 'Photon' }

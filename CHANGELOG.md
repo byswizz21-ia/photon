@@ -48,6 +48,13 @@
 - **Accès rapides** : Wi-Fi, Bluetooth et mode d'alimentation d'un clic ; lumière nocturne,
   mode avion, économiseur de batterie et Ne pas déranger ouvrent la bonne page des Paramètres
   (clic droit sur une tuile : Paramètres).
+- **6 nouveaux widgets** :
+  - **Calculatrice** : calculs au clavier ou au pavé, derniers résultats à copier.
+  - **Devises** : conversion et paires favorites, au taux du jour de la BCE.
+  - **Qualité de l'air** : indice européen et pollens, avec un conseil (ville du widget Météo par défaut).
+  - **Soleil et lune** : lever, coucher, heure dorée, phase de la lune.
+  - **Progression** : part écoulée du jour, de la semaine, du mois, de l'année ou jusqu'à une date.
+  - **Sites en ligne** : vérifie que tes sites répondent, notification s'ils tombent puis reviennent.
 
 ## 1.5.0 · 6 novembre 2026
 

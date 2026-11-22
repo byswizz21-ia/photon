@@ -98,6 +98,11 @@ import {
   phoneStop
 } from './phone/server'
 import { quickOpen, quickPower, quickRadio, quickState } from './quick'
+// --- Widgets du lot 6 ---
+import { airQuality } from './airquality'
+import { currencies } from './currency'
+import { place } from './places'
+import { sites } from './uptime'
 
 interface IpcActions {
   ready: () => void
@@ -386,4 +391,9 @@ export function registerIpc(actions: IpcActions): void {
   on('photon:quickOpen', (page) => {
     if (quickOpen(page)) hideWindow('paramètres de Windows')
   })
+  // --- Widgets du lot 6 : caches seulement, réglages validés par chaque source ---
+  handle('photon:currencies', currencies)
+  handle('photon:airQuality', airQuality)
+  handle('photon:place', place)
+  handle('photon:sites', sites)
 }

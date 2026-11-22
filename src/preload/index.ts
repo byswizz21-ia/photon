@@ -169,7 +169,12 @@ const photon: PhotonApi = {
   quickState: () => ipcRenderer.invoke('photon:quickState'),
   quickRadio: (radio, on) => ipcRenderer.invoke('photon:quickRadio', radio, on),
   quickPower: (mode) => ipcRenderer.invoke('photon:quickPower', mode),
-  quickOpen: (page) => ipcRenderer.send('photon:quickOpen', page)
+  quickOpen: (page) => ipcRenderer.send('photon:quickOpen', page),
+  // --- Widgets du lot 6 ---
+  currencies: () => ipcRenderer.invoke('photon:currencies'),
+  airQuality: (settings) => ipcRenderer.invoke('photon:airQuality', settings),
+  place: (settings) => ipcRenderer.invoke('photon:place', settings),
+  sites: (settings) => ipcRenderer.invoke('photon:sites', settings)
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

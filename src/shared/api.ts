@@ -518,6 +518,48 @@ export interface Release {
   url: string
 }
 
+// --- Widgets du lot 6 : Devises, Qualité de l'air, Soleil et lune, Sites en ligne ---
+// Taux de la BCE (src/main/currency.ts) : unités pour 1 euro, euro compris.
+export interface CurrencyRates {
+  date: string // « 2026-11-18 », jour des taux
+  rates: Record<string, number>
+  previous: Record<string, number> // jour ouvré d'avant ; {} si inconnu
+}
+
+// Air et pollens (src/main/airquality.ts) : valeurs absentes = null.
+export interface AirQuality {
+  place: string
+  time: number // heure de la mesure (ms)
+  aqi: number | null // indice européen (0 = très bon, plus de 100 = extrêmement mauvais)
+  pm25: number | null // µg/m³
+  pm10: number | null
+  ozone: number | null
+  no2: number | null
+  pollens: Record<string, number | null> // grains/m³ : alder, birch, grass, mugwort, olive, ragweed
+}
+
+// Coordonnées d'une ville (géocodage Open-Meteo de src/main/weather.ts, lu par src/main/places.ts).
+export interface GeoPlace {
+  name: string
+  latitude: number
+  longitude: number
+  timezone: string // « Europe/Paris » ; '' si inconnu
+}
+
+// Site surveillé (src/main/uptime.ts).
+export interface SiteCheck {
+  at: number // ms
+  up: boolean
+  status: number | null // code HTTP ; null : pas de réponse
+  ms: number | null // latence jusqu'aux en-têtes
+}
+export interface SiteStatus {
+  url: string
+  last: SiteCheck
+  history: SiteCheck[] // plus ancien d'abord, 30 au plus
+  since: number // début de l'état actuel (en ligne ou en panne)
+}
+
 export interface PhotonApi {
   // Fenêtre et données
   load(): Promise<AppState>
@@ -699,6 +741,11 @@ export interface PhotonApi {
   quickRadio(radio: 'wifi' | 'bluetooth', on: boolean): Promise<QuickState | null>
   quickPower(mode: Exclude<PowerMode, 'other'>): Promise<QuickState | null>
   quickOpen(page: QuickPage): void // page des Paramètres de Windows ; Photon se cache
+  // --- Widgets du lot 6 (caches lus en fond, aucun appel réseau ici) ---
+  currencies(): Promise<Feed<CurrencyRates>>
+  airQuality(settings: Record<string, unknown>): Promise<Feed<AirQuality> | null> // null : pas de ville
+  place(settings: Record<string, unknown>): Promise<Feed<GeoPlace> | null> // null : pas de ville
+  sites(settings: Record<string, unknown>): Promise<Feed<SiteStatus> | null> // null : aucun site
 }
 
 // État du serveur local (Réglages › Point d'entrée local).
