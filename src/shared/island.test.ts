@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { activityMs, islandRule, parseActivity } from './island'
+import { defaultHud } from './hud'
 import { defaultIsland, parseSettings } from './model'
 
 const settings = {
@@ -56,6 +57,7 @@ test('réglages de l’îlot : désactivé par défaut, valeurs bornées, exes e
     offset: 200,
     show: { clock: true, music: false, timer: true },
     fullscreen: 'hide',
-    apps: { 'game.exe': 'dot' }
+    apps: { 'game.exe': 'dot' },
+    hud: defaultHud()
   })
 })

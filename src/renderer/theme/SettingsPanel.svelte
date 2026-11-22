@@ -20,6 +20,7 @@
   } from '../../shared/model'
   import type { DisplayInfo } from '../../shared/api'
   import { play, type SoundName } from '../sound.svelte'
+  import { HUD_KINDS, type HudKind } from '../../shared/hud'
   import { app, reducedMotion, saveTheme } from '../state.svelte'
   import { importedFamily, importedFontName, resolvedAccent } from './apply.svelte'
 
@@ -252,6 +253,7 @@
     ['timer', 'Pomodoro ou compte à rebours']
   ] as const
   const MAX_ISLAND_APPS = 50
+  const HUD_ITEMS = Object.entries(HUD_KINDS) as [HudKind, string][]
 
   function patchIsland(patch: Partial<IslandSettings>): void {
     void setting({ island: { ...app.settings.island, ...patch } })
@@ -723,6 +725,21 @@
             <span>{label}</span>
           </label>
         {/each}
+      </fieldset>
+      <fieldset class="field plain">
+        <legend class="line">Pop-ups système</legend>
+        {#each HUD_ITEMS as [key, label] (key)}
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={island.hud[key]}
+              onchange={(event) =>
+                patchIsland({ hud: { ...island.hud, [key]: event.currentTarget.checked } })}
+            />
+            <span>{label}</span>
+          </label>
+        {/each}
+        <small>Affichés dans l'îlot quand il est visible</small>
       </fieldset>
       <div class="field">
         <span class="line" aria-hidden="true">Jeu, vidéo ou visio en plein écran</span>

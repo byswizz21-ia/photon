@@ -37,6 +37,7 @@ créé au démarrage puis seulement affiché ou caché : l'ouverture est instant
 - **Îlot** (optionnel, Réglages › Îlot) : petite pilule en haut de l'écran, façon Dynamic Island,
   avec l'heure, la musique et le minuteur ; au survol, contrôles musique et prochain événement.
   Se cache ou se réduit à un point pendant un jeu ou une vidéo en plein écran, règles par app.
+  Pop-ups système dedans : volume, luminosité, sortie audio, chargeur, batterie faible, verrous.
 
 ## Widgets
 
@@ -198,7 +199,7 @@ const shown = showIslandActivity({
   kind: 'volume', // origine
   title: 'Volume',
   body: '42 %', // facultatif
-  icon: '🔊', // facultatif : 1 ou 2 caractères, ou image en data URL
+  icon: '🔊', // facultatif : 1 ou 2 caractères, ou image en data URL (sinon icône selon kind)
   progress: 0.42, // facultatif : barre de 0 à 1
   durationMs: 2000, // facultatif : 4 s par défaut (1 à 60 s)
   sticky: false, // true : reste jusqu'à hideIslandActivity(id)

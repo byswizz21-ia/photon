@@ -12,6 +12,9 @@
     écrans (un îlot par écran), distance du bord, contenu au repos.
   - Pendant un jeu, une visio ou une vidéo en plein écran : caché ou réduit à un point, au choix.
     Règles par app (toujours afficher, point, cacher).
+  - **Pop-ups système** dans l'îlot : volume et son coupé, luminosité (portable), sortie audio
+    changée, chargeur branché ou débranché, batterie faible (20 % et 10 %), Verr. Maj et Verr. Num.
+    Chacun se coupe dans Réglages › Îlot.
 
 ## 1.5.0 · 6 novembre 2026
 

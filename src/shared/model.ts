@@ -1,6 +1,7 @@
 // Modèle de données de Photon : types, valeurs par défaut et validation des JSON lus sur disque.
 // Les fonctions parse* reçoivent du JSON brut (non fiable) et renvoient un objet valide :
 // champ absent ou invalide → valeur par défaut ; racine invalide → erreur (le store passe au .bak).
+import { HUD_KINDS, defaultHud, type HudKind, type HudSettings } from './hud'
 
 export type WindowMode = 'fullscreen' | 'window'
 
@@ -43,6 +44,7 @@ export interface IslandSettings {
   show: { clock: boolean; music: boolean; timer: boolean } // contenu au repos
   fullscreen: Exclude<IslandRule, 'show'> // app en plein écran (jeu, visio, vidéo)
   apps: Record<string, IslandRule> // « jeu.exe » → règle, prioritaire sur la précédente
+  hud: HudSettings // pop-ups système affichés dans l'îlot (src/main/hud.ts)
 }
 
 export const defaultIsland = (): IslandSettings => ({
@@ -52,7 +54,8 @@ export const defaultIsland = (): IslandSettings => ({
   offset: 8,
   show: { clock: true, music: true, timer: true },
   fullscreen: 'hide',
-  apps: {}
+  apps: {},
+  hud: defaultHud()
 })
 
 const ISLAND_RULES = ['show', 'dot', 'hide'] as const
@@ -79,8 +82,16 @@ function parseIsland(v: unknown): IslandSettings {
       timer: show.timer !== false
     },
     fullscreen: oneOf(v.fullscreen, ['hide', 'dot'], d.fullscreen),
-    apps: Object.fromEntries(apps)
+    apps: Object.fromEntries(apps),
+    hud: parseHud(v.hud)
   }
+}
+
+// Pop-ups système : chacun actif sauf s'il est explicitement coupé (false).
+function parseHud(v: unknown): HudSettings {
+  const hud = isObject(v) ? v : {}
+  const kinds = Object.keys(HUD_KINDS) as HudKind[]
+  return Object.fromEntries(kinds.map((k) => [k, hud[k] !== false])) as HudSettings
 }
 
 // Notifications de Photon, par source : [nom, quand elle arrive]. L'avertissement du

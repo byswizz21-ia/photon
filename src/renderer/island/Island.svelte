@@ -2,7 +2,16 @@
   // Îlot : pilule en haut de l'écran (heure, musique, minuteur, ou activité du moment). Au
   // survol, elle s'ouvre en carte (contrôles musique, minuteur, prochain événement) puis se
   // referme quand la souris part. Clic : ouvre Photon. Animations sur transform et opacity.
+  import ArrowFatLinesUpIcon from 'phosphor-svelte/lib/ArrowFatLinesUpIcon'
+  import BatteryMediumIcon from 'phosphor-svelte/lib/BatteryMediumIcon'
+  import BatteryWarningIcon from 'phosphor-svelte/lib/BatteryWarningIcon'
   import CalendarDotsIcon from 'phosphor-svelte/lib/CalendarDotsIcon'
+  import HeadphonesIcon from 'phosphor-svelte/lib/HeadphonesIcon'
+  import NumpadIcon from 'phosphor-svelte/lib/NumpadIcon'
+  import PlugChargingIcon from 'phosphor-svelte/lib/PlugChargingIcon'
+  import SpeakerHighIcon from 'phosphor-svelte/lib/SpeakerHighIcon'
+  import SpeakerSlashIcon from 'phosphor-svelte/lib/SpeakerSlashIcon'
+  import SunIcon from 'phosphor-svelte/lib/SunIcon'
   import HourglassIcon from 'phosphor-svelte/lib/HourglassIcon'
   import MusicNotesIcon from 'phosphor-svelte/lib/MusicNotesIcon'
   import PauseIcon from 'phosphor-svelte/lib/PauseIcon'
@@ -14,6 +23,19 @@
   import { fontStack } from '../theme/apply.svelte'
 
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
+
+  // Activités sans icône à elles : icône selon leur origine (pop-ups système, src/shared/hud.ts).
+  const KIND_ICONS: Record<string, typeof SunIcon> = {
+    volume: SpeakerHighIcon,
+    mute: SpeakerSlashIcon,
+    brightness: SunIcon,
+    device: HeadphonesIcon,
+    charging: PlugChargingIcon,
+    battery: BatteryMediumIcon,
+    'battery-low': BatteryWarningIcon,
+    caps: ArrowFatLinesUpIcon,
+    num: NumpadIcon
+  }
 
   let view = $state<IslandView | null>(null)
   let now = $state(Date.now())
@@ -127,6 +149,11 @@
               <img src={a.icon} alt="" />
             {:else if a.icon}
               <span class="glyph" aria-hidden="true">{a.icon}</span>
+            {:else if KIND_ICONS[a.kind]}
+              {@const KindIcon = KIND_ICONS[a.kind]}
+              <span class="kind" data-kind={a.kind}
+                ><KindIcon size={16} weight="fill" aria-hidden="true" /></span
+              >
             {/if}
             <span class="title">{a.title}</span>
             {#if a.body}<span class="muted">{a.body}</span>{/if}
@@ -421,6 +448,15 @@
 
   .glyph {
     font-size: var(--text-15);
+  }
+
+  .kind {
+    display: flex;
+    color: var(--accent);
+  }
+
+  .kind[data-kind='battery-low'] {
+    color: var(--danger);
   }
 
   /* Progression : barre fine en bas de la pilule (transform seulement). */
