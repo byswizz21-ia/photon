@@ -39,7 +39,9 @@
   // Paroles : réglage du widget ; jamais réglé, seul le design « Adapté » de Spotify les montre.
   // « Teinter selon la pochette » : accent du widget et voile de fond pris sur la pochette.
   const cover = $derived(settings.tint ? source.colors : null)
-  const lyrics = $derived(settings.lyrics ?? (service === 'spotify' && isCustom))
+  const lyrics = $derived(
+    settings.lyrics === 'auto' ? service === 'spotify' && isCustom : settings.lyrics === 'on'
+  )
   let width = $state(0)
   let height = $state(0)
   const roomy = $derived(width >= CUSTOM_MIN.width && height >= CUSTOM_MIN.height)
@@ -80,7 +82,7 @@
       (notify) => save({ ...settings, notify })
     )}
     {@render toggle('Afficher les paroles', lyrics, (value) =>
-      save({ ...settings, lyrics: value })
+      save({ ...settings, lyrics: value ? 'on' : 'off' })
     )}
     {@render toggle('Teinter selon la pochette', settings.tint, (tint) =>
       save({ ...settings, tint })

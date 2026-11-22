@@ -67,6 +67,7 @@ import { hideWindow, logShown, ownsSender, resizeBar, setIntro } from './window'
 import { syncFeeds } from './feeds'
 import { freeGames } from './freegames'
 import { twitch, twitchLogin, twitchLogout } from './twitch'
+import { twitchChat, twitchChatClose, twitchChatOpen } from './twitchChat'
 import { footTeams, matches } from './matches'
 import { releases } from './releases'
 import { screenshotCopy, screenshotDelete, screenshotDrag, screenshots } from './screenshots'
@@ -305,5 +306,9 @@ export function registerIpc(actions: IpcActions): void {
     twitchLogin()
   })
   handle('photon:twitchLogout', twitchLogout)
+  // --- Chat Twitch --- (pseudo validé dans twitchChat.ts)
+  handle('photon:twitchChatOpen', twitchChatOpen)
+  handle('photon:twitchChat', twitchChat)
+  on('photon:twitchChatClose', twitchChatClose)
   on('photon:toastLook', setToastLook)
 }

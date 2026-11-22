@@ -657,6 +657,26 @@ export interface PhotonApi {
   ): Promise<{ feed: Feed<TwitchStream>; signedIn: boolean }>
   twitchLogin(): void // fenêtre de connexion de Twitch
   twitchLogout(): Promise<void>
+  // --- Chat Twitch (src/main/twitchChat.ts) ---
+  twitchChatOpen(channel: string): Promise<string | null> // pseudo retenu ; null : refusé
+  twitchChat(channel: string, version: number): Promise<TwitchChat | null> // null : pas ouvert
+  twitchChatClose(channel: string): void
+}
+
+// --- Chat Twitch (src/main/twitchChat.ts) : lecture seule, anonyme ---
+export interface TwitchChatMessage {
+  id: string
+  login: string // pseudo en minuscules
+  user: string // pseudo affiché
+  color: string // '#rrggbb' choisi sur Twitch ; '' si aucun
+  text: string
+  action: boolean // « /me »
+  badges: string[] // broadcaster, moderator, vip, subscriber, partner
+}
+export interface TwitchChat {
+  state: 'connecting' | 'live' | 'error' // error : coupé, reconnexion en cours
+  version: number
+  messages?: TwitchChatMessage[] // absents si rien n'a changé depuis la version demandée
 }
 
 // Fenêtre des notifications de Photon (src/main/toast.ts, src/renderer/toast/).

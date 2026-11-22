@@ -1,20 +1,21 @@
 <script lang="ts" module>
   import { cardPx } from './DesignPicker.svelte'
   // Réglages communs aux widgets de musique : notification, accent pris sur la pochette, design,
-  // teinte du widget prise sur la pochette, paroles (absent : affichées seulement sur le design
-  // « Adapté » de Spotify, comme avant).
+  // teinte du widget prise sur la pochette, paroles (« auto » tant qu'on n'y a pas touché :
+  // affichées seulement sur le design « Adapté » de Spotify, comme avant ; sinon « on » / « off »).
   export type MusicSettings = {
     notify: boolean
     accent: boolean
     design: string
     tint: boolean
-    lyrics?: boolean
+    lyrics: string
   }
   export const MUSIC_DEFAULTS: MusicSettings = {
     notify: false,
     accent: false,
     design: 'sober',
-    tint: false
+    tint: false,
+    lyrics: 'auto'
   }
   // Place qu'il faut au design « Adapté » (3×3) ; la grille y agrandit la carte quand on le choisit.
   export const CUSTOM_MIN = cardPx(3, 3)
@@ -60,7 +61,9 @@
 
   let width = $state(0)
   let height = $state(0)
-  const large = $derived(height >= 300 && width >= 380)
+  // Paroles : la colonne leur fait de la place dès 300 px de haut, même étroite.
+  const large = $derived(height >= 300 && (width >= 380 || lyrics))
+  const wide = $derived(large && width >= 380) // place pour aléatoire et répéter
   $effect(() => {
     source.wantQueue = large
   })
@@ -159,7 +162,7 @@
         <span>{clock(track.duration)}</span>
       </div>
       <div class="controls">
-        {#if large && track.shuffle !== null}
+        {#if wide && track.shuffle !== null}
           <button
             type="button"
             class="icon"
@@ -199,7 +202,7 @@
         >
           <SkipForwardIcon size={20} weight="fill" />
         </button>
-        {#if large && track.repeat !== null}
+        {#if wide && track.repeat !== null}
           <button
             type="button"
             class="icon"

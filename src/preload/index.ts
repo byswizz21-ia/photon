@@ -131,7 +131,11 @@ const photon: PhotonApi = {
   releases: (settings) => ipcRenderer.invoke('photon:releases', settings),
   twitch: (settings) => ipcRenderer.invoke('photon:twitch', settings),
   twitchLogin: () => ipcRenderer.send('photon:twitchLogin'),
-  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout')
+  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout'),
+  // --- Chat Twitch ---
+  twitchChatOpen: (channel) => ipcRenderer.invoke('photon:twitchChatOpen', channel),
+  twitchChat: (channel, version) => ipcRenderer.invoke('photon:twitchChat', channel, version),
+  twitchChatClose: (channel) => ipcRenderer.send('photon:twitchChatClose', channel)
 }
 
 contextBridge.exposeInMainWorld('photon', photon)
