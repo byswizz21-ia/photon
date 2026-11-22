@@ -1,10 +1,11 @@
 // Contrat du pont : seules ces fonctions passent entre l'interface et Windows (window.photon).
 import type { ClipView } from './clipboard'
 import type { FpsState } from './gamebar'
-import type { Profile, ProfileInfo, Settings, SoundPreset, Theme } from './model'
+import type { Bounds, Profile, ProfileInfo, Settings, SoundPreset, Theme } from './model'
 import type { AgentSession, Tile } from './bridge'
 import type { CallState } from './call'
 import type { WinNotifyState } from './winnotify'
+import type { PluginInfo } from './plugins'
 
 export interface AppState {
   settings: Settings
@@ -768,6 +769,21 @@ export interface PhotonApi {
   drawerBounds(bounds: DrawerBounds): void // place de la page dans le tiroir (px de la fenêtre)
   drawerCommand(command: DrawerCommand): void
   onDrawer(callback: (state: DrawerState) => void): () => void
+  // --- Widgets sur le bureau (src/main/desk.ts) ---
+  // Fenêtre de Photon : propose une place au bureau (taille actuelle de la carte, px) ; la
+  // réponse arrive par onDeskPatch, comme les gestes faits dans les fenêtres épinglées.
+  deskPin(id: string, width: number, height: number): void
+  onDeskPatch(callback: (patch: DeskPatch) => void): () => void
+  onShared(callback: (update: SharedUpdate) => void): () => void // donnée partagée enregistrée ailleurs
+  // Fenêtre d'un widget épinglé seulement.
+  deskWidget(): Promise<string | null>
+  onDesk(callback: (event: DeskEvent) => void): () => void
+  deskSave(settings: Record<string, unknown>): void
+  deskResize(width: number, height: number, done: boolean): void
+  deskUnpin(): void
+  // --- Widgets externes (src/main/plugins.ts) ---
+  plugins(): Promise<PluginInfo[]> // vide si le réglage est coupé
+  pluginsOpen(): void // ouvre le dossier des plugins dans l'Explorateur
 }
 
 // État du serveur local (Réglages › Point d'entrée local).
@@ -813,6 +829,26 @@ export interface TwitchChat {
   state: 'connecting' | 'live' | 'error' // error : coupé, reconnexion en cours
   version: number
   messages?: TwitchChatMessage[] // absents si rien n'a changé depuis la version demandée
+}
+
+// --- Widgets sur le bureau ---
+// Changement d'un widget épinglé, appliqué et enregistré par la fenêtre de Photon.
+// desk : nouvelle place ; null : désépinglé. settings : réglages changés dans la fenêtre épinglée.
+export interface DeskPatch {
+  id: string
+  desk?: Bounds | null
+  settings?: Record<string, unknown>
+}
+
+// Widget à afficher par une fenêtre épinglée (null : aucun, fenêtre cachée) et état à jour.
+export interface DeskEvent {
+  id: string | null
+  state: AppState
+}
+
+export interface SharedUpdate {
+  key: string
+  value: unknown
 }
 
 // --- Accès rapides --- (src/main/quick.ts) ; null : lecture impossible

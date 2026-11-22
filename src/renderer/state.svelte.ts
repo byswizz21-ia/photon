@@ -13,6 +13,7 @@ export const app = $state({
   visible: false, // fenêtre affichée : les widgets ne lisent le système que dans cet état
   editing: false, // mode édition de la grille
   mini: false, // mini-mode : la barre de commande seule (2e raccourci)
+  desk: false, // fenêtre d'un widget épinglé sur le bureau (src/renderer/desk/)
   settings: defaultSettings(),
   theme: defaultTheme(),
   profile: defaultProfile(),

@@ -25,12 +25,14 @@ export default defineConfig({
     plugins: [svelte()],
     build: {
       rollupOptions: {
+        // desk : fenêtres des widgets épinglés sur le bureau (src/main/desk.ts)
         input: {
           index: 'src/renderer/index.html',
           toast: 'src/renderer/toast.html',
           island: 'src/renderer/island.html',
           gamebar: 'src/renderer/gamebar.html',
-          recorder: 'src/renderer/recorder.html'
+          recorder: 'src/renderer/recorder.html',
+          desk: 'src/renderer/desk.html'
         }
       }
     }

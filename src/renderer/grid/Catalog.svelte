@@ -85,7 +85,9 @@
 <div class="catalog" role="dialog" aria-modal="true" aria-labelledby="catalog-title">
   <header class="head">
     <h2 id="catalog-title">
-      Tous les widgets <span class="count">{Object.keys(widgets).length}</span>
+      Tous les widgets <span class="count"
+        >{groups.reduce((sum, group) => sum + group.entries.length, 0)}</span
+      >
     </h2>
     <label class="search">
       <MagnifyingGlassIcon size={16} aria-hidden="true" />

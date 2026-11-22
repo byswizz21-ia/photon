@@ -33,7 +33,12 @@
   }
 
   // Sans case (ou case déjà prise) : la grille lui trouve la première place libre.
-  export function addWidget(type: string, cell: Cell | null = null): void {
+  // init : widget externe (réglages et taille venus de son manifest.json).
+  export function addWidget(
+    type: string,
+    cell: Cell | null = null,
+    init?: { settings: Record<string, unknown>; w: number; h: number }
+  ): void {
     const manifest = Object.hasOwn(widgets, type) ? widgets[type] : undefined
     if (!manifest) return
     const instance = createInstance(
@@ -41,6 +46,7 @@
       manifest,
       app.profile.widgets.map((w) => w.id)
     )
+    if (init) Object.assign(instance, init)
     const x = cell ? Math.min(cell.x, GRID_COLUMNS - instance.w) : 0
     if (cell && active?.isAreaEmpty(x, cell.y, instance.w, instance.h)) {
       instance.x = x

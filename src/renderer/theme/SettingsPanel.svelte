@@ -982,6 +982,22 @@
         </label>
       {/if}
     </section>
+    <!-- Widgets externes (src/main/plugins.ts) : coupés par défaut. -->
+    <section>
+      <h3>Widgets externes</h3>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={app.settings.plugins}
+          onchange={(event) => setting({ plugins: event.currentTarget.checked })}
+        />
+        <span>Autoriser les widgets externes</span>
+        <small>Isolés, sans réseau ni accès à Windows. Menu « Ajouter », rubrique Externes</small>
+      </label>
+      <button type="button" class="action" onclick={() => window.photon.pluginsOpen()}>
+        Ouvrir le dossier des plugins
+      </button>
+    </section>
   </section>
 </div>
 

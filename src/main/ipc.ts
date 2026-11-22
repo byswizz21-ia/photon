@@ -1,5 +1,12 @@
 // Côté Windows du pont : un canal par fonction de window.photon, entrées validées ici.
-import { clipboard, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import {
+  clipboard,
+  ipcMain,
+  shell,
+  type IpcMainEvent,
+  type IpcMainInvokeEvent,
+  type WebContents
+} from 'electron'
 import type { AppState } from '../shared/api'
 import type { Settings } from '../shared/model'
 import {
@@ -72,7 +79,15 @@ import { syncFocus } from './focus'
 import { pickAutoApps } from './auto'
 import { claudeUsage } from './usage'
 import { onWeatherProfile, weather } from './weather'
-import { hideWindow, logShown, ownsSender, resizeBar, setIntro } from './window'
+import {
+  hideWindow,
+  isMirror,
+  logShown,
+  ownsSender,
+  resizeBar,
+  sendOthers,
+  setIntro
+} from './window'
 import { syncFeeds } from './feeds'
 import { freeGames } from './freegames'
 import { twitch, twitchLogin, twitchLogout } from './twitch'
@@ -114,6 +129,8 @@ import {
   syncRecorder
 } from './recorder'
 import { drawerBounds, drawerCommand, drawerOpen } from './webdrawer'
+import { deskPin, deskResize, deskSave, deskUnpin, deskWidget, refreshDesks } from './desk'
+import { openPluginsDir, plugins } from './plugins'
 
 interface IpcActions {
   ready: () => void
@@ -145,7 +162,8 @@ const EDITABLE: readonly string[] = [
   'bridge',
   'micShortcut',
   'windowsNotifications',
-  'gameBar' // --- Barre de jeu --- (validé par parseGameBar)
+  'gameBar', // --- Barre de jeu --- (validé par parseGameBar)
+  'plugins' // widgets externes
 ]
 
 const editable = (patch: unknown): Partial<Settings> =>
@@ -153,17 +171,36 @@ const editable = (patch: unknown): Partial<Settings> =>
     ? Object.fromEntries(Object.entries(patch).filter(([key]) => EDITABLE.includes(key)))
     : {}
 
-// Seule la fenêtre de Photon peut appeler le pont.
+// Seule la fenêtre de Photon peut appeler le pont ; les widgets épinglés sur le bureau
+// (src/main/desk.ts) aussi, sauf ce qui change profil, thème, réglages ou fenêtre de Photon.
+const MAIN_ONLY: ReadonlySet<string> = new Set([
+  'photon:ready',
+  'photon:saveSettings',
+  'photon:saveTheme',
+  'photon:saveProfile',
+  'photon:switchProfile',
+  'photon:createProfile',
+  'photon:deleteProfile',
+  'photon:hide',
+  'photon:shown',
+  'photon:intro',
+  'photon:barResize',
+  'photon:deskPin'
+])
+
+const allowed = (sender: WebContents, channel: string): boolean =>
+  ownsSender(sender) || (isMirror(sender) && !MAIN_ONLY.has(channel))
+
 function handle(channel: string, run: (...args: unknown[]) => unknown): void {
   ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
-    if (!ownsSender(event.sender)) throw new Error(`Appel refusé : ${channel}`)
+    if (!allowed(event.sender, channel)) throw new Error(`Appel refusé : ${channel}`)
     return run(...args)
   })
 }
 
 function on(channel: string, run: (...args: unknown[]) => void): void {
   ipcMain.on(channel, (event: IpcMainEvent, ...args: unknown[]) => {
-    if (ownsSender(event.sender)) run(...args)
+    if (allowed(event.sender, channel)) run(...args)
   })
 }
 
@@ -171,7 +208,10 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:load', (): AppState => ({ ...data }))
   on('photon:ready', actions.ready)
   handle('photon:saveSettings', (patch) => actions.updateSettings(editable(patch)))
-  handle('photon:saveTheme', (raw) => saveTheme(raw)) // validé par parseTheme
+  handle('photon:saveTheme', async (raw) => {
+    await saveTheme(raw) // validé par parseTheme
+    refreshDesks()
+  })
   handle('photon:saveProfile', async (raw) => {
     await saveProfile(raw) // validé par parseProfile
     void syncFocus(data.profile.focus) // option Focus cochée ou décochée
@@ -188,6 +228,7 @@ export function registerIpc(actions: IpcActions): void {
     syncFeeds()
     syncWinNotify()
     syncRecorder() // raccourci du widget Enregistrer
+    refreshDesks()
   })
   // Profil changé : agendas et lecteurs de musique suivent les widgets du nouveau profil.
   const switched = (ok: boolean): AppState | null => {
@@ -206,6 +247,7 @@ export function registerIpc(actions: IpcActions): void {
     syncFeeds()
     syncWinNotify()
     syncRecorder()
+    refreshDesks()
     return { ...data }
   }
   handle('photon:switchProfile', async (id) => switched(await switchProfile(id)))
@@ -267,7 +309,13 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:importFile', importFile) // type, extension et taille vérifiés dans background.ts
   handle('photon:importUrl', importUrl) // https seulement, type et taille vérifiés (download.ts)
   handle('photon:sharedLoad', sharedLoad) // clé = nom de fichier validé, taille bornée
-  handle('photon:sharedSave', sharedSave)
+  // Enregistré : les autres fenêtres (widgets épinglés sur le bureau) reprennent la valeur.
+  ipcMain.handle('photon:sharedSave', async (event, key, value) => {
+    if (!allowed(event.sender, 'photon:sharedSave')) throw new Error('Appel refusé')
+    await sharedSave(key, value)
+    const saved = await sharedLoad(key)
+    if (saved !== null) sendOthers(event.sender, 'photon:shared', { key, value: saved })
+  })
   handle('photon:pomodoro', pomodoro)
   handle('photon:pomodoroControl', pomodoroControl) // commande et durées validées
   handle('photon:weather', weather)
@@ -429,4 +477,14 @@ export function registerIpc(actions: IpcActions): void {
   on('photon:drawerOpen', drawerOpen) // http(s) seulement, place bornée (webdrawer.ts)
   on('photon:drawerBounds', drawerBounds)
   on('photon:drawerCommand', drawerCommand)
+  // --- Widgets sur le bureau ---
+  on('photon:deskPin', deskPin) // id validé contre le profil, 8 au plus
+  // Depuis la fenêtre d'un widget épinglé : le widget est celui de l'expéditeur, jamais un id reçu.
+  ipcMain.handle('photon:deskWidget', (event) => deskWidget(event.sender))
+  ipcMain.on('photon:deskSave', (event, settings) => deskSave(event.sender, settings))
+  ipcMain.on('photon:deskResize', (event, w, h, done) => deskResize(event.sender, w, h, done))
+  ipcMain.on('photon:deskUnpin', (event) => deskUnpin(event.sender))
+  // --- Widgets externes ---
+  handle('photon:plugins', plugins)
+  on('photon:pluginsOpen', () => void openPluginsDir())
 }

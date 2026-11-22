@@ -44,6 +44,8 @@ import { registerMicShortcut } from './mic'
 import { syncWinNotify } from './winnotify'
 import { applyGameBar } from './gamebar'
 import { stopRecording, syncRecorder } from './recorder'
+import { refreshDesks, startDesks } from './desk'
+import { servePlugins } from './plugins'
 
 // Argument passé par le lancement au démarrage de Windows : rester caché dans la zone de notif.
 const HIDDEN_ARG = '--hidden'
@@ -106,6 +108,7 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   if ('gameBar' in patch) applyGameBar() // --- Barre de jeu ---
   refreshTray(activeShortcut)
   send('photon:settings', settings)
+  refreshDesks() // widgets sur le bureau : réglages et widgets externes à jour
   return settings
 }
 
@@ -125,6 +128,7 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(async () => {
     await Promise.all([loadAll(), loadClaude(), loadSearch()])
     serveBackgrounds()
+    servePlugins()
     registerIpc({ ready: onRendererReady, updateSettings })
     const win = createWindow().on('hide', leaveBypass) // Bypass ne survit pas à la fermeture
     startBackdrop(win)
@@ -159,5 +163,6 @@ if (!app.requestSingleInstanceLock()) {
     syncWinNotify()
     applyGameBar() // --- Barre de jeu --- : rien si désactivée
     syncRecorder() // raccourci du widget Enregistrer
+    startDesks() // widgets épinglés sur le bureau : fenêtres créées maintenant, puis gardées
   })
 }

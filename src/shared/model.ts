@@ -43,6 +43,7 @@ export interface Settings {
   micShortcut: string // couper / rétablir le micro, '' = aucun raccourci
   windowsNotifications: WinNotifySettings
   gameBar: GameBarSettings // barre d'infos par-dessus les jeux (src/main/gamebar.ts)
+  plugins: boolean // widgets externes (dossier plugins/) autorisés ; désactivé par défaut
 }
 
 // --- Îlot ---
@@ -206,6 +207,7 @@ export interface WidgetInstance {
   w: number
   h: number
   settings: Record<string, unknown>
+  desk?: Bounds // épinglé sur le bureau : position et taille de sa fenêtre (px, écran virtuel)
 }
 
 // Bascule automatique vers un profil (réglage autoProfiles) : au lancement d'une de ces apps,
@@ -268,7 +270,8 @@ export const defaultSettings = (): Settings => ({
   bridge: parseBridge(null),
   micShortcut: '', // raccourci global : seulement si on le choisit
   windowsNotifications: { enabled: false, relay: [] },
-  gameBar: defaultGameBar()
+  gameBar: defaultGameBar(),
+  plugins: false
 })
 
 export const defaultSound = (): SoundSettings => ({
@@ -416,7 +419,8 @@ export function parseSettings(raw: unknown): Settings {
         ? v.micShortcut
         : d.micShortcut,
     windowsNotifications: parseWinNotify(v.windowsNotifications),
-    gameBar: parseGameBar(v.gameBar)
+    gameBar: parseGameBar(v.gameBar),
+    plugins: v.plugins === true
   }
 }
 
@@ -494,17 +498,36 @@ export function parseTheme(raw: unknown): Theme {
   }
 }
 
+// Fenêtre d'un widget épinglé sur le bureau : taille bornée, position entière. Absente ou
+// abîmée : le widget n'est pas épinglé.
+export const DESK_SIZE = { minWidth: 120, minHeight: 80, max: 4000 }
+export const MAX_DESK = 8 // widgets épinglés à la fois (une fenêtre chacun)
+
+export function parseDesk(v: unknown): Bounds | null {
+  const b = parseBounds(v)
+  if (!b) return null
+  return {
+    x: int(b.x, -100_000, 100_000, 0),
+    y: int(b.y, -100_000, 100_000, 0),
+    width: int(b.width, DESK_SIZE.minWidth, DESK_SIZE.max, DESK_SIZE.minWidth),
+    height: int(b.height, DESK_SIZE.minHeight, DESK_SIZE.max, DESK_SIZE.minHeight)
+  }
+}
+
 function parseWidget(v: unknown): WidgetInstance | null {
   if (!isObject(v) || typeof v.id !== 'string' || !v.id || !isName(v.type)) return null
+  const { desk: rawDesk, ...rest } = v
+  const desk = parseDesk(rawDesk)
   return {
-    ...v, // champs d'une autre version de Photon : gardés tels quels, ignorés ici
+    ...rest, // champs d'une autre version de Photon : gardés tels quels, ignorés ici
     id: v.id,
     type: v.type,
     x: int(v.x, 0, 1000, 0),
     y: int(v.y, 0, 1000, 0),
     w: int(v.w, 1, 12, 1),
     h: int(v.h, 1, 100, 1),
-    settings: isObject(v.settings) ? v.settings : {}
+    settings: isObject(v.settings) ? v.settings : {},
+    ...(desk && { desk })
   }
 }
 

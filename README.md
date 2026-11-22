@@ -47,6 +47,11 @@ créé au démarrage puis seulement affiché ou caché : l'ouverture est instant
   Photon dans le pare-feu : accepter pour les réseaux privés, sinon le téléphone ne voit rien.
 - **Barre de jeu** : FPS, CPU, GPU, RAM, températures et réseau par-dessus les jeux en plein
   écran fenêtré (Réglages › Barre de jeu, coupée par défaut).
+- **Widgets sur le bureau** : en mode édition, l'épingle d'une carte la pose aussi sur le bureau
+  (8 au plus), derrière les fenêtres, visible avec Win+D ; déplacer, redimensionner et désépingler
+  au survol.
+- **Widgets externes** : plugins HTML isolés (Réglages › Widgets externes, coupé par défaut), voir
+  « Créer un widget externe ».
 
 ## Widgets
 
@@ -141,6 +146,7 @@ Dans `%APPDATA%\Photon\`, en JSON lisible et modifiable à la main :
 | `profiles/<id>.json` | un profil : nom, règles, widgets (type, position, taille, réglages)            |
 | `data/<clé>.json`    | données partagées (notes, to-do…) ; `<clé>-<profil>.json` si propres au profil |
 | `tiles.json`         | tuiles envoyées par tes scripts (point d’entrée local, POST /tile)             |
+| `plugins/<id>/`      | widgets externes installés (`manifest.json`, `index.html`…)                    |
 
 Chaque fichier est écrit de façon atomique avec une copie `.bak`. Un fichier abîmé est remplacé par
 sa copie, puis par les valeurs par défaut ; avant d'être réécrit, il est mis de côté en
@@ -239,7 +245,7 @@ les unités `cqw` / `cqh`. Couleurs, rayons, ombres, tailles et durées : tokens
 Une fonction de Photon (HUD du volume, alerte, micro coupé…) peut s'afficher un moment dans
 l'îlot, depuis le processus principal :
 
-```ts
+````ts
 import { hideIslandActivity, showIslandActivity } from './island'
 
 const shown = showIslandActivity({
@@ -251,8 +257,58 @@ const shown = showIslandActivity({
   durationMs: 2000, // facultatif : 4 s par défaut (1 à 60 s)
   sticky: false, // true : reste jusqu'à hideIslandActivity(id)
   id: 'volume' // même id = mise à jour de la même activité
+### Widgets sur le bureau
+
+Un widget épinglé (champ optionnel `desk` du widget dans le profil : position et taille de sa
+fenêtre) s'affiche dans une fenêtre transparente confiée à la fenêtre du bureau de Windows : elle
+reste derrière les autres fenêtres et reste visible avec « Afficher le bureau ». Les épingles
+suivent le profil actif. Règle des infos système : un widget épinglé est visible, donc il se met à
+jour, mais `pollWhileVisible` le lit au plus toutes les 10 s, et rien ne tourne quand sa fenêtre
+est entièrement couverte (Chromium la passe en « hidden »).
+
+## Créer un widget externe
+
+Un widget externe (plugin) est une petite page web, sans réseau et sans accès à Windows. Exemple
+complet : [`docs/plugin-exemple/`](docs/plugin-exemple/).
+
+1. Active **Réglages › Widgets externes › Autoriser les widgets externes**, puis **Ouvrir le dossier
+   des plugins** (`%APPDATA%\Photon\plugins\`).
+2. Crée un dossier au nom du plugin : minuscules, chiffres et tirets (`compteur`, `mon-widget`).
+3. Mets-y `manifest.json` et `index.html` (plus tes `.js`, `.css`, images, polices) :
+
+   ```json
+   {
+     "name": "Compteur",
+     "description": "Une phrase.",
+     "version": "1.0.0",
+     "size": { "w": 3, "h": 2 }
+   }
+````
+
+`name` (40 caractères) et `version` (`1`, `1.2`, `1.2.3`) sont obligatoires ; `size` en cases
+(12 colonnes), 3 × 2 par défaut.
+
+4. Le plugin apparaît dans le menu « Ajouter », rubrique **Externes**.
+
+Ce que voit le plugin : il tourne dans une `<iframe sandbox="allow-scripts">` (origine opaque),
+servie par `photon-plugin://<id>/`. Il ne lit que les fichiers de son dossier ; pas de `fetch`, pas
+de site extérieur, pas de `window.photon`. Il parle à Photon par `postMessage` :
+
+| Sens            | Message                                      | Effet                                                                  |
+| --------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
+| plugin → Photon | `{ type: 'photon:ready' }`                   | Photon répond `photon:init`                                            |
+| plugin → Photon | `{ type: 'photon:save', data: { … } }`       | enregistre ses réglages (JSON, 32 000 car.)                            |
+| Photon → plugin | `{ type: 'photon:init', data, theme, size }` | ses réglages, le thème, la taille de la case                           |
+| Photon → plugin | `{ type: 'photon:data', data }`              | réglages changés ailleurs (même plugin épinglé)                        |
+| Photon → plugin | `{ type: 'photon:theme', theme }`            | thème changé (`accent`, `onAccent`, `text`, `muted`, `radius`, `font`) |
+| Photon → plugin | `{ type: 'photon:size', size }`              | case redimensionnée (`width`, `height` en px)                          |
+
+Fond de page transparent (la carte de Photon est derrière), sans `color-scheme` (sinon Chromium
+peint un fond opaque). Un plugin cassé n'affiche son erreur que dans sa case. Les polices de Photon
+ne sont pas visibles du plugin : `theme.font` retombe sur une police de Windows.
 })
 if (!shown) notify('…', { title: 'Volume', body: '42 %' }) // îlot désactivé ou caché : notification
+
 ```
 
 `showIslandActivity` renvoie `false` quand l'îlot est désactivé, caché sur tous les écrans (app en
@@ -281,3 +337,4 @@ notification. La plus récente activité s'affiche ; textes et icône sont born�
 - Actualités : flux RSS de Google Actualités (usage personnel) ou de chaque site.
 
 Design doc : https://claude.ai/artifact/PozosXRE6sFL3Cmswz6uB1
+```

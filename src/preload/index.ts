@@ -193,7 +193,19 @@ const photon: PhotonApi = {
   drawerOpen: (url, mobile, bounds) => ipcRenderer.send('photon:drawerOpen', url, mobile, bounds),
   drawerBounds: (bounds) => ipcRenderer.send('photon:drawerBounds', bounds),
   drawerCommand: (command) => ipcRenderer.send('photon:drawerCommand', command),
-  onDrawer: listen('photon:drawer')
+  onDrawer: listen('photon:drawer'),
+  // --- Widgets sur le bureau ---
+  deskPin: (id, width, height) => ipcRenderer.send('photon:deskPin', id, width, height),
+  onDeskPatch: listen('photon:deskPatch'),
+  onShared: listen('photon:shared'),
+  deskWidget: () => ipcRenderer.invoke('photon:deskWidget'),
+  onDesk: listen('photon:desk'),
+  deskSave: (settings) => ipcRenderer.send('photon:deskSave', settings),
+  deskResize: (width, height, done) => ipcRenderer.send('photon:deskResize', width, height, done),
+  deskUnpin: () => ipcRenderer.send('photon:deskUnpin'),
+  // --- Widgets externes ---
+  plugins: () => ipcRenderer.invoke('photon:plugins'),
+  pluginsOpen: () => ipcRenderer.send('photon:pluginsOpen')
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

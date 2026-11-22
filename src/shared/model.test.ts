@@ -227,3 +227,32 @@ test('parseSettings : notifications Windows coupées par défaut, AUMID validés
     parseSettings({ windowsNotifications: { enabled: 'oui' } }).windowsNotifications.enabled
   ).toBe(false)
 })
+
+// --- Widgets sur le bureau et widgets externes ---
+test('épinglé au bureau : absent par défaut, bornes, abîmé → retiré', () => {
+  const widget = (desk: unknown): unknown =>
+    parseProfile({
+      widgets: [{ id: 'a', type: 'clock', x: 0, y: 0, w: 3, h: 2, settings: {}, desk }]
+    }).widgets[0]
+  expect(widget(undefined)).not.toHaveProperty('desk')
+  expect(widget({ x: 10, y: 'a', width: 1, height: 2 })).not.toHaveProperty('desk')
+  expect(widget({ x: -1920.4, y: 20, width: 300, height: 200 })).toMatchObject({
+    desk: { x: -1920, y: 20, width: 300, height: 200 }
+  })
+  expect(widget({ x: 1e9, y: 0, width: 5, height: 1e6 })).toMatchObject({
+    desk: { x: 100_000, y: 0, width: 120, height: 4000 }
+  })
+})
+
+test('ancien profil sans « desk » : rien ne change, profil récent relu à l’identique', () => {
+  const old = { widgets: [{ id: 'a', type: 'clock', x: 1, y: 2, w: 3, h: 2, settings: { z: 1 } }] }
+  const profile = parseProfile(old)
+  expect(profile.widgets[0]).toEqual(old.widgets[0])
+  expect(parseProfile(JSON.parse(JSON.stringify(profile)))).toEqual(profile)
+})
+
+test('widgets externes : désactivés par défaut, seul true les active', () => {
+  expect(parseSettings({}).plugins).toBe(false)
+  expect(parseSettings({ plugins: 'yes' }).plugins).toBe(false)
+  expect(parseSettings({ plugins: true }).plugins).toBe(true)
+})

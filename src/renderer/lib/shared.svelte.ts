@@ -10,11 +10,13 @@ export class Shared<T> {
   value: T = $state() as T
   ready = $state(false) // valeur lue sur le disque
   #timer: ReturnType<typeof setTimeout> | undefined
+  #parse: (raw: unknown) => T
 
   constructor(
     readonly key: string,
     parse: (raw: unknown) => T
   ) {
+    this.#parse = parse
     this.value = parse(null)
     void window.photon.sharedLoad(key).then((raw) => {
       this.value = parse(raw)
@@ -36,6 +38,14 @@ export class Shared<T> {
     this.#timer = undefined
     if (!this.ready) return
     void window.photon.sharedSave(this.key, $state.snapshot(this.value))
+  }
+
+  // Enregistré par une autre fenêtre (widget épinglé sur le bureau, ou Photon) : repris, sauf
+  // changement d'ici pas encore parti (il partira et gagnera).
+  receive(raw: unknown): void {
+    if (this.#timer !== undefined) return
+    this.value = this.#parse(raw)
+    this.ready = true
   }
 }
 
@@ -60,3 +70,8 @@ export const profileKey = (key: string, own: boolean): string =>
 export function flushShared(): void {
   for (const store of stores.values()) store.flush()
 }
+
+// --- Widgets sur le bureau ---
+// À appeler une fois par fenêtre (App.svelte, desk/Desk.svelte).
+export const syncShared = (): (() => void) =>
+  window.photon.onShared(({ key, value }) => stores.get(key)?.receive(value))
