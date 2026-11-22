@@ -15,6 +15,7 @@ import { awake, awakeStart, awakeStop, syncAwake } from './awake'
 import { eyes, eyesSet, syncEyes } from './eyes'
 import { notifyTest } from './notify'
 import { setToastLook } from './toast'
+import { checkFps } from './gamebar'
 import { pickColor } from './colorpicker'
 import { portClose, ports } from './ports'
 import { shutdownCancel, shutdownStart, shutdownState, syncShutdown } from './shutdown'
@@ -134,7 +135,8 @@ const EDITABLE: readonly string[] = [
   // --- Point d'entrée local et micro ---
   'bridge',
   'micShortcut',
-  'windowsNotifications'
+  'windowsNotifications',
+  'gameBar' // --- Barre de jeu --- (validé par parseGameBar)
 ]
 
 const editable = (patch: unknown): Partial<Settings> =>
@@ -404,4 +406,6 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:winNotifications', winNotifications)
   handle('photon:winNotifyDismiss', winNotifyDismiss) // seulement des ids de la dernière lecture
   handle('photon:winNotifyOpen', winNotifyOpen) // app de la dernière lecture, AUMID validé
+  // --- Barre de jeu ---
+  handle('photon:gameBarFps', checkFps)
 }

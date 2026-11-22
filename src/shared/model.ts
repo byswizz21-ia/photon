@@ -3,6 +3,13 @@
 // champ absent ou invalide → valeur par défaut ; racine invalide → erreur (le store passe au .bak).
 import { HUD_KINDS, defaultHud, type HudKind, type HudSettings } from './hud'
 import { parseBridge, type BridgeSettings } from './bridge'
+import {
+  GAMEBAR_CORNERS,
+  GAMEBAR_ITEMS,
+  defaultGameBar,
+  type GameBarItem,
+  type GameBarSettings
+} from './gamebar'
 
 export type WindowMode = 'fullscreen' | 'window'
 
@@ -35,6 +42,7 @@ export interface Settings {
   bridge: BridgeSettings // serveur HTTP local (src/main/bridge.ts), désactivé par défaut
   micShortcut: string // couper / rétablir le micro, '' = aucun raccourci
   windowsNotifications: WinNotifySettings
+  gameBar: GameBarSettings // barre d'infos par-dessus les jeux (src/main/gamebar.ts)
 }
 
 // --- Îlot ---
@@ -259,7 +267,8 @@ export const defaultSettings = (): Settings => ({
   island: defaultIsland(),
   bridge: parseBridge(null),
   micShortcut: '', // raccourci global : seulement si on le choisit
-  windowsNotifications: { enabled: false, relay: [] }
+  windowsNotifications: { enabled: false, relay: [] },
+  gameBar: defaultGameBar()
 })
 
 export const defaultSound = (): SoundSettings => ({
@@ -406,7 +415,28 @@ export function parseSettings(raw: unknown): Settings {
       typeof v.micShortcut === 'string' && v.micShortcut.length <= 60
         ? v.micShortcut
         : d.micShortcut,
-    windowsNotifications: parseWinNotify(v.windowsNotifications)
+    windowsNotifications: parseWinNotify(v.windowsNotifications),
+    gameBar: parseGameBar(v.gameBar)
+  }
+}
+
+// --- Barre de jeu ---
+export function parseGameBar(v: unknown): GameBarSettings {
+  const d = defaultGameBar()
+  if (!isObject(v)) return d
+  const apps = Array.isArray(v.apps) ? v.apps.filter(isExeName).map((a) => a.toLowerCase()) : []
+  const isItem = (item: unknown): item is GameBarItem =>
+    typeof item === 'string' && Object.hasOwn(GAMEBAR_ITEMS, item)
+  return {
+    enabled: v.enabled === true,
+    trigger: oneOf(v.trigger, ['fullscreen', 'apps'], d.trigger),
+    apps: [...new Set(apps)].slice(0, MAX_AUTO_APPS),
+    corner: oneOf(v.corner, GAMEBAR_CORNERS, d.corner),
+    opacity: num(v.opacity, 0.3, 1, d.opacity),
+    scale: num(v.scale, 0.8, 1.6, d.scale),
+    items: Array.isArray(v.items) ? [...new Set(v.items.filter(isItem))] : d.items,
+    background: typeof v.background === 'boolean' ? v.background : d.background,
+    shortcut: typeof v.shortcut === 'string' && v.shortcut ? v.shortcut : d.shortcut
   }
 }
 

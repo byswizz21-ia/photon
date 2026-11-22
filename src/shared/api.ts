@@ -1,5 +1,6 @@
 // Contrat du pont : seules ces fonctions passent entre l'interface et Windows (window.photon).
 import type { ClipView } from './clipboard'
+import type { FpsState } from './gamebar'
 import type { Profile, ProfileInfo, Settings, SoundPreset, Theme } from './model'
 import type { AgentSession, Tile } from './bridge'
 import type { CallState } from './call'
@@ -752,6 +753,8 @@ export interface PhotonApi {
   winNotifications(known: number): Promise<WinNotifyState | null>
   winNotifyDismiss(ids: number[], alsoWindows: boolean): Promise<void>
   winNotifyOpen(id: number): Promise<boolean> // ouvre l'app qui l'a envoyée
+  // --- Barre de jeu ---
+  gameBarFps(): Promise<FpsState> // le compteur FPS peut-il marcher (droits) ?
 }
 
 // État du serveur local (Réglages › Point d'entrée local).

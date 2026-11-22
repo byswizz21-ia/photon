@@ -45,6 +45,8 @@ créé au démarrage puis seulement affiché ou caché : l'ouverture est instant
   HTTP et non HTTPS (un certificat auto-signé n'apporterait qu'une alerte sur le téléphone) ;
   accès par jeton de 192 bits dans l'adresse. Au premier partage, Windows peut demander d'autoriser
   Photon dans le pare-feu : accepter pour les réseaux privés, sinon le téléphone ne voit rien.
+- **Barre de jeu** : FPS, CPU, GPU, RAM, températures et réseau par-dessus les jeux en plein
+  écran fenêtré (Réglages › Barre de jeu, coupée par défaut).
 
 ## Widgets
 

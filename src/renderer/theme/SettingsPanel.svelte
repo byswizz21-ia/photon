@@ -24,6 +24,13 @@
   import { app, reducedMotion, saveTheme } from '../state.svelte'
   import { importedFamily, importedFontName, resolvedAccent } from './apply.svelte'
   import BridgeSettings from './BridgeSettings.svelte'
+  import {
+    GAMEBAR_ITEMS,
+    GAMEBAR_SHORTCUTS,
+    type FpsState,
+    type GameBarItem,
+    type GameBarSettings
+  } from '../../shared/gamebar'
 
   let { onclose, onintro }: { onclose: () => void; onintro: () => void } = $props()
 
@@ -229,6 +236,46 @@
     patchSound({ preset })
     demo(false)
   }
+
+  // --- Barre de jeu ---
+  const gameBar = $derived(app.settings.gameBar)
+  const gameBarItems = Object.entries(GAMEBAR_ITEMS) as [GameBarItem, string][]
+  const gameBarShortcuts = $derived(withCurrent(app.settings.gameBar.shortcut, GAMEBAR_SHORTCUTS))
+  const CORNERS = [
+    ['top-left', 'Haut gauche'],
+    ['top-right', 'Haut droite'],
+    ['bottom-left', 'Bas gauche'],
+    ['bottom-right', 'Bas droite']
+  ] as const
+  let fpsCheck = $state<FpsState | null>(null) // droits du compteur FPS, vérifiés à l'activation
+  let fpsHelp = $state(false)
+
+  // Curseurs : appliqués tout de suite à l'écran, enregistrés une fois lâchés.
+  let gameBarTimer: ReturnType<typeof setTimeout> | undefined
+  function patchGameBar(patch: Partial<GameBarSettings>, later = false): void {
+    const next = { ...app.settings.gameBar, ...patch }
+    app.settings.gameBar = next
+    clearTimeout(gameBarTimer)
+    if (!later) return void setting({ gameBar: next })
+    gameBarTimer = setTimeout(() => void setting({ gameBar: next }), 250)
+  }
+
+  // Ordre d'affichage : celui de la liste, quel que soit l'ordre des clics.
+  function toggleGameBarItem(item: GameBarItem, on: boolean): void {
+    const chosen = on ? [...gameBar.items, item] : gameBar.items.filter((i) => i !== item)
+    patchGameBar({ items: gameBarItems.map(([id]) => id).filter((id) => chosen.includes(id)) })
+  }
+
+  async function addGameBarApps(): Promise<void> {
+    const names = await window.photon.pickAutoApps()
+    patchGameBar({ apps: [...new Set([...gameBar.apps, ...names])].slice(0, 20) })
+  }
+
+  $effect(() => {
+    if (gameBar.enabled && gameBar.items.includes('fps') && fpsCheck === null) {
+      void window.photon.gameBarFps().then((state) => (fpsCheck = state))
+    }
+  })
 
   function patchSound(patch: Partial<SoundSettings>, later = false): void {
     const next = { ...app.settings.sound, ...patch }
@@ -817,6 +864,124 @@
         enregistré.
       </small>
     </label>
+    <!-- --- Barre de jeu --- -->
+    <section>
+      <h3>Barre de jeu</h3>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={gameBar.enabled}
+          onchange={(event) => patchGameBar({ enabled: event.currentTarget.checked })}
+        />
+        <span>Barre d'infos par-dessus les jeux</span>
+        <small>
+          Jeux en plein écran fenêtré ou sans bordure. Windows ne laisse rien s'afficher par-dessus
+          un jeu en plein écran exclusif.
+        </small>
+      </label>
+      {#if gameBar.enabled}
+        <div class="field">
+          <span class="line" aria-hidden="true">Apparaît</span>
+          {@render segmented(
+            'Quand la barre apparaît',
+            'gameBarTrigger',
+            [
+              ['fullscreen', 'App en plein écran'],
+              ['apps', 'Apps choisies']
+            ],
+            gameBar.trigger,
+            (id) => patchGameBar({ trigger: id === 'apps' ? 'apps' : 'fullscreen' })
+          )}
+          <small class="hint">
+            {gameBar.trigger === 'apps'
+              ? 'Quand une de ces apps est au premier plan.'
+              : 'Quand l’app au premier plan couvre tout son écran (jeu, vidéo en plein écran).'}
+          </small>
+        </div>
+        {#if gameBar.trigger === 'apps'}
+          <div class="row">
+            {#each gameBar.apps as name (name)}
+              <button
+                type="button"
+                class="action"
+                title="Retirer"
+                onclick={() => patchGameBar({ apps: gameBar.apps.filter((a) => a !== name) })}
+              >
+                {name}
+                <XIcon size={12} weight="bold" aria-hidden="true" />
+              </button>
+            {/each}
+            <button type="button" class="action" onclick={addGameBarApps}>Ajouter une app…</button>
+          </div>
+        {/if}
+        <fieldset class="presets">
+          <legend>Éléments affichés</legend>
+          {#each gameBarItems as [item, label] (item)}
+            <label>
+              <input
+                type="checkbox"
+                checked={gameBar.items.includes(item)}
+                onchange={(event) => toggleGameBarItem(item, event.currentTarget.checked)}
+              />
+              <span>{label}</span>
+              {#if item === 'fps' && fpsCheck === 'denied'}
+                <small>FPS : droits requis</small>
+              {:else if item === 'fps' && fpsCheck === 'error'}
+                <small>FPS indisponible sur ce PC</small>
+              {:else if item === 'cpuTemp'}
+                <small>Avec LibreHardwareMonitor ouvert (serveur web activé)</small>
+              {/if}
+            </label>
+          {/each}
+        </fieldset>
+        {#if fpsCheck === 'denied' || fpsCheck === 'error'}
+          <button type="button" class="action" onclick={() => (fpsHelp = !fpsHelp)}>
+            {fpsHelp ? 'Masquer l’aide' : 'Pourquoi le FPS ne marche pas ?'}
+          </button>
+          {#if fpsHelp}
+            <small class="hint">
+              Le FPS se lit comme PresentMon ou la Xbox Game Bar : avec le suivi d’événements de
+              Windows, réservé aux administrateurs et au groupe « Utilisateurs du journal de
+              performances ». Le plus simple : ouvrir la Xbox Game Bar (Win+G), widget Performances,
+              onglet FPS, « Demander l’accès », puis redémarrer le PC. Photon ne change jamais vos
+              droits lui-même.
+            </small>
+          {/if}
+        {/if}
+        <div class="field">
+          <span class="line" aria-hidden="true">Coin</span>
+          {@render segmented('Coin de l’écran', 'gameBarCorner', CORNERS, gameBar.corner, (id) =>
+            patchGameBar({ corner: CORNERS.find(([corner]) => corner === id)?.[0] ?? 'top-left' })
+          )}
+        </div>
+        {@render range('Opacité', gameBar.opacity, 0.3, 1, 0.05, percent, (opacity) =>
+          patchGameBar({ opacity }, true)
+        )}
+        {@render range('Taille', gameBar.scale, 0.8, 1.6, 0.05, percent, (scale) =>
+          patchGameBar({ scale }, true)
+        )}
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={gameBar.background}
+            onchange={(event) => patchGameBar({ background: event.currentTarget.checked })}
+          />
+          <span>Fond sombre derrière les chiffres</span>
+        </label>
+        <label class="field">
+          <span class="line">Afficher ou cacher</span>
+          <select
+            value={gameBar.shortcut}
+            onchange={(event) => patchGameBar({ shortcut: event.currentTarget.value })}
+          >
+            {#each gameBarShortcuts as shortcut (shortcut)}
+              <option value={shortcut}>{shortcutLabel(shortcut)}</option>
+            {/each}
+          </select>
+          <small>Jusqu’à ce qu’une autre app passe au premier plan</small>
+        </label>
+      {/if}
+    </section>
   </section>
 </div>
 

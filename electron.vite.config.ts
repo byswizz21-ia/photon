@@ -9,11 +9,13 @@ export default defineConfig({
         // player : préchargement des lecteurs de musique cachés (src/main/music.ts)
         // toast : fenêtre des notifications (src/main/toast.ts)
         // island : fenêtre de l'îlot (src/main/island.ts)
+        // gamebar : barre de jeu (src/main/gamebar.ts)
         input: {
           index: 'src/preload/index.ts',
           player: 'src/preload/player.ts',
           toast: 'src/preload/toast.ts',
-          island: 'src/preload/island.ts'
+          island: 'src/preload/island.ts',
+          gamebar: 'src/preload/gamebar.ts'
         }
       }
     }
@@ -25,7 +27,8 @@ export default defineConfig({
         input: {
           index: 'src/renderer/index.html',
           toast: 'src/renderer/toast.html',
-          island: 'src/renderer/island.html'
+          island: 'src/renderer/island.html',
+          gamebar: 'src/renderer/gamebar.html'
         }
       }
     }

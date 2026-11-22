@@ -40,3 +40,10 @@ export function registerShortcut(
   }
   return null
 }
+
+// Fonction désactivée (barre de jeu) : son raccourci est rendu à Windows.
+export function unregisterShortcut(role: string): void {
+  const previous = active.get(role)
+  if (previous) globalShortcut.unregister(previous)
+  active.delete(role)
+}

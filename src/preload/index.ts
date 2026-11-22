@@ -179,7 +179,9 @@ const photon: PhotonApi = {
   winNotifications: (known) => ipcRenderer.invoke('photon:winNotifications', known),
   winNotifyDismiss: (ids, alsoWindows) =>
     ipcRenderer.invoke('photon:winNotifyDismiss', ids, alsoWindows),
-  winNotifyOpen: (id) => ipcRenderer.invoke('photon:winNotifyOpen', id)
+  winNotifyOpen: (id) => ipcRenderer.invoke('photon:winNotifyOpen', id),
+  // --- Barre de jeu ---
+  gameBarFps: () => ipcRenderer.invoke('photon:gameBarFps')
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

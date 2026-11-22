@@ -42,6 +42,7 @@ import { syncBridge } from './bridge'
 import { loadTiles } from './tiles'
 import { registerMicShortcut } from './mic'
 import { syncWinNotify } from './winnotify'
+import { applyGameBar } from './gamebar'
 
 // Argument passé par le lancement au démarrage de Windows : rester caché dans la zone de notif.
 const HIDDEN_ARG = '--hidden'
@@ -101,6 +102,7 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   if ('island' in patch || 'reduceMotion' in patch) syncIsland() // Îlot
   if ('island' in patch) syncHud() // pop-ups système dans l'îlot
   if ('windowsNotifications' in patch) syncWinNotify()
+  if ('gameBar' in patch) applyGameBar() // --- Barre de jeu ---
   refreshTray(activeShortcut)
   send('photon:settings', settings)
   return settings
@@ -154,5 +156,6 @@ if (!app.requestSingleInstanceLock()) {
     await syncBridge()
     registerMicShortcut(data.settings.micShortcut)
     syncWinNotify()
+    applyGameBar() // --- Barre de jeu --- : rien si désactivée
   })
 }
