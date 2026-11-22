@@ -11,7 +11,8 @@ export default defineConfig({
         input: {
           index: 'src/preload/index.ts',
           player: 'src/preload/player.ts',
-          toast: 'src/preload/toast.ts'
+          toast: 'src/preload/toast.ts',
+          recorder: 'src/preload/recorder.ts' // fenêtre cachée de l'enregistrement d'écran
         }
       }
     }
@@ -20,7 +21,11 @@ export default defineConfig({
     plugins: [svelte()],
     build: {
       rollupOptions: {
-        input: { index: 'src/renderer/index.html', toast: 'src/renderer/toast.html' }
+        input: {
+          index: 'src/renderer/index.html',
+          toast: 'src/renderer/toast.html',
+          recorder: 'src/renderer/recorder.html'
+        }
       }
     }
   }

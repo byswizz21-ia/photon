@@ -657,6 +657,19 @@ export interface PhotonApi {
   ): Promise<{ feed: Feed<TwitchStream>; signedIn: boolean }>
   twitchLogin(): void // fenêtre de connexion de Twitch
   twitchLogout(): Promise<void>
+  // --- Enregistrement d'écran ---
+  recordState(): Promise<RecordState>
+  recordSources(): Promise<RecordSource[]> // écrans et fenêtres, avec miniature (sur clic)
+  // source : id de recordSources, null = écran sous la souris. Photon se cache s'il démarre.
+  recordStart(source: string | null, options: RecordOptions): Promise<RecordState>
+  recordStop(): Promise<RecordState>
+  recordOpen(path: string | null): void // un enregistrement de la liste, null = le dossier
+  onRecord(callback: (state: RecordState) => void): () => void
+  // --- Tiroir web ---
+  drawerOpen(url: string, mobile: boolean, bounds: DrawerBounds): void // http(s) seulement
+  drawerBounds(bounds: DrawerBounds): void // place de la page dans le tiroir (px de la fenêtre)
+  drawerCommand(command: DrawerCommand): void
+  onDrawer(callback: (state: DrawerState) => void): () => void
 }
 
 // Fenêtre des notifications de Photon (src/main/toast.ts, src/renderer/toast/).
@@ -697,4 +710,62 @@ declare global {
     photon: PhotonApi
     toasts: ToastApi // fenêtre des notifications seulement
   }
+}
+
+// --- Enregistrement d'écran ---
+export interface RecordSource {
+  id: string // identifiant de desktopCapturer (« screen:… », « window:… »)
+  name: string
+  screen: boolean
+  thumb: string // data: URL, '' si Windows n'en donne pas
+}
+
+export interface Recording {
+  path: string
+  name: string
+  size: number // octets
+  at: number // date de fin (ms)
+}
+
+export interface RecordOptions {
+  sound: boolean // son du PC (loopback de Windows)
+  mic: boolean // micro par défaut, mixé au son du PC
+}
+
+export interface RecordState {
+  status: 'idle' | 'starting' | 'recording' | 'stopping'
+  since: number | null // début de l'enregistrement (ms)
+  source: string // nom de la source filmée
+  error: string // dernier échec, '' sinon
+  shortcut: string | null // raccourci global actif
+  recent: Recording[] // les plus récents d'abord
+}
+
+// Fenêtre cachée qui filme (src/main/recorder.ts, src/renderer/recorder/) : window.recorder.
+export interface RecorderApi {
+  onStart(callback: (options: RecordOptions) => void): () => void
+  onStop(callback: () => void): () => void
+  started(): void
+  chunk(data: Uint8Array): void // morceau du fichier, dans l'ordre
+  done(): void // dernier morceau envoyé
+  fail(message: string): void
+}
+
+// --- Tiroir web ---
+export interface DrawerBounds {
+  x: number
+  y: number
+  width: number
+  height: number
+  radius: number
+}
+
+export type DrawerCommand = 'back' | 'reload' | 'external' | 'close'
+
+export interface DrawerState {
+  open: boolean
+  url: string
+  title: string
+  back: boolean // retour possible
+  loading: boolean
 }

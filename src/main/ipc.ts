@@ -75,6 +75,15 @@ import { transit, transitLines, transitStops } from './transit'
 import { translate } from './translate'
 import { trash, trashEmpty, trashOpen } from './trash'
 import { httpsHref } from './web'
+import {
+  recordOpen,
+  recordSources,
+  recordStart,
+  recordState,
+  recordStop,
+  syncRecorder
+} from './recorder'
+import { drawerBounds, drawerCommand, drawerOpen } from './webdrawer'
 
 interface IpcActions {
   ready: () => void
@@ -141,6 +150,7 @@ export function registerIpc(actions: IpcActions): void {
     syncAwake()
     syncShutdown()
     syncFeeds()
+    syncRecorder() // raccourci du widget Enregistrer
   })
   // Profil changé : agendas et lecteurs de musique suivent les widgets du nouveau profil.
   const switched = (ok: boolean): AppState | null => {
@@ -157,6 +167,7 @@ export function registerIpc(actions: IpcActions): void {
     syncAwake()
     syncShutdown()
     syncFeeds()
+    syncRecorder()
     return { ...data }
   }
   handle('photon:switchProfile', async (id) => switched(await switchProfile(id)))
@@ -306,4 +317,14 @@ export function registerIpc(actions: IpcActions): void {
   })
   handle('photon:twitchLogout', twitchLogout)
   on('photon:toastLook', setToastLook)
+  // --- Enregistrement d'écran ---
+  handle('photon:recordState', recordState)
+  handle('photon:recordSources', recordSources)
+  handle('photon:recordStart', recordStart) // source et options validées dans recorder.ts
+  handle('photon:recordStop', recordStop)
+  on('photon:recordOpen', recordOpen) // seulement un fichier de la dernière liste
+  // --- Tiroir web ---
+  on('photon:drawerOpen', drawerOpen) // http(s) seulement, place bornée (webdrawer.ts)
+  on('photon:drawerBounds', drawerBounds)
+  on('photon:drawerCommand', drawerCommand)
 }

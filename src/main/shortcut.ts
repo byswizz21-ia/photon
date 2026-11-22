@@ -39,3 +39,10 @@ export function registerShortcut(
   }
   return null
 }
+
+// Raccourci retiré (réglage vidé) : libéré pour Windows et les autres rôles.
+export function unregisterShortcut(role: string): void {
+  const previous = active.get(role)
+  if (previous) globalShortcut.unregister(previous)
+  active.delete(role)
+}

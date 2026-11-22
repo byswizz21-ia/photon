@@ -131,7 +131,19 @@ const photon: PhotonApi = {
   releases: (settings) => ipcRenderer.invoke('photon:releases', settings),
   twitch: (settings) => ipcRenderer.invoke('photon:twitch', settings),
   twitchLogin: () => ipcRenderer.send('photon:twitchLogin'),
-  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout')
+  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout'),
+  // --- Enregistrement d'écran ---
+  recordState: () => ipcRenderer.invoke('photon:recordState'),
+  recordSources: () => ipcRenderer.invoke('photon:recordSources'),
+  recordStart: (source, options) => ipcRenderer.invoke('photon:recordStart', source, options),
+  recordStop: () => ipcRenderer.invoke('photon:recordStop'),
+  recordOpen: (path) => ipcRenderer.send('photon:recordOpen', path),
+  onRecord: listen('photon:record'),
+  // --- Tiroir web ---
+  drawerOpen: (url, mobile, bounds) => ipcRenderer.send('photon:drawerOpen', url, mobile, bounds),
+  drawerBounds: (bounds) => ipcRenderer.send('photon:drawerBounds', bounds),
+  drawerCommand: (command) => ipcRenderer.send('photon:drawerCommand', command),
+  onDrawer: listen('photon:drawer')
 }
 
 contextBridge.exposeInMainWorld('photon', photon)
