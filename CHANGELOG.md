@@ -40,6 +40,14 @@
 - **Chat Twitch** dans le widget Twitch (bouton bulle) : le chat d'un live suivi ou de n'importe
   quelle chaîne, en lecture seule, sans compte. Couleurs des pseudos, badges (réglable),
   défilement en pause quand on remonte.
+- **Presse-papiers complet** : garde aussi les images (miniature, recopie, glisser vers une
+  autre app), les fichiers copiés dans l'Explorateur (recopiés comme des fichiers, glissables) et
+  les liens (bouton pour les ouvrir). Recherche, filtres par type, « Tout effacer » (les épinglés
+  restent). L'historique survit au redémarrage (réglage pour ne garder que les épinglés) ; les
+  copies des gestionnaires de mots de passe ne sont jamais gardées. Les épingles d'avant sont reprises.
+- **Accès rapides** : Wi-Fi, Bluetooth et mode d'alimentation d'un clic ; lumière nocturne,
+  mode avion, économiseur de batterie et Ne pas déranger ouvrent la bonne page des Paramètres
+  (clic droit sur une tuile : Paramètres).
 
 ## 1.5.0 · 6 novembre 2026
 

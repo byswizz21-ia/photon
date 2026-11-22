@@ -79,7 +79,7 @@ const photon: PhotonApi = {
   audioAppVolume: (id, volume) => ipcRenderer.invoke('photon:audioAppVolume', id, volume),
   audioAppIcon: (id) => ipcRenderer.invoke('photon:audioAppIcon', id),
   claudeUsage: () => ipcRenderer.invoke('photon:claudeUsage'),
-  clipboardHistory: () => ipcRenderer.invoke('photon:clipboardHistory'),
+  clipboardHistory: (rev) => ipcRenderer.invoke('photon:clipboardHistory', rev),
   clipboardClear: () => ipcRenderer.send('photon:clipboardClear'),
   batteries: () => ipcRenderer.invoke('photon:batteries'),
   markets: (symbols) => ipcRenderer.invoke('photon:markets', symbols),
@@ -159,7 +159,17 @@ const photon: PhotonApi = {
   // --- Chat Twitch ---
   twitchChatOpen: (channel) => ipcRenderer.invoke('photon:twitchChatOpen', channel),
   twitchChat: (channel, version) => ipcRenderer.invoke('photon:twitchChat', channel, version),
-  twitchChatClose: (channel) => ipcRenderer.send('photon:twitchChatClose', channel)
+  twitchChatClose: (channel) => ipcRenderer.send('photon:twitchChatClose', channel),
+  // --- Presse-papiers complet ---
+  clipboardCopy: (id) => ipcRenderer.invoke('photon:clipboardCopy', id),
+  clipboardPin: (id, pinned) => ipcRenderer.send('photon:clipboardPin', id, pinned),
+  clipboardOpen: (id) => ipcRenderer.send('photon:clipboardOpen', id),
+  clipboardDrag: (id) => ipcRenderer.send('photon:clipboardDrag', id),
+  // --- Accès rapides ---
+  quickState: () => ipcRenderer.invoke('photon:quickState'),
+  quickRadio: (radio, on) => ipcRenderer.invoke('photon:quickRadio', radio, on),
+  quickPower: (mode) => ipcRenderer.invoke('photon:quickPower', mode),
+  quickOpen: (page) => ipcRenderer.send('photon:quickOpen', page)
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

@@ -34,7 +34,15 @@ import {
   stopAnswer,
   validFiles
 } from './claude'
-import { clipboardClear, clipboardHistory, syncClipboard } from './clipboard'
+import {
+  clipboardClear,
+  clipboardCopy,
+  clipboardDrag,
+  clipboardHistory,
+  clipboardOpen,
+  clipboardPin,
+  syncClipboard
+} from './clipboard'
 import { gitOpen, gitStatus } from './git'
 import { createProfile, data, deleteProfile, saveProfile, saveTheme, switchProfile } from './data'
 import { markets, onMarketsProfile } from './markets'
@@ -89,6 +97,7 @@ import {
   phoneState,
   phoneStop
 } from './phone/server'
+import { quickOpen, quickPower, quickRadio, quickState } from './quick'
 
 interface IpcActions {
   ready: () => void
@@ -254,7 +263,7 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:audioAppIcon', audioAppIcon)
   handle('photon:claudeUsage', claudeUsage)
   handle('photon:clipboardHistory', clipboardHistory)
-  on('photon:clipboardClear', clipboardClear)
+  on('photon:clipboardClear', () => void clipboardClear())
   handle('photon:batteries', batteries)
   handle('photon:markets', markets) // symboles validés dans markets.ts
   handle('photon:news', news) // sujets validés dans news.ts
@@ -361,4 +370,20 @@ export function registerIpc(actions: IpcActions): void {
   on('photon:phoneStop', phoneStop)
   on('photon:phoneRemote', phoneRemote)
   handle('photon:phonePair', phonePair) // 4 chiffres, seulement une demande en attente
+  // --- Presse-papiers complet --- (identifiants validés contre l'historique dans clipboard.ts)
+  handle('photon:clipboardCopy', clipboardCopy)
+  on('photon:clipboardPin', (id, pinned) => void clipboardPin(id, pinned))
+  on('photon:clipboardOpen', (id) => {
+    void clipboardOpen(id).then((opened) => opened && hideWindow('lien ouvert'))
+  })
+  ipcMain.on('photon:clipboardDrag', (event, id) => {
+    if (ownsSender(event.sender)) void clipboardDrag(event.sender, id)
+  })
+  // --- Accès rapides --- (commandes validées dans quick.ts)
+  handle('photon:quickState', quickState)
+  handle('photon:quickRadio', quickRadio)
+  handle('photon:quickPower', quickPower)
+  on('photon:quickOpen', (page) => {
+    if (quickOpen(page)) hideWindow('paramètres de Windows')
+  })
 }

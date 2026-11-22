@@ -1,4 +1,5 @@
 // Contrat du pont : seules ces fonctions passent entre l'interface et Windows (window.photon).
+import type { ClipView } from './clipboard'
 import type { Profile, ProfileInfo, Settings, SoundPreset, Theme } from './model'
 import type { AgentSession, Tile } from './bridge'
 import type { CallState } from './call'
@@ -598,8 +599,9 @@ export interface PhotonApi {
   audioAppIcon(id: string): Promise<string | null> // icône de l'exe (data URL)
   // Widgets ajoutés après la V3
   claudeUsage(): Promise<ClaudeUsage> // 1re lecture lente (journaux), ensuite incrémentale
-  clipboardHistory(): Promise<string[]> // textes copiés, le plus récent d'abord (en mémoire)
-  clipboardClear(): void
+  // Historique (src/main/clipboard.ts) ; null : rien n'a changé depuis la version `rev`
+  clipboardHistory(rev: number): Promise<{ rev: number; items: ClipView[] } | null>
+  clipboardClear(): void // les épinglés restent
   batteries(): Promise<Battery[] | null> // null : outil natif indisponible
   markets(symbols: string): Promise<MarketFeed> // cache seulement, aucun appel réseau
   news(topics: string): Promise<NewsFeed> // cache seulement, aucun appel réseau
@@ -687,6 +689,16 @@ export interface PhotonApi {
   twitchChatOpen(channel: string): Promise<string | null> // pseudo retenu ; null : refusé
   twitchChat(channel: string, version: number): Promise<TwitchChat | null> // null : pas ouvert
   twitchChatClose(channel: string): void
+  // --- Presse-papiers complet ---
+  clipboardCopy(id: string): Promise<boolean> // texte, image ou fichiers de l'historique
+  clipboardPin(id: string, pinned: boolean): void
+  clipboardOpen(id: string): void // lien de l'historique (http/https) ; Photon se cache
+  clipboardDrag(id: string): void // à appeler pendant dragstart : image ou fichiers glissés
+  // --- Accès rapides --- (src/main/quick.ts ; null : outil natif indisponible)
+  quickState(): Promise<QuickState | null>
+  quickRadio(radio: 'wifi' | 'bluetooth', on: boolean): Promise<QuickState | null>
+  quickPower(mode: Exclude<PowerMode, 'other'>): Promise<QuickState | null>
+  quickOpen(page: QuickPage): void // page des Paramètres de Windows ; Photon se cache
 }
 
 // État du serveur local (Réglages › Point d'entrée local).
@@ -733,6 +745,18 @@ export interface TwitchChat {
   version: number
   messages?: TwitchChatMessage[] // absents si rien n'a changé depuis la version demandée
 }
+
+// --- Accès rapides --- (src/main/quick.ts) ; null : lecture impossible
+export type RadioState = 'on' | 'off' | 'none' // none : pas de carte, ou carte désactivée
+export type PowerMode = 'eco' | 'balanced' | 'perf' | 'other' // other : mode personnalisé
+export interface QuickState {
+  wifi: RadioState | null
+  bluetooth: RadioState | null
+  night: boolean | null // lumière nocturne (lecture seule)
+  power: PowerMode | null
+  saver: boolean | null // économiseur de batterie ; null : pas de batterie
+}
+export type QuickPage = 'wifi' | 'bluetooth' | 'airplane' | 'night' | 'power' | 'saver' | 'dnd'
 
 // Fenêtre des notifications de Photon (src/main/toast.ts, src/renderer/toast/).
 export interface Toast {
