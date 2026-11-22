@@ -131,7 +131,19 @@ const photon: PhotonApi = {
   releases: (settings) => ipcRenderer.invoke('photon:releases', settings),
   twitch: (settings) => ipcRenderer.invoke('photon:twitch', settings),
   twitchLogin: () => ipcRenderer.send('photon:twitchLogin'),
-  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout')
+  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout'),
+  // --- Widgets sur le bureau ---
+  deskPin: (id, width, height) => ipcRenderer.send('photon:deskPin', id, width, height),
+  onDeskPatch: listen('photon:deskPatch'),
+  onShared: listen('photon:shared'),
+  deskWidget: () => ipcRenderer.invoke('photon:deskWidget'),
+  onDesk: listen('photon:desk'),
+  deskSave: (settings) => ipcRenderer.send('photon:deskSave', settings),
+  deskResize: (width, height, done) => ipcRenderer.send('photon:deskResize', width, height, done),
+  deskUnpin: () => ipcRenderer.send('photon:deskUnpin'),
+  // --- Widgets externes ---
+  plugins: () => ipcRenderer.invoke('photon:plugins'),
+  pluginsOpen: () => ipcRenderer.send('photon:pluginsOpen')
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

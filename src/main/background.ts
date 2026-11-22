@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url'
 import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS, type FileKind } from '../shared/api'
 import { data } from './data'
 import { withModal } from './window'
+import { PLUGIN_SCHEME_PRIVILEGES } from './plugins'
 
 // À appeler avant app.whenReady() : schéma « sécurisé » et CORS pour lire l'image dans un canvas
 // (extraction de la couleur d'accent) ; stream pour les vidéos (sinon refusées par <video>).
@@ -24,7 +25,8 @@ export function registerBackgroundScheme(): void {
         corsEnabled: true,
         stream: true
       }
-    }
+    },
+    PLUGIN_SCHEME_PRIVILEGES // widgets externes (src/main/plugins.ts)
   ])
 }
 

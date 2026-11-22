@@ -14,7 +14,8 @@ export const CATEGORIES = {
   learn: 'Apprendre',
   tools: 'Raccourcis et outils',
   system: 'Système',
-  dev: 'Développement et IA'
+  dev: 'Développement et IA',
+  external: 'Externes' // widgets externes (plugins), un par dossier de plugin
 } as const
 
 export type WidgetCategory = keyof typeof CATEGORIES

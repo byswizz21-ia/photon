@@ -1,5 +1,6 @@
 // Widgets rangés pour le menu « Ajouter » et le catalogue : par rubrique puis par nom, ou résultats
 // d'une recherche (nom, description, rubrique ; sans accents ni casse), le nom qui colle d'abord.
+import { PLUGIN_TYPE } from '../../shared/plugins'
 import { CATEGORIES, type WidgetCategory, type WidgetManifest } from './types'
 
 export interface WidgetEntry {
@@ -19,8 +20,11 @@ export const simple = (text: string): string =>
 const byName = (a: WidgetEntry, b: WidgetEntry): number =>
   a.manifest.name.localeCompare(b.manifest.name, 'fr')
 
+// Le widget « plugin » n'est pas proposé tel quel : chaque plugin installé l'est (AddMenu).
 const entriesOf = (all: Record<string, WidgetManifest>): WidgetEntry[] =>
-  Object.entries(all).map(([type, manifest]) => ({ type, manifest }))
+  Object.entries(all)
+    .filter(([type]) => type !== PLUGIN_TYPE)
+    .map(([type, manifest]) => ({ type, manifest }))
 
 export function groupWidgets(all: Record<string, WidgetManifest>): WidgetGroup[] {
   const entries = entriesOf(all).sort(byName)

@@ -95,6 +95,7 @@ export function allowQuit(): void {
 
 export function send(channel: string, payload?: unknown): void {
   win.webContents.send(channel, payload)
+  if (!WINDOW_ONLY.has(channel)) for (const mirror of mirrors) mirror.send(channel, payload)
 }
 
 export function ownsSender(sender: WebContents): boolean {
@@ -291,3 +292,30 @@ const clamp = (value: number, min: number, max: number): number =>
 
 const sameRect = (a: Rectangle, b: Rectangle): boolean =>
   a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+
+// --- Widgets sur le bureau ---
+// Fenêtres des widgets épinglés (src/main/desk.ts) : même interface, elles reçoivent aussi les
+// événements des widgets (Claude, réglages…), pas ceux propres à la fenêtre de Photon.
+const mirrors = new Set<WebContents>()
+const WINDOW_ONLY: ReadonlySet<string> = new Set([
+  'photon:show',
+  'photon:hide',
+  'photon:place',
+  'photon:skipIntro',
+  'photon:switchTo',
+  'photon:deskPatch'
+])
+
+export function addMirror(contents: WebContents): void {
+  mirrors.add(contents)
+  contents.once('destroyed', () => mirrors.delete(contents))
+}
+
+export const isMirror = (sender: WebContents): boolean => mirrors.has(sender)
+
+// Donnée partagée enregistrée par une fenêtre : les autres se mettent à jour.
+export function sendOthers(sender: WebContents, channel: string, payload: unknown): void {
+  for (const contents of [win.webContents, ...mirrors]) {
+    if (contents !== sender && !contents.isDestroyed()) contents.send(channel, payload)
+  }
+}

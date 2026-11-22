@@ -35,6 +35,8 @@ import { startReminders } from './reminders'
 import { startFeeds } from './feeds'
 import { stopScripts } from './scripts'
 import { createToasts } from './toast'
+import { refreshDesks, startDesks } from './desk'
+import { servePlugins } from './plugins'
 
 // Argument passé par le lancement au démarrage de Windows : rester caché dans la zone de notif.
 const HIDDEN_ARG = '--hidden'
@@ -89,6 +91,7 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   if (WINDOW_KEYS.some((key) => key in patch)) applyMode()
   refreshTray(activeShortcut)
   send('photon:settings', settings)
+  refreshDesks() // widgets sur le bureau : réglages et widgets externes à jour
   return settings
 }
 
@@ -108,6 +111,7 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(async () => {
     await Promise.all([loadAll(), loadClaude(), loadSearch()])
     serveBackgrounds()
+    servePlugins()
     registerIpc({ ready: onRendererReady, updateSettings })
     const win = createWindow().on('hide', leaveBypass) // Bypass ne survit pas à la fermeture
     startBackdrop(win)
@@ -133,5 +137,6 @@ if (!app.requestSingleInstanceLock()) {
     startAuto()
     startReminders()
     startFeeds()
+    startDesks() // widgets épinglés sur le bureau : fenêtres créées maintenant, puis gardées
   })
 }

@@ -15,6 +15,10 @@
   } from '../widgets/catalog'
   import { widgets } from '../widgets/registry'
   import { addWidget, type Cell } from './Grid.svelte'
+  import PuzzlePieceIcon from 'phosphor-svelte/lib/PuzzlePieceIcon'
+  import { PLUGIN_TYPE, type PluginInfo } from '../../shared/plugins'
+  import { installed, readPlugins } from '../lib/plugins.svelte'
+  import { simple } from '../widgets/catalog'
 
   let { oncatalog }: { oncatalog: () => void } = $props()
 
@@ -28,6 +32,27 @@
   const results = $derived(searchWidgets(widgets, query))
   const searching = $derived(query.trim() !== '')
   const favorites = $derived(favoriteWidgets(widgets, app.settings.favorites))
+
+  // --- Widgets externes ---
+  // Plugins installés, relus à chaque ouverture du menu (un dossier copié apparaît tout de suite).
+  $effect(() => {
+    if (open && app.settings.plugins) readPlugins()
+  })
+  const externals = $derived(app.settings.plugins ? installed.list : [])
+  const externalResults = $derived(
+    externals.filter((p) =>
+      simple(`${p.name} ${p.description} externe`).includes(simple(query.trim()))
+    )
+  )
+
+  function pickPlugin(plugin: PluginInfo): void {
+    addWidget(PLUGIN_TYPE, at?.cell, {
+      settings: { plugin: plugin.id, data: {} },
+      w: plugin.size.w,
+      h: plugin.size.h
+    })
+    close()
+  }
 
   // Ouvert au clic droit : point visé (px) et case de la grille dessous.
   let at = $state<{ x: number; y: number; cell: Cell | null } | null>(null)
@@ -94,6 +119,18 @@
   }}
 />
 
+{#snippet external(plugin: PluginInfo)}
+  <li>
+    <button type="button" class="item" onclick={() => pickPlugin(plugin)}>
+      <PuzzlePieceIcon size={20} weight="duotone" color="var(--accent)" aria-hidden="true" />
+      <span class="text">
+        <span class="name">{plugin.name} <small>{plugin.version}</small></span>
+        <span class="desc">{plugin.description || 'Widget externe'}</span>
+      </span>
+    </button>
+  </li>
+{/snippet}
+
 {#snippet row(entry: WidgetEntry)}
   <li>
     <button type="button" class="item" onclick={() => pick(entry.type)}>
@@ -143,9 +180,10 @@
       </label>
       <div class="list" style:max-height="{room}px">
         {#if searching}
-          {#if results.length}
+          {#if results.length || externalResults.length}
             <ul>
               {#each results as entry (entry.type)}{@render row(entry)}{/each}
+              {#each externalResults as plugin (plugin.id)}{@render external(plugin)}{/each}
             </ul>
           {:else}
             <p class="empty">Aucun widget ne correspond.</p>
@@ -167,6 +205,14 @@
               </ul>
             </section>
           {/each}
+          {#if externals.length}
+            <section aria-label="Externes">
+              <h3>Externes</h3>
+              <ul>
+                {#each externals as plugin (plugin.id)}{@render external(plugin)}{/each}
+              </ul>
+            </section>
+          {/if}
         {/if}
       </div>
       <button
@@ -278,6 +324,11 @@
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
+  }
+
+  .name small {
+    font-size: var(--text-11);
+    color: var(--text-faint);
   }
 
   .empty {

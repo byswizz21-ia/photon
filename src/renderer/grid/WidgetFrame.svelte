@@ -1,23 +1,34 @@
 <script lang="ts">
   // Carte de verre autour d'un widget : survol lumineux, appui à ressort, isolation des pannes.
+  import PushPinIcon from 'phosphor-svelte/lib/PushPinIcon'
+  import PushPinSlashIcon from 'phosphor-svelte/lib/PushPinSlashIcon'
   import XIcon from 'phosphor-svelte/lib/XIcon'
+  import { MAX_DESK } from '../../shared/model'
+  import { pinnedCount, togglePin } from '../desk/pins'
   import type { WidgetInstance } from '../../shared/model'
   import { app, saveProfile } from '../state.svelte'
   import type { WidgetManifest, WidgetSettings } from '../widgets/types'
   import { mergeSettings } from './layout'
 
   // preview : aperçu du catalogue, jamais en édition, rien d'enregistré.
+  // onsave : fenêtre d'un widget épinglé sur le bureau, qui confie ses réglages à Photon.
   let {
     widget,
     manifest,
     onremove,
-    preview = false
+    preview = false,
+    onsave
   }: {
     widget: WidgetInstance
     manifest: WidgetManifest
     onremove?: () => void
     preview?: boolean
+    onsave?: (settings: WidgetSettings) => void
   } = $props()
+
+  let card = $state<HTMLElement>()
+  const pinned = $derived(widget.desk !== undefined)
+  const pinFull = $derived(!pinned && pinnedCount() >= MAX_DESK)
 
   const editing = $derived(app.editing && !preview)
 
@@ -29,7 +40,8 @@
   function save(next: WidgetSettings): void {
     if (preview) return
     widget.settings = { ...widget.settings, ...next }
-    saveProfile()
+    if (onsave) onsave(widget.settings)
+    else saveProfile()
   }
 
   // Un widget qui plante n'affiche son erreur que dans sa case ; le reste de Photon continue.
@@ -46,7 +58,14 @@
   }
 </script>
 
-<article class="card" class:editing data-reveal aria-label={manifest.name} onpointermove={track}>
+<article
+  class="card"
+  class:editing
+  data-reveal
+  aria-label={manifest.name}
+  onpointermove={track}
+  bind:this={card}
+>
   <span class="ring" aria-hidden="true">
     <span class="spot" style:transform="translate({light.x}px, {light.y}px)"></span>
   </span>
@@ -64,6 +83,28 @@
   {#if editing && onremove}
     <button class="remove" type="button" aria-label="Supprimer {manifest.name}" onclick={onremove}>
       <XIcon size={14} weight="bold" aria-hidden="true" />
+    </button>
+    <!-- Widgets sur le bureau : une fenêtre à part, derrière les autres (src/main/desk.ts). -->
+    {@const label = pinned
+      ? 'Désépingler du bureau'
+      : pinFull
+        ? `Bureau plein (${MAX_DESK} widgets au plus)`
+        : 'Épingler au bureau'}
+    <button
+      class="remove pin"
+      class:on={pinned}
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-pressed={pinned}
+      disabled={pinFull}
+      onclick={() => togglePin(widget.id, card)}
+    >
+      {#if pinned}
+        <PushPinSlashIcon size={14} weight="bold" aria-hidden="true" />
+      {:else}
+        <PushPinIcon size={14} weight="bold" aria-hidden="true" />
+      {/if}
     </button>
   {/if}
 </article>
@@ -178,6 +219,22 @@
   .remove:hover {
     background: var(--surface-chip-danger);
     color: var(--danger-text);
+  }
+
+  /* Épingler au bureau : à gauche du ×, sur le haut de la carte. */
+  .pin {
+    right: calc(var(--radius) * 0.29 + 22px);
+  }
+
+  .pin:hover,
+  .pin.on {
+    background: var(--surface-chip);
+    color: var(--accent);
+  }
+
+  .pin:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 
   .failed {

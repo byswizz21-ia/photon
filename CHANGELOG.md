@@ -1,5 +1,16 @@
 # Mises à jour
 
+## À venir
+
+### Nouveau
+
+- **Widgets sur le bureau** : en mode édition, l'épingle d'une carte la pose aussi sur le bureau,
+  derrière les fenêtres (visible avec Win+D). Déplacer, redimensionner et désépingler au survol ;
+  place et taille gardées. 8 au plus, ils suivent le profil actif.
+- **Widgets externes** : plugins HTML dans `%APPDATA%\Photon\plugins\`, isolés (sans réseau ni
+  accès à Windows), rubrique « Externes » du menu Ajouter. Coupé par défaut (Réglages › Widgets
+  externes). Exemple dans `docs/plugin-exemple/`.
+
 ## 1.5.0 · 6 novembre 2026
 
 ### Amélioré
