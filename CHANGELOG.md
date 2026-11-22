@@ -1,5 +1,14 @@
 # Mises à jour
 
+## À venir
+
+### Nouveau
+
+- **Notifications Windows** dans Photon (widget **Notifications**) : celles des autres apps,
+  groupées par app. Clic : ouvre l'app ; effacer dans Photon, ou aussi dans Windows. Par app :
+  la masquer ou la relayer en carte de Photon. Coupé par défaut (Réglages › Notifications
+  Windows) ; lues sur ce PC et gardées en mémoire seulement.
+
 ## 1.5.0 · 6 novembre 2026
 
 ### Amélioré

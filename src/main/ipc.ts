@@ -75,6 +75,7 @@ import { transit, transitLines, transitStops } from './transit'
 import { translate } from './translate'
 import { trash, trashEmpty, trashOpen } from './trash'
 import { httpsHref } from './web'
+import { syncWinNotify, winNotifications, winNotifyDismiss, winNotifyOpen } from './winnotify'
 
 interface IpcActions {
   ready: () => void
@@ -100,7 +101,8 @@ const EDITABLE: readonly string[] = [
   'sound',
   'notifications',
   'introSeen',
-  'favorites'
+  'favorites',
+  'windowsNotifications'
 ]
 
 const editable = (patch: unknown): Partial<Settings> =>
@@ -141,6 +143,7 @@ export function registerIpc(actions: IpcActions): void {
     syncAwake()
     syncShutdown()
     syncFeeds()
+    syncWinNotify()
   })
   // Profil changé : agendas et lecteurs de musique suivent les widgets du nouveau profil.
   const switched = (ok: boolean): AppState | null => {
@@ -157,6 +160,7 @@ export function registerIpc(actions: IpcActions): void {
     syncAwake()
     syncShutdown()
     syncFeeds()
+    syncWinNotify()
     return { ...data }
   }
   handle('photon:switchProfile', async (id) => switched(await switchProfile(id)))
@@ -306,4 +310,8 @@ export function registerIpc(actions: IpcActions): void {
   })
   handle('photon:twitchLogout', twitchLogout)
   on('photon:toastLook', setToastLook)
+  // --- Notifications Windows ---
+  handle('photon:winNotifications', winNotifications)
+  handle('photon:winNotifyDismiss', winNotifyDismiss) // seulement des ids de la dernière lecture
+  handle('photon:winNotifyOpen', winNotifyOpen) // app de la dernière lecture, AUMID validé
 }

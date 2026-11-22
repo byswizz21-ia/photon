@@ -131,7 +131,12 @@ const photon: PhotonApi = {
   releases: (settings) => ipcRenderer.invoke('photon:releases', settings),
   twitch: (settings) => ipcRenderer.invoke('photon:twitch', settings),
   twitchLogin: () => ipcRenderer.send('photon:twitchLogin'),
-  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout')
+  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout'),
+  // --- Notifications Windows ---
+  winNotifications: (known) => ipcRenderer.invoke('photon:winNotifications', known),
+  winNotifyDismiss: (ids, alsoWindows) =>
+    ipcRenderer.invoke('photon:winNotifyDismiss', ids, alsoWindows),
+  winNotifyOpen: (id) => ipcRenderer.invoke('photon:winNotifyOpen', id)
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

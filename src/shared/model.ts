@@ -28,6 +28,15 @@ export interface Settings {
   notifications: NotifySettings
   introSeen: boolean // animation de première ouverture déjà vue (ou passée)
   favorites: string[] // types de widgets en favori (étoile), en tête du menu « Ajouter »
+  windowsNotifications: WinNotifySettings
+}
+
+// --- Notifications Windows ---
+// Notifications des autres apps lues dans la base de Windows (src/main/winnotify.ts), en mémoire
+// seulement. Coupé par défaut : rien n'est lu tant que l'utilisateur ne l'a pas activé.
+export interface WinNotifySettings {
+  enabled: boolean
+  relay: string[] // AUMID des apps dont chaque nouvelle notification devient une carte de Photon
 }
 
 // Notifications de Photon, par source : [nom, quand elle arrive]. L'avertissement du
@@ -43,7 +52,8 @@ export const NOTIFY_SOURCES = {
   music: ['Musique', 'Changement de morceau (option de chaque lecteur)'],
   profiles: ['Profils automatiques', 'Bascule vers un autre profil'],
   birthdays: ['Anniversaires', 'La veille et le jour J, à partir de 9 h'],
-  subscriptions: ['Abonnements', 'La veille d’un prélèvement, 7 jours avant un abonnement annuel']
+  subscriptions: ['Abonnements', 'La veille d’un prélèvement, 7 jours avant un abonnement annuel'],
+  windows: ['Notifications Windows', 'Apps relayées depuis le widget Notifications']
 } as const
 export type NotifySource = keyof typeof NOTIFY_SOURCES
 
@@ -170,7 +180,8 @@ export const defaultSettings = (): Settings => ({
   sound: defaultSound(),
   notifications: { enabled: true, style: 'photon', sources: {} },
   introSeen: false,
-  favorites: []
+  favorites: [],
+  windowsNotifications: { enabled: false, relay: [] }
 })
 
 export const defaultSound = (): SoundSettings => ({
@@ -309,8 +320,19 @@ export function parseSettings(raw: unknown): Settings {
     // Types inconnus gardés (widget d'une version plus récente) ; doublons retirés.
     favorites: Array.isArray(v.favorites)
       ? [...new Set(v.favorites.filter(isName))].slice(0, 200)
-      : []
+      : [],
+    windowsNotifications: parseWinNotify(v.windowsNotifications)
   }
+}
+
+// AUMID d'une app (« com.squirrel.Discord.Discord », « Microsoft.Pkg_8wekyb3d8bbwe!App »…).
+export const isAumid = (v: unknown): v is string =>
+  typeof v === 'string' && /^[\w.!{}\\-]{1,300}$/.test(v)
+
+function parseWinNotify(v: unknown): WinNotifySettings {
+  if (!isObject(v)) return { enabled: false, relay: [] }
+  const relay = Array.isArray(v.relay) ? [...new Set(v.relay.filter(isAumid))].slice(0, 50) : []
+  return { enabled: v.enabled === true, relay }
 }
 
 function parseBackground(v: unknown): Background {

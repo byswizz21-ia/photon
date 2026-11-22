@@ -1,5 +1,6 @@
 // Contrat du pont : seules ces fonctions passent entre l'interface et Windows (window.photon).
 import type { Profile, ProfileInfo, Settings, SoundPreset, Theme } from './model'
+import type { WinNotifyState } from './winnotify'
 
 export interface AppState {
   settings: Settings
@@ -657,6 +658,11 @@ export interface PhotonApi {
   ): Promise<{ feed: Feed<TwitchStream>; signedIn: boolean }>
   twitchLogin(): void // fenêtre de connexion de Twitch
   twitchLogout(): Promise<void>
+  // --- Notifications Windows ---
+  // null : liste inchangée depuis `known` (version déjà reçue)
+  winNotifications(known: number): Promise<WinNotifyState | null>
+  winNotifyDismiss(ids: number[], alsoWindows: boolean): Promise<void>
+  winNotifyOpen(id: number): Promise<boolean> // ouvre l'app qui l'a envoyée
 }
 
 // Fenêtre des notifications de Photon (src/main/toast.ts, src/renderer/toast/).

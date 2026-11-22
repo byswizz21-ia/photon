@@ -17,6 +17,8 @@ export interface NotifyOptions {
   silent?: boolean
   sticky?: boolean // reste jusqu'au clic et passe Ne pas déranger (rappel, arrêt du PC)
   actions?: { label: string; run: () => void }[] // boutons, cartes de Photon seulement
+  // Carte de Photon ou rien : une notification Windows relayée ne repart pas vers Windows.
+  photonOnly?: boolean
 }
 
 type Source = NotifySource | 'always' | 'test'
@@ -56,7 +58,7 @@ export function notify(
     const quiet = notifications.style === 'photon' && !visible ? await quietState() : null
     if (delivery(notifications, quiet, visible, options.sticky === true) === 'photon') {
       showToast(source, options, onClick)
-    } else windowsNotify(options, onClick)
+    } else if (!options.photonOnly) windowsNotify(options, onClick)
   })()
 }
 

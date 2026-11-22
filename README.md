@@ -39,7 +39,7 @@ créé au démarrage puis seulement affiché ou caché : l'ouverture est instant
 
 | Catégorie     | Widgets                                                                                                                                                                            |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Système       | Système, Disques, Réseau, Processus, Batteries, Son, Ports, Anti-veille, Minuteur d'arrêt, Corbeille, Test micro                                                                   |
+| Système       | Système, Disques, Réseau, Processus, Batteries, Son, Ports, Anti-veille, Minuteur d'arrêt, Corbeille, Test micro, Notifications                                                    |
 | Organisation  | Horloge, Fuseaux horaires, Agenda, Compte à rebours, Jours fériés, To-do, Notes, Habitudes, Anniversaires, Abonnements, Budget du mois                                             |
 | Concentration | Pomodoro, Suivi du temps, Pause des yeux                                                                                                                                           |
 | Musique       | Spotify, Deezer, SoundCloud, YT Music : design sobre ou « Adapté » au service, volume ; Twitch (lives suivis)                                                                      |

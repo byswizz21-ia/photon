@@ -205,3 +205,25 @@ test('parseSettings : style des notifications, Photon sauf « windows » explici
   expect(style('autre')).toBe('photon')
   expect(style(undefined)).toBe('photon')
 })
+
+test('parseSettings : notifications Windows coupées par défaut, AUMID validés', () => {
+  expect(parseSettings({}).windowsNotifications).toEqual({ enabled: false, relay: [] })
+  expect(
+    parseSettings({
+      windowsNotifications: {
+        enabled: true,
+        relay: [
+          'com.squirrel.Discord.Discord',
+          'Pkg_8wekyb3d8bbwe!App',
+          'a b',
+          '"x',
+          3,
+          'Pkg_8wekyb3d8bbwe!App'
+        ]
+      }
+    }).windowsNotifications
+  ).toEqual({ enabled: true, relay: ['com.squirrel.Discord.Discord', 'Pkg_8wekyb3d8bbwe!App'] })
+  expect(
+    parseSettings({ windowsNotifications: { enabled: 'oui' } }).windowsNotifications.enabled
+  ).toBe(false)
+})

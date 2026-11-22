@@ -35,6 +35,7 @@ import { startReminders } from './reminders'
 import { startFeeds } from './feeds'
 import { stopScripts } from './scripts'
 import { createToasts } from './toast'
+import { syncWinNotify } from './winnotify'
 
 // Argument passé par le lancement au démarrage de Windows : rester caché dans la zone de notif.
 const HIDDEN_ARG = '--hidden'
@@ -87,6 +88,7 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   }
   // Favoris, sons, notifications… : la fenêtre ne bouge pas (applyMode la replacerait).
   if (WINDOW_KEYS.some((key) => key in patch)) applyMode()
+  if ('windowsNotifications' in patch) syncWinNotify()
   refreshTray(activeShortcut)
   send('photon:settings', settings)
   return settings
@@ -133,5 +135,6 @@ if (!app.requestSingleInstanceLock()) {
     startAuto()
     startReminders()
     startFeeds()
+    syncWinNotify()
   })
 }
