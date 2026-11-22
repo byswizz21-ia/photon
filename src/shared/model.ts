@@ -2,7 +2,6 @@
 // Les fonctions parse* reçoivent du JSON brut (non fiable) et renvoient un objet valide :
 // champ absent ou invalide → valeur par défaut ; racine invalide → erreur (le store passe au .bak).
 import { parseBridge, type BridgeSettings } from './bridge'
-import { MIC_SHORTCUTS } from './call'
 
 export type WindowMode = 'fullscreen' | 'window'
 
@@ -181,7 +180,7 @@ export const defaultSettings = (): Settings => ({
   introSeen: false,
   favorites: [],
   bridge: parseBridge(null),
-  micShortcut: MIC_SHORTCUTS[0]
+  micShortcut: '' // raccourci global : seulement si on le choisit
 })
 
 export const defaultSound = (): SoundSettings => ({

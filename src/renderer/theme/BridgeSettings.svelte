@@ -15,8 +15,10 @@
   let portText = $state(String(app.settings.bridge.port))
   let micActive = $state<string | null>(null) // raccourci vraiment enregistré
 
-  // État du serveur, relu tant que le panneau est ouvert (il s'ouvre en tâche de fond).
+  // État du serveur, relu tant que le panneau est ouvert (il s'ouvre en tâche de fond) et la
+  // fenêtre visible : call() réveille l'outil natif du son et lit le registre.
   $effect(() => {
+    if (!app.visible) return
     const read = (): void => {
       void window.photon.bridgeStatus().then((s) => (status = s))
       void window.photon.call().then((c) => (micActive = c.shortcut))
@@ -80,9 +82,7 @@
     </select>
     <small>
       {#if app.settings.micShortcut && micActive !== app.settings.micShortcut}
-        {micActive
-          ? `Déjà pris par une autre app : Photon utilise ${shortcutLabel(micActive)}.`
-          : 'Pris par une autre app, aucun repli libre.'}
+        Déjà pris par une autre app : choisis-en un autre.
       {:else}
         Partout dans Windows. Une carte reste affichée tant qu'il est coupé.
       {/if}

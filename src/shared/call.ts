@@ -11,7 +11,7 @@ export interface CallState {
   shortcut: string | null // raccourci vraiment enregistré (le choisi peut être pris par une app)
 }
 
-// Raccourcis proposés pour couper le micro ; '' = aucun. Choisi pris : les suivants servent de repli.
+// Raccourcis proposés pour couper le micro (aucun par défaut).
 export const MIC_SHORTCUTS = ['Ctrl+Alt+M', 'Ctrl+Shift+M', 'Super+Alt+M', 'Ctrl+Alt+K'] as const
 
 // Clé du registre (ConsentStore\microphone) → nom lisible.

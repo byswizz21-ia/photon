@@ -9,8 +9,8 @@
   nouveau widget **Tuiles**. Exemple PowerShell prêt à copier.
 - **Agents** : Photon dit quand une session Claude Code attend ta réponse ou a fini, et le widget
   liste les sessions récentes. Hooks à copier dans Réglages (Claude Code sous Windows ou dans WSL).
-- **Micro coupé** : Ctrl+Alt+M (réglable) coupe ou rétablit le micro partout ; une carte reste
-  affichée tant qu'il est coupé. Widget **Appel** : bouton micro, app qui l'utilise, durée.
+- **Micro coupé** : un raccourci au choix (Réglages, aucun par défaut) coupe ou rétablit le
+  micro partout ; une carte reste affichée tant qu'il est coupé. Widget **Appel** : bouton micro, app qui l'utilise, durée.
 
 ## 1.5.0 · 6 novembre 2026
 

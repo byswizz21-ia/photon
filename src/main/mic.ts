@@ -2,21 +2,19 @@
 // l'utilisent en ce moment. Passe par l'outil natif du son (audio.cs).
 import { micAppName, type CallState, type MicUser } from '../shared/call'
 import { announce, withdraw } from './announce'
-import { MIC_SHORTCUTS } from '../shared/call'
 import { tool } from './audio'
 import { registerShortcut } from './shortcut'
 
 const KEY = 'mic-muted' // carte collante « Micro coupé »
 let active: string | null = null // raccourci enregistré
+let toggling: Promise<void> = Promise.resolve() // appuis traités l'un après l'autre
 
-// '' : aucun raccourci. Choisi pris par une autre app : premier repli libre de MIC_SHORTCUTS.
+// '' : aucun raccourci. Pas de repli : un raccourci global pris en silence (Ctrl+Maj+M = micro de
+// Teams, panneau Problèmes de VS Code…) volerait la touche à l'app ; les réglages disent qu'il est pris.
 export function registerMicShortcut(preferred: string): void {
-  active = registerShortcut(
-    'mic',
-    preferred,
-    preferred ? MIC_SHORTCUTS : [],
-    () => void toggleMic()
-  )
+  active = registerShortcut('mic', preferred, [], () => {
+    toggling = toggling.then(toggleMic, toggleMic)
+  })
 }
 
 async function command(line: string): Promise<boolean | null> {
