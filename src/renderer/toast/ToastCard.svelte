@@ -14,6 +14,7 @@
   import TimerIcon from 'phosphor-svelte/lib/TimerIcon'
   import UserSwitchIcon from 'phosphor-svelte/lib/UserSwitchIcon'
   import XIcon from 'phosphor-svelte/lib/XIcon'
+  import GlobeIcon from 'phosphor-svelte/lib/GlobeIcon'
   import type { Toast } from '../../shared/api'
   import { NOTIFY_SOURCES } from '../../shared/model'
 
@@ -44,6 +45,7 @@
     profiles: UserSwitchIcon,
     birthdays: CakeIcon,
     subscriptions: ReceiptIcon,
+    sites: GlobeIcon,
     always: PowerIcon
   } as Record<string, typeof BellIcon>
 

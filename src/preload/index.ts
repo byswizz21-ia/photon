@@ -131,7 +131,12 @@ const photon: PhotonApi = {
   releases: (settings) => ipcRenderer.invoke('photon:releases', settings),
   twitch: (settings) => ipcRenderer.invoke('photon:twitch', settings),
   twitchLogin: () => ipcRenderer.send('photon:twitchLogin'),
-  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout')
+  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout'),
+  // --- Widgets du lot 6 ---
+  currencies: () => ipcRenderer.invoke('photon:currencies'),
+  airQuality: (settings) => ipcRenderer.invoke('photon:airQuality', settings),
+  place: (settings) => ipcRenderer.invoke('photon:place', settings),
+  sites: (settings) => ipcRenderer.invoke('photon:sites', settings)
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

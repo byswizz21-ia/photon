@@ -43,7 +43,9 @@ export const NOTIFY_SOURCES = {
   music: ['Musique', 'Changement de morceau (option de chaque lecteur)'],
   profiles: ['Profils automatiques', 'Bascule vers un autre profil'],
   birthdays: ['Anniversaires', 'La veille et le jour J, à partir de 9 h'],
-  subscriptions: ['Abonnements', 'La veille d’un prélèvement, 7 jours avant un abonnement annuel']
+  subscriptions: ['Abonnements', 'La veille d’un prélèvement, 7 jours avant un abonnement annuel'],
+  // --- Widgets du lot 6 ---
+  sites: ['Sites en ligne', 'Site en panne puis revenu (option de chaque site)']
 } as const
 export type NotifySource = keyof typeof NOTIFY_SOURCES
 

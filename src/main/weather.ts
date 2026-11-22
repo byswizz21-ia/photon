@@ -2,7 +2,7 @@
 // les 30 min), jamais à l'ouverture de Photon. L'interface ne lit que le cache en mémoire.
 // Ville → coordonnées (géocodage) une seule fois par ville.
 import { net } from 'electron'
-import type { WeatherFeed } from '../shared/api'
+import type { GeoPlace, WeatherFeed } from '../shared/api'
 import { data } from './data'
 
 const REFRESH_MS = 30 * 60_000
@@ -11,11 +11,11 @@ const TIMEOUT_MS = 10_000
 const DAYS = 5
 
 const feeds = new Map<string, WeatherFeed>()
-const places = new Map<string, { name: string; latitude: number; longitude: number }>()
+const places = new Map<string, GeoPlace>()
 const pending = new Map<string, Promise<boolean>>()
 let timer: NodeJS.Timeout | undefined
 
-const cityKey = (raw: unknown): string | null => {
+export const cityKey = (raw: unknown): string | null => {
   if (typeof raw !== 'string') return null
   const city = raw.trim().replace(/\s+/g, ' ').slice(0, 80)
   return city || null
@@ -28,15 +28,18 @@ function watchedCities(): string[] {
   return [...new Set(cities.filter((city) => city !== null))]
 }
 
+// Ville d'un widget qui suit la météo (Qualité de l'air, Soleil et lune) : la sienne, sinon celle
+// du premier widget Météo du profil ; null : aucune.
+export const weatherCity = (raw: unknown): string | null =>
+  cityKey(raw) ?? watchedCities()[0] ?? null
+
 async function getJson(url: string): Promise<Record<string, unknown>> {
   const response = await net.fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!response.ok) throw new Error(`réponse ${response.status}`)
   return (await response.json()) as Record<string, unknown>
 }
 
-async function locate(
-  city: string
-): Promise<{ name: string; latitude: number; longitude: number } | null> {
+export async function locate(city: string): Promise<GeoPlace | null> {
   const known = places.get(city)
   if (known) return known
   const url = `https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name=${encodeURIComponent(city)}`
@@ -46,7 +49,8 @@ async function locate(
       ? {
           name: typeof first['name'] === 'string' ? first['name'] : city,
           latitude: first['latitude'],
-          longitude: first['longitude']
+          longitude: first['longitude'],
+          timezone: typeof first['timezone'] === 'string' ? first['timezone'] : ''
         }
       : null
   if (place) places.set(city, place) // introuvable : réessayé au prochain rafraîchissement

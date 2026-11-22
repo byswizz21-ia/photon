@@ -303,4 +303,16 @@
   --dur-drift: 12s; /* halo qui dérive au fond d'une carte */
   --press-scale: 0.97;
   --hover-lift: -2px;
+
+  /* --- Widgets du lot 6 --- */
+  /* Niveaux (qualité de l'air, pollens) : du très bon au très mauvais */
+  --level-1: var(--accent-mint);
+  --level-2: #b5e86b;
+  --level-3: #ffd56b;
+  --level-4: var(--accent-orange);
+  --level-5: var(--danger);
+  --level-6: var(--accent-violet);
+  /* Soleil et lune : heure dorée, face éclairée de la lune */
+  --sun-gold: #ffc56b;
+  --moon-light: #f1ead8;
 }

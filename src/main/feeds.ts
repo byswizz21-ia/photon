@@ -13,8 +13,8 @@ export interface FeedSource<T> {
   type: string // type de widget
   key(settings: Record<string, unknown>): string | null // null : widget pas encore réglé
   load(key: string): Promise<T[]>
-  // Délai avant le prochain rafraîchissement, selon ce qui vient d'être lu.
-  every(items: T[], visible: boolean): number
+  // Délai avant le prochain rafraîchissement, selon ce qui vient d'être lu (et la clé).
+  every(items: T[], visible: boolean, key: string): number
 }
 
 interface Entry<T> {
@@ -55,7 +55,7 @@ export function backgroundFeed<T>(source: FeedSource<T>): {
     try {
       const items = await source.load(key)
       entry.feed = { items, updatedAt: Date.now(), error: null }
-      entry.next = Date.now() + source.every(items, isVisible())
+      entry.next = Date.now() + source.every(items, isVisible(), key)
     } catch (error) {
       // Clé non écrite dans le journal : elle peut contenir une clé d'API.
       console.warn(`[photon] ${source.type} illisible :`, error)
