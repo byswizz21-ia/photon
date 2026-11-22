@@ -142,7 +142,20 @@ const photon: PhotonApi = {
   onAgents: listen('photon:agents'),
   agentForget: (id) => ipcRenderer.send('photon:agentForget', id),
   call: () => ipcRenderer.invoke('photon:call'),
-  callMute: (muted) => ipcRenderer.invoke('photon:callMute', muted)
+  callMute: (muted) => ipcRenderer.invoke('photon:callMute', muted),
+  // --- Étagère et téléphone ---
+  shelf: () => ipcRenderer.invoke('photon:shelf'),
+  shelfAdd: (paths) => ipcRenderer.invoke('photon:shelfAdd', paths),
+  shelfRemove: (ids) => ipcRenderer.invoke('photon:shelfRemove', ids),
+  shelfOpen: (id) => ipcRenderer.invoke('photon:shelfOpen', id),
+  shelfShow: (id) => ipcRenderer.send('photon:shelfShow', id),
+  shelfDrag: (ids) => ipcRenderer.send('photon:shelfDrag', ids),
+  phoneState: () => ipcRenderer.invoke('photon:phoneState'),
+  phoneStart: (remote) => ipcRenderer.invoke('photon:phoneStart', remote),
+  phoneClose: () => ipcRenderer.send('photon:phoneClose'),
+  phoneStop: () => ipcRenderer.send('photon:phoneStop'),
+  phoneRemote: (remote) => ipcRenderer.send('photon:phoneRemote', remote),
+  phonePair: (code) => ipcRenderer.invoke('photon:phonePair', code)
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

@@ -38,6 +38,13 @@ créé au démarrage puis seulement affiché ou caché : l'ouverture est instant
   avec l'heure, la musique et le minuteur ; au survol, contrôles musique et prochain événement.
   Se cache ou se réduit à un point pendant un jeu ou une vidéo en plein écran, règles par app.
   Pop-ups système dedans : volume, luminosité, sortie audio, chargeur, batterie faible, verrous.
+- **Étagère et téléphone** : fichiers posés de côté et ressortis par glisser ; bouton « Vers mon
+  téléphone » = QR code d'une page servie par Photon sur le Wi-Fi (télécharger l'étagère, envoyer
+  des fichiers dans Téléchargements › Photon), 10 min au plus, refusé sur un réseau « Public ».
+  Télécommande en option (musique, volume, micro, apps du Lanceur) après un code à 4 chiffres.
+  HTTP et non HTTPS (un certificat auto-signé n'apporterait qu'une alerte sur le téléphone) ;
+  accès par jeton de 192 bits dans l'adresse. Au premier partage, Windows peut demander d'autoriser
+  Photon dans le pare-feu : accepter pour les réseaux privés, sinon le téléphone ne voit rien.
 
 ## Widgets
 
@@ -48,6 +55,7 @@ créé au démarrage puis seulement affiché ou caché : l'ouverture est instant
 | Concentration | Pomodoro, Suivi du temps, Pause des yeux                                                                                                                                           |
 | Musique       | Spotify, Deezer, SoundCloud, YT Music : design sobre ou « Adapté » au service, volume ; Twitch (lives suivis)                                                                      |
 | Raccourcis    | Lanceur, Dossiers, Presse-papiers, Projets Git, Outils dev, Pipette, Scripts, Captures récentes, Traduction, Tirage au sort, Tuiles, Agents                                        |
+| Raccourcis    | Lanceur, Dossiers, Presse-papiers, Projets Git, Outils dev, Pipette, Scripts, Captures récentes, Traduction, Tirage au sort, Étagère                                               |
 | Infos         | Météo, Cours (bourse et crypto), Actualités, Citations, Claude, Usage Claude, Micro-entreprise, Moyenne, Bus et tram (Divia), Matchs (foot, LoL, Valorant), Jeux gratuits, Sorties |
 | Jeux          | Échecs : problème du jour, entraînement, contre l'ordi (3 niveaux), à deux                                                                                                         |
 | Apprendre     | Cerveau : cartes de révision tirées d'un cours par Claude (répétition espacée), séance de muscu mentale du jour, coach d'apprentissage                                             |
@@ -227,6 +235,9 @@ notification. La plus récente activité s'affiche ; textes et icône sont born�
   en passant, promotion, mat, nulles), trop longues et piégeuses à recoder. Version figée : le bot
   (`widgets/chess/engine.ts`) utilise ses fonctions internes, `engine.test.ts` casse si elles changent.
 - Problèmes d'échecs : [Lichess](https://lichess.org) (API publique, base de problèmes CC0).
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT, sans
+  dépendance) : QR code du partage vers le téléphone ; un encodeur QR (Reed-Solomon, masques)
+  ferait plusieurs centaines de lignes.
 - Répétition espacée : algorithme [FSRS-4.5](https://github.com/open-spaced-repetition/fsrs4anki)
   (MIT), poids par défaut publiés.
 - Actualités : flux RSS de Google Actualités (usage personnel) ou de chaque site.

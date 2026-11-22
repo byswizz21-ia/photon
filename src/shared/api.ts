@@ -670,12 +670,48 @@ export interface PhotonApi {
   agentForget(id: string): void
   call(): Promise<CallState>
   callMute(muted: boolean): Promise<CallState | null>
+  // --- Étagère et téléphone ---
+  shelf(): Promise<ShelfFile[]>
+  shelfAdd(paths: string[]): Promise<number> // fichiers seulement ; renvoie le nombre ajouté
+  shelfRemove(ids: string[]): Promise<void>
+  shelfOpen(id: string): Promise<boolean>
+  shelfShow(id: string): void // dans l'Explorateur
+  shelfDrag(ids: string[]): void // pendant dragstart : vrai glisser de fichiers vers une autre app
+  phoneState(): Promise<PhoneState>
+  phoneStart(remote: boolean): Promise<PhoneState> // QR affiché : serveur local démarré
+  phoneClose(): void // QR fermé : partage arrêté (le serveur reste pour une télécommande)
+  phoneStop(): void // tout arrêter, télécommande comprise
+  phoneRemote(remote: boolean): void // option Télécommande changée
+  phonePair(code: string): Promise<boolean> // code à 4 chiffres affiché sur le téléphone
 }
 
 // État du serveur local (Réglages › Point d'entrée local).
 export interface BridgeStatus {
   listening: boolean
   error: string | null // « Port 47615 déjà pris »
+}
+
+// --- Étagère et téléphone ---
+export interface ShelfFile {
+  id: string
+  name: string
+  path: string
+  size: number // octets
+  missing: boolean // fichier déplacé ou supprimé : grisé
+  icon: string | null // data URL
+}
+
+export interface PhoneState {
+  on: boolean // serveur lancé
+  url: string // adresse du QR (contient le jeton)
+  qr: string // QR code, data URL SVG
+  sharing: boolean // QR ouvert : fichiers et appairage acceptés
+  until: number // ms : fin du partage
+  visits: number // pages ouvertes par un téléphone
+  received: number // fichiers reçus
+  pairing: number // téléphones qui attendent leur code
+  remotes: number // télécommandes appairées actives
+  error: string // dernier échec de démarrage ('' sinon)
 }
 
 // Fenêtre des notifications de Photon (src/main/toast.ts, src/renderer/toast/).

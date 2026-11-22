@@ -79,6 +79,15 @@ import { bridgeStatus, newToken } from './bridge'
 import { removeTile, tiles } from './tiles'
 import { agents, forgetAgent } from './agents'
 import { call, setMic } from './mic'
+import { shelf, shelfAdd, shelfDrag, shelfOpen, shelfRemove, shelfShow } from './shelf'
+import {
+  phoneClose,
+  phonePair,
+  phoneRemote,
+  phoneStart,
+  phoneState,
+  phoneStop
+} from './phone/server'
 
 interface IpcActions {
   ready: () => void
@@ -325,4 +334,26 @@ export function registerIpc(actions: IpcActions): void {
   on('photon:agentForget', forgetAgent)
   handle('photon:call', call)
   handle('photon:callMute', setMic) // booléen validé dans mic.ts
+  // --- Étagère et téléphone ---
+  handle('photon:shelf', shelf)
+  handle('photon:shelfAdd', shelfAdd) // chemins locaux absolus, fichiers existants seulement
+  handle('photon:shelfRemove', shelfRemove)
+  handle('photon:shelfOpen', async (id) => {
+    const opened = await shelfOpen(id) // identifiant d'un fichier de l'étagère, jamais un chemin
+    if (opened) hideWindow('fichier ouvert')
+    return opened
+  })
+  on('photon:shelfShow', (id) => {
+    hideWindow('dossier ouvert')
+    void shelfShow(id)
+  })
+  ipcMain.on('photon:shelfDrag', (event, ids) => {
+    if (ownsSender(event.sender)) shelfDrag(event.sender, ids)
+  })
+  handle('photon:phoneState', phoneState)
+  handle('photon:phoneStart', phoneStart)
+  on('photon:phoneClose', phoneClose)
+  on('photon:phoneStop', phoneStop)
+  on('photon:phoneRemote', phoneRemote)
+  handle('photon:phonePair', phonePair) // 4 chiffres, seulement une demande en attente
 }

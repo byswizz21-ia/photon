@@ -7,7 +7,7 @@ import { registerShortcut } from './shortcut'
 
 const KEY = 'mic-muted' // carte collante « Micro coupé »
 let active: string | null = null // raccourci enregistré
-let toggling: Promise<void> = Promise.resolve() // appuis traités l'un après l'autre
+let toggling: Promise<unknown> = Promise.resolve() // appuis traités l'un après l'autre
 
 // '' : aucun raccourci. Pas de repli : un raccourci global pris en silence (Ctrl+Maj+M = micro de
 // Teams, panneau Problèmes de VS Code…) volerait la touche à l'app ; les réglages disent qu'il est pris.
@@ -69,8 +69,12 @@ export async function setMic(muted: unknown): Promise<CallState | null> {
   return call()
 }
 
-export async function toggleMic(): Promise<void> {
+// Raccourci et télécommande du téléphone. Renvoie le nouvel état ; null : aucun micro.
+export async function toggleMic(): Promise<boolean | null> {
   const muted = await command('mic')
-  if (muted === null) announce('call', { title: 'Aucun micro trouvé' })
-  else await setMic(!muted)
+  if (muted === null) {
+    announce('call', { title: 'Aucun micro trouvé' })
+    return null
+  }
+  return (await setMic(!muted))?.muted ?? null
 }
