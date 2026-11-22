@@ -13,6 +13,7 @@ function listen<T>(channel: string) {
 const toasts: ToastApi = {
   onShow: listen('toast:show'),
   onLook: listen('toast:look'),
+  onHide: listen('toast:hide'),
   click: (id, action) => ipcRenderer.send('toast:click', id, action),
   close: (id) => ipcRenderer.send('toast:close', id),
   hover: (inside) => ipcRenderer.send('toast:hover', inside),

@@ -23,6 +23,7 @@
   import { HUD_KINDS, type HudKind } from '../../shared/hud'
   import { app, reducedMotion, saveTheme } from '../state.svelte'
   import { importedFamily, importedFontName, resolvedAccent } from './apply.svelte'
+  import BridgeSettings from './BridgeSettings.svelte'
 
   let { onclose, onintro }: { onclose: () => void; onintro: () => void } = $props()
 
@@ -784,6 +785,8 @@
       </div>
     {/if}
   </section>
+  <!-- Point d'entrée local et micro -->
+  <BridgeSettings />
 </div>
 
 <style>

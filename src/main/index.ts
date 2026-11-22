@@ -38,6 +38,9 @@ import { createToasts } from './toast'
 // --- Îlot ---
 import { startIsland, syncIsland } from './island'
 import { syncHud } from './hud'
+import { syncBridge } from './bridge'
+import { loadTiles } from './tiles'
+import { registerMicShortcut } from './mic'
 
 // Argument passé par le lancement au démarrage de Windows : rester caché dans la zone de notif.
 const HIDDEN_ARG = '--hidden'
@@ -81,6 +84,7 @@ const WINDOW_KEYS: readonly (keyof Settings)[] = ['mode', 'alwaysOnTop', 'liveBl
 async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   const previousShortcut = data.settings.shortcut
   const previousBar = data.settings.barShortcut
+  const previousMic = data.settings.micShortcut
   const settings = await saveSettings(patch)
   if (settings.shortcut !== previousShortcut) {
     activeShortcut = registerShortcut('photon', settings.shortcut, SHORTCUTS, toggleWindow)
@@ -88,6 +92,9 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   if (settings.barShortcut !== previousBar) {
     registerShortcut('bar', settings.barShortcut, BAR_SHORTCUTS, toggleBar)
   }
+  // --- Point d'entrée local et micro ---
+  if (settings.micShortcut !== previousMic) registerMicShortcut(settings.micShortcut)
+  if ('bridge' in patch) await syncBridge()
   // Favoris, sons, notifications… : la fenêtre ne bouge pas (applyMode la replacerait).
   if (WINDOW_KEYS.some((key) => key in patch)) applyMode()
   if ('island' in patch || 'reduceMotion' in patch) syncIsland() // Îlot
@@ -140,5 +147,9 @@ if (!app.requestSingleInstanceLock()) {
     startFeeds()
     startIsland(win) // Îlot : rien si désactivé
     syncHud()
+    // --- Point d'entrée local et micro ---
+    await loadTiles()
+    await syncBridge()
+    registerMicShortcut(data.settings.micShortcut)
   })
 }

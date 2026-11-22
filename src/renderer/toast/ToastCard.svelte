@@ -14,6 +14,9 @@
   import TimerIcon from 'phosphor-svelte/lib/TimerIcon'
   import UserSwitchIcon from 'phosphor-svelte/lib/UserSwitchIcon'
   import XIcon from 'phosphor-svelte/lib/XIcon'
+  import PlugIcon from 'phosphor-svelte/lib/PlugIcon'
+  import RobotIcon from 'phosphor-svelte/lib/RobotIcon'
+  import MicrophoneSlashIcon from 'phosphor-svelte/lib/MicrophoneSlashIcon'
   import type { Toast } from '../../shared/api'
   import { NOTIFY_SOURCES } from '../../shared/model'
 
@@ -44,7 +47,11 @@
     profiles: UserSwitchIcon,
     birthdays: CakeIcon,
     subscriptions: ReceiptIcon,
-    always: PowerIcon
+    always: PowerIcon,
+    // --- Point d'entrée local et micro ---
+    bridge: PlugIcon,
+    agents: RobotIcon,
+    call: MicrophoneSlashIcon
   } as Record<string, typeof BellIcon>
 
   const LABELS: Record<string, string> = { always: 'Arrêt du PC', test: 'Photon' }

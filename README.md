@@ -43,11 +43,11 @@ créé au démarrage puis seulement affiché ou caché : l'ouverture est instant
 
 | Catégorie     | Widgets                                                                                                                                                                            |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Système       | Système, Disques, Réseau, Processus, Batteries, Son, Ports, Anti-veille, Minuteur d'arrêt, Corbeille, Test micro                                                                   |
+| Système       | Système, Disques, Réseau, Processus, Batteries, Son, Ports, Anti-veille, Minuteur d'arrêt, Corbeille, Test micro, Appel                                                            |
 | Organisation  | Horloge, Fuseaux horaires, Agenda, Compte à rebours, Jours fériés, To-do, Notes, Habitudes, Anniversaires, Abonnements, Budget du mois                                             |
 | Concentration | Pomodoro, Suivi du temps, Pause des yeux                                                                                                                                           |
 | Musique       | Spotify, Deezer, SoundCloud, YT Music : design sobre ou « Adapté » au service, volume ; Twitch (lives suivis)                                                                      |
-| Raccourcis    | Lanceur, Dossiers, Presse-papiers, Projets Git, Outils dev, Pipette, Scripts, Captures récentes, Traduction, Tirage au sort                                                        |
+| Raccourcis    | Lanceur, Dossiers, Presse-papiers, Projets Git, Outils dev, Pipette, Scripts, Captures récentes, Traduction, Tirage au sort, Tuiles, Agents                                        |
 | Infos         | Météo, Cours (bourse et crypto), Actualités, Citations, Claude, Usage Claude, Micro-entreprise, Moyenne, Bus et tram (Divia), Matchs (foot, LoL, Valorant), Jeux gratuits, Sorties |
 | Jeux          | Échecs : problème du jour, entraînement, contre l'ordi (3 niveaux), à deux                                                                                                         |
 | Apprendre     | Cerveau : cartes de révision tirées d'un cours par Claude (répétition espacée), séance de muscu mentale du jour, coach d'apprentissage                                             |
@@ -94,6 +94,7 @@ Dans `%APPDATA%\Photon\`, en JSON lisible et modifiable à la main :
 | `themes/<nom>.json`  | fond, accent, flou, opacité, arrondi, densité, police                          |
 | `profiles/<id>.json` | un profil : nom, règles, widgets (type, position, taille, réglages)            |
 | `data/<clé>.json`    | données partagées (notes, to-do…) ; `<clé>-<profil>.json` si propres au profil |
+| `tiles.json`         | tuiles envoyées par tes scripts (point d’entrée local, POST /tile)             |
 
 Chaque fichier est écrit de façon atomique avec une copie `.bak`. Un fichier abîmé est remplacé par
 sa copie, puis par les valeurs par défaut ; avant d'être réécrit, il est mis de côté en

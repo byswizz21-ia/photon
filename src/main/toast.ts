@@ -83,8 +83,13 @@ export function createToasts(): void {
   else void toasts.loadFile(join(__dirname, '../renderer/toast.html'))
 }
 
-export function showToast(source: string, options: NotifyOptions, onClick: () => void): void {
-  if (!win || win.isDestroyed()) return
+// Renvoie l'id de la carte (pour la retirer avec hideToast), null si la fenêtre manque.
+export function showToast(
+  source: string,
+  options: NotifyOptions,
+  onClick: () => void
+): number | null {
+  if (!win || win.isDestroyed()) return null
   const id = nextId++
   const actions = options.actions ?? []
   handlers.set(id, { click: onClick, actions: actions.map((a) => a.run) })
@@ -112,6 +117,13 @@ export function showToast(source: string, options: NotifyOptions, onClick: () =>
     win.showInactive()
   }
   win.webContents.send('toast:show', toast)
+  return id
+}
+
+// Retire une carte encore à l'écran (indicateur collant devenu faux : micro rétabli).
+export function hideToast(id: number): void {
+  if (!handlers.delete(id) || !win || win.isDestroyed()) return
+  win.webContents.send('toast:hide', id)
 }
 
 // Thème envoyé par l'interface (accent « auto » calculé là-bas) : contrôlé avant de passer à
