@@ -136,7 +136,12 @@ const photon: PhotonApi = {
   clipboardCopy: (id) => ipcRenderer.invoke('photon:clipboardCopy', id),
   clipboardPin: (id, pinned) => ipcRenderer.send('photon:clipboardPin', id, pinned),
   clipboardOpen: (id) => ipcRenderer.send('photon:clipboardOpen', id),
-  clipboardDrag: (id) => ipcRenderer.send('photon:clipboardDrag', id)
+  clipboardDrag: (id) => ipcRenderer.send('photon:clipboardDrag', id),
+  // --- Accès rapides ---
+  quickState: () => ipcRenderer.invoke('photon:quickState'),
+  quickRadio: (radio, on) => ipcRenderer.invoke('photon:quickRadio', radio, on),
+  quickPower: (mode) => ipcRenderer.invoke('photon:quickPower', mode),
+  quickOpen: (page) => ipcRenderer.send('photon:quickOpen', page)
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

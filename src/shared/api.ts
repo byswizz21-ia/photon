@@ -664,7 +664,24 @@ export interface PhotonApi {
   clipboardPin(id: string, pinned: boolean): void
   clipboardOpen(id: string): void // lien de l'historique (http/https) ; Photon se cache
   clipboardDrag(id: string): void // à appeler pendant dragstart : image ou fichiers glissés
+  // --- Accès rapides --- (src/main/quick.ts ; null : outil natif indisponible)
+  quickState(): Promise<QuickState | null>
+  quickRadio(radio: 'wifi' | 'bluetooth', on: boolean): Promise<QuickState | null>
+  quickPower(mode: Exclude<PowerMode, 'other'>): Promise<QuickState | null>
+  quickOpen(page: QuickPage): void // page des Paramètres de Windows ; Photon se cache
 }
+
+// --- Accès rapides --- (src/main/quick.ts) ; null : lecture impossible
+export type RadioState = 'on' | 'off' | 'none' // none : pas de carte, ou carte désactivée
+export type PowerMode = 'eco' | 'balanced' | 'perf' | 'other' // other : mode personnalisé
+export interface QuickState {
+  wifi: RadioState | null
+  bluetooth: RadioState | null
+  night: boolean | null // lumière nocturne (lecture seule)
+  power: PowerMode | null
+  saver: boolean | null // économiseur de batterie ; null : pas de batterie
+}
+export type QuickPage = 'wifi' | 'bluetooth' | 'airplane' | 'night' | 'power' | 'saver' | 'dnd'
 
 // Fenêtre des notifications de Photon (src/main/toast.ts, src/renderer/toast/).
 export interface Toast {

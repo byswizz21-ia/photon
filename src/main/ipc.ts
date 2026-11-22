@@ -83,6 +83,7 @@ import { transit, transitLines, transitStops } from './transit'
 import { translate } from './translate'
 import { trash, trashEmpty, trashOpen } from './trash'
 import { httpsHref } from './web'
+import { quickOpen, quickPower, quickRadio, quickState } from './quick'
 
 interface IpcActions {
   ready: () => void
@@ -322,5 +323,12 @@ export function registerIpc(actions: IpcActions): void {
   })
   ipcMain.on('photon:clipboardDrag', (event, id) => {
     if (ownsSender(event.sender)) void clipboardDrag(event.sender, id)
+  })
+  // --- Accès rapides --- (commandes validées dans quick.ts)
+  handle('photon:quickState', quickState)
+  handle('photon:quickRadio', quickRadio)
+  handle('photon:quickPower', quickPower)
+  on('photon:quickOpen', (page) => {
+    if (quickOpen(page)) hideWindow('paramètres de Windows')
   })
 }
