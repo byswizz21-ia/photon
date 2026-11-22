@@ -21,14 +21,16 @@ export interface NotifyOptions {
   photonOnly?: boolean
 }
 
-type Source = NotifySource | 'always' | 'test'
+type Source = NotifySource | 'always' | 'test' | 'record'
 
 const MAX_KEPT = 20 // celles restées dans le centre de notifications : les plus anciennes partent
 const kept = new Set<Notification>()
 
 export const notifyAllowed = (source: Source): boolean => {
   const { enabled, sources } = data.settings.notifications
-  return source === 'always' || source === 'test' || (enabled && sources[source] !== false)
+  // Enregistrement d'écran : l'indicateur part toujours (on doit savoir qu'on est filmé).
+  if (source === 'always' || source === 'test' || source === 'record') return true
+  return enabled && sources[source] !== false
 }
 
 // Où l'afficher. Photon ouvert : toujours chez lui (il est au premier plan, même plein écran).

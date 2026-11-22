@@ -15,7 +15,8 @@ export default defineConfig({
           player: 'src/preload/player.ts',
           toast: 'src/preload/toast.ts',
           island: 'src/preload/island.ts',
-          gamebar: 'src/preload/gamebar.ts'
+          gamebar: 'src/preload/gamebar.ts',
+          recorder: 'src/preload/recorder.ts' // fenêtre cachée de l'enregistrement d'écran
         }
       }
     }
@@ -28,7 +29,8 @@ export default defineConfig({
           index: 'src/renderer/index.html',
           toast: 'src/renderer/toast.html',
           island: 'src/renderer/island.html',
-          gamebar: 'src/renderer/gamebar.html'
+          gamebar: 'src/renderer/gamebar.html',
+          recorder: 'src/renderer/recorder.html'
         }
       }
     }

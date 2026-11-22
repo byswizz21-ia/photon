@@ -43,6 +43,7 @@ import { loadTiles } from './tiles'
 import { registerMicShortcut } from './mic'
 import { syncWinNotify } from './winnotify'
 import { applyGameBar } from './gamebar'
+import { stopRecording, syncRecorder } from './recorder'
 
 // Argument passé par le lancement au démarrage de Windows : rester caché dans la zone de notif.
 const HIDDEN_ARG = '--hidden'
@@ -65,7 +66,7 @@ function beforeQuit(event: Electron.Event): void {
   const visible = booted && isVisible()
   if (visible) hideWindow('Photon quitte')
   const settled = (visible ? delay(300) : Promise.resolve()).then(() =>
-    Promise.all([allWrites(), leaveFocus(), stopScripts()])
+    Promise.all([allWrites(), leaveFocus(), stopScripts(), stopRecording()])
   )
   void Promise.race([settled, delay(3000)]).finally(() => app.quit())
 }
@@ -157,5 +158,6 @@ if (!app.requestSingleInstanceLock()) {
     registerMicShortcut(data.settings.micShortcut)
     syncWinNotify()
     applyGameBar() // --- Barre de jeu --- : rien si désactivée
+    syncRecorder() // raccourci du widget Enregistrer
   })
 }

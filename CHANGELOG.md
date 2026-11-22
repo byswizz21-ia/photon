@@ -64,6 +64,12 @@
   avec une app en plein écran ou des apps choisies ; coin, opacité, taille, fond et raccourci
   réglables. Elle laisse passer les clics. Le FPS demande les droits du suivi de performances de
   Windows (aide dans les réglages).
+- **Enregistrer** (widget) : filme un écran ou une fenêtre, avec le son du PC et le micro au
+  choix, en WebM dans `Vidéos\Photon`. Raccourci global pour démarrer ou arrêter ; une carte
+  reste affichée pendant l'enregistrement, hors de la vidéo. Derniers enregistrements à ouvrir
+  d'un clic.
+- **Sites épinglés** (widget) : tes sites favoris ouverts dans un tiroir de Photon, sans le
+  quitter (version mobile au choix). Isolé : aucun accès à Windows ; fermé quand Photon se cache.
 
 ## 1.5.0 · 6 novembre 2026
 

@@ -291,3 +291,6 @@ const clamp = (value: number, min: number, max: number): number =>
 
 const sameRect = (a: Rectangle, b: Rectangle): boolean =>
   a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+
+// Fenêtre de Photon, pour y poser une vue (tiroir web, src/main/webdrawer.ts).
+export const mainWindow = (): BrowserWindow => win

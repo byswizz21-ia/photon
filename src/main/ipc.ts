@@ -105,6 +105,15 @@ import { currencies } from './currency'
 import { place } from './places'
 import { sites } from './uptime'
 import { syncWinNotify, winNotifications, winNotifyDismiss, winNotifyOpen } from './winnotify'
+import {
+  recordOpen,
+  recordSources,
+  recordStart,
+  recordState,
+  recordStop,
+  syncRecorder
+} from './recorder'
+import { drawerBounds, drawerCommand, drawerOpen } from './webdrawer'
 
 interface IpcActions {
   ready: () => void
@@ -178,6 +187,7 @@ export function registerIpc(actions: IpcActions): void {
     syncShutdown()
     syncFeeds()
     syncWinNotify()
+    syncRecorder() // raccourci du widget Enregistrer
   })
   // Profil changé : agendas et lecteurs de musique suivent les widgets du nouveau profil.
   const switched = (ok: boolean): AppState | null => {
@@ -195,6 +205,7 @@ export function registerIpc(actions: IpcActions): void {
     syncShutdown()
     syncFeeds()
     syncWinNotify()
+    syncRecorder()
     return { ...data }
   }
   handle('photon:switchProfile', async (id) => switched(await switchProfile(id)))
@@ -408,4 +419,14 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:winNotifyOpen', winNotifyOpen) // app de la dernière lecture, AUMID validé
   // --- Barre de jeu ---
   handle('photon:gameBarFps', checkFps)
+  // --- Enregistrement d'écran ---
+  handle('photon:recordState', recordState)
+  handle('photon:recordSources', recordSources)
+  handle('photon:recordStart', recordStart) // source et options validées dans recorder.ts
+  handle('photon:recordStop', recordStop)
+  on('photon:recordOpen', recordOpen) // seulement un fichier de la dernière liste
+  // --- Tiroir web ---
+  on('photon:drawerOpen', drawerOpen) // http(s) seulement, place bornée (webdrawer.ts)
+  on('photon:drawerBounds', drawerBounds)
+  on('photon:drawerCommand', drawerCommand)
 }

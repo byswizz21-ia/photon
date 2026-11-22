@@ -10,6 +10,7 @@
   import MusicNotesIcon from 'phosphor-svelte/lib/MusicNotesIcon'
   import PowerIcon from 'phosphor-svelte/lib/PowerIcon'
   import ReceiptIcon from 'phosphor-svelte/lib/ReceiptIcon'
+  import RecordIcon from 'phosphor-svelte/lib/RecordIcon'
   import SparkleIcon from 'phosphor-svelte/lib/SparkleIcon'
   import TimerIcon from 'phosphor-svelte/lib/TimerIcon'
   import UserSwitchIcon from 'phosphor-svelte/lib/UserSwitchIcon'
@@ -53,10 +54,15 @@
     bridge: PlugIcon,
     agents: RobotIcon,
     call: MicrophoneSlashIcon,
-    sites: GlobeIcon
+    sites: GlobeIcon,
+    record: RecordIcon
   } as Record<string, typeof BellIcon>
 
-  const LABELS: Record<string, string> = { always: 'Arrêt du PC', test: 'Photon' }
+  const LABELS: Record<string, string> = {
+    always: 'Arrêt du PC',
+    test: 'Photon',
+    record: 'Enregistrement'
+  }
 
   const Icon = $derived(ICONS[toast.source] ?? BellIcon)
   const label = $derived(

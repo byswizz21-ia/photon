@@ -181,7 +181,19 @@ const photon: PhotonApi = {
     ipcRenderer.invoke('photon:winNotifyDismiss', ids, alsoWindows),
   winNotifyOpen: (id) => ipcRenderer.invoke('photon:winNotifyOpen', id),
   // --- Barre de jeu ---
-  gameBarFps: () => ipcRenderer.invoke('photon:gameBarFps')
+  gameBarFps: () => ipcRenderer.invoke('photon:gameBarFps'),
+  // --- Enregistrement d'écran ---
+  recordState: () => ipcRenderer.invoke('photon:recordState'),
+  recordSources: () => ipcRenderer.invoke('photon:recordSources'),
+  recordStart: (source, options) => ipcRenderer.invoke('photon:recordStart', source, options),
+  recordStop: () => ipcRenderer.invoke('photon:recordStop'),
+  recordOpen: (path) => ipcRenderer.send('photon:recordOpen', path),
+  onRecord: listen('photon:record'),
+  // --- Tiroir web ---
+  drawerOpen: (url, mobile, bounds) => ipcRenderer.send('photon:drawerOpen', url, mobile, bounds),
+  drawerBounds: (bounds) => ipcRenderer.send('photon:drawerBounds', bounds),
+  drawerCommand: (command) => ipcRenderer.send('photon:drawerCommand', command),
+  onDrawer: listen('photon:drawer')
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

@@ -9,7 +9,7 @@
   import ToastCard from './ToastCard.svelte'
 
   const MAX = 4
-  const REPLACED = ['music', 'test'] // une seule carte à la fois pour ces sources
+  const REPLACED = ['music', 'test', 'record'] // une seule carte à la fois pour ces sources
 
   let toasts = $state<Toast[]>([])
   let leaving = $state<number[]>([]) // cartes en train de sortir

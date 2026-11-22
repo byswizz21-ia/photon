@@ -148,3 +148,8 @@ export function setToastLook(raw: unknown): void {
   if (win && !win.isDestroyed()) win.webContents.send('toast:look', look)
   setIslandLook(look) // même thème pour l'îlot
 }
+
+// Enregistrement d'écran en cours : les cartes restent visibles à l'écran mais hors de la vidéo.
+export function excludeToastsFromCapture(on: boolean): void {
+  if (win && !win.isDestroyed()) win.setContentProtection(on)
+}
