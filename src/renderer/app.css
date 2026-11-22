@@ -51,6 +51,18 @@ button {
   animation-duration: 0ms !important;
 }
 
+/* Teinte du verre déclarée comme couleur : elle peut glisser d'une couleur à l'autre quand la
+   musique la change (« Teinter Photon selon la musique »), une fois par morceau. */
+@property --tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #090a0e;
+}
+
+:root:not([data-reduce-motion]) {
+  transition: --tint var(--dur-tint) var(--ease-out);
+}
+
 /* Bouton d'action (barre du haut, menus, réglages). */
 .action {
   min-height: 36px;

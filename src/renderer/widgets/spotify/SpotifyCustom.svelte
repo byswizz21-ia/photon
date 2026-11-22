@@ -1,7 +1,7 @@
 <script lang="ts">
   // Spotify, design « Adapté » : pochette, paroles synchronisées (LRCLIB, ligne en cours au centre),
   // barre verte lumineuse, aléatoire et répéter marqués d'un point, volume. Pas de « J'aime » : l'app
-  // Spotify de Windows ne le publie pas. Paroles cachées si introuvables ou case trop basse.
+  // Spotify de Windows ne le publie pas. Paroles (lib/music/Lyrics.svelte) selon le réglage du widget.
   import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon'
   import MusicNotesIcon from 'phosphor-svelte/lib/MusicNotesIcon'
   import PauseIcon from 'phosphor-svelte/lib/PauseIcon'
@@ -12,32 +12,13 @@
   import SkipBackIcon from 'phosphor-svelte/lib/SkipBackIcon'
   import SkipForwardIcon from 'phosphor-svelte/lib/SkipForwardIcon'
   import SpotifyLogoIcon from 'phosphor-svelte/lib/SpotifyLogoIcon'
-  import type { LyricLine, MusicTrack } from '../../../shared/api'
+  import type { MusicTrack } from '../../../shared/api'
+  import Lyrics from '../../lib/music/Lyrics.svelte'
   import { clock, ratioAt, type MusicSource } from '../../lib/music/source.svelte'
   import Volume from '../../lib/music/Volume.svelte'
 
-  let { source, track }: { source: MusicSource; track: MusicTrack } = $props()
-
-  const LINE_H = 30 // px, hauteur d'une ligne de paroles
-
-  // Paroles du morceau en cours ; une demande par morceau, la réponse d'un ancien est ignorée.
-  let lyrics = $state.raw<LyricLine[] | null>(null)
-  const key = $derived(`${track.artist}\n${track.title}\n${Math.round(track.duration)}`)
-  $effect(() => {
-    const [artist = '', title = '', duration = '0'] = key.split('\n')
-    let alive = true
-    lyrics = null
-    void window.photon
-      .musicLyrics(title, artist, Number(duration))
-      .then((lines) => alive && (lyrics = lines))
-    return () => {
-      alive = false
-    }
-  })
-  const line = $derived(lyrics ? lyrics.findLastIndex((l) => l.time <= track.time) : -1)
-  // Hauteur des paroles : 3 lignes au moins, plus si la carte est haute ; ligne en cours au milieu.
-  let lyricsHeight = $state(3 * LINE_H)
-  const middle = $derived(Math.floor(lyricsHeight / LINE_H / 2))
+  let { source, track, lyrics }: { source: MusicSource; track: MusicTrack; lyrics: boolean } =
+    $props()
 
   const progress = $derived(track.duration ? Math.min(1, track.time / track.duration) : 0)
   const seek = (event: MouseEvent): void => {
@@ -80,15 +61,7 @@
     </div>
   </div>
 
-  {#if lyrics}
-    <div class="lyrics" aria-label="Paroles" bind:clientHeight={lyricsHeight}>
-      <div class="lines" style:transform="translateY({(middle - Math.max(line, 0)) * LINE_H}px)">
-        {#each lyrics as l, i (i)}
-          <p class:past={i < line} class:current={i === line}>{l.text}</p>
-        {/each}
-      </div>
-    </div>
-  {/if}
+  {#if lyrics}<Lyrics {track} />{/if}
 
   <div class="progress">
     <span>{clock(track.time)}</span>
@@ -359,43 +332,6 @@
     color: var(--text-muted);
   }
 
-  /* Paroles : trois lignes visibles, la ligne en cours au milieu, fondu en haut et en bas. */
-  .lyrics {
-    flex: 1 1 90px;
-    min-height: 90px;
-    max-height: 270px;
-    overflow: hidden;
-    mask-image: linear-gradient(transparent, #000 24%, #000 68%, transparent);
-  }
-
-  .lines {
-    transition: transform var(--dur-lyrics) var(--ease-spring);
-  }
-
-  .lines p {
-    margin: 0;
-    height: 30px;
-    line-height: 30px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: var(--text-16);
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-title);
-    color: var(--white);
-    opacity: 0.36;
-    transition: opacity var(--dur-fill) var(--ease-out);
-  }
-
-  .lines p.past {
-    opacity: 0.18;
-  }
-
-  .lines p.current {
-    opacity: 1;
-    text-shadow: 0 0 18px var(--white-18);
-  }
-
   .progress {
     margin-top: auto;
     display: flex;
@@ -559,16 +495,9 @@
     outline-offset: var(--focus-offset);
   }
 
-  /* Case basse : plus de paroles. */
   /* Case étroite : bouton du son sans curseur. */
   @container (max-width: 459px) {
     .controls :global(input) {
-      display: none;
-    }
-  }
-
-  @container (max-height: 369px) {
-    .lyrics {
       display: none;
     }
   }

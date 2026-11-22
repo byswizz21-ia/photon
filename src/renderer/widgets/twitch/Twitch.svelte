@@ -1,11 +1,13 @@
 <script lang="ts">
   // Lives en cours, du plus regardé au moins regardé : avatar (aperçu du live en grand), pseudo,
   // jeu, titre, spectateurs, durée. Cache de Photon relu toutes les 20 s : aucun appel réseau ici.
-  // Mode édition : chaînes en plus et compte Twitch.
+  // Mode édition : chaînes en plus et compte Twitch. Bouton chat : le chat d'une chaîne (Chat.svelte).
+  import ChatCircleTextIcon from 'phosphor-svelte/lib/ChatCircleTextIcon'
   import type { Feed, TwitchStream } from '../../../shared/api'
   import { pollWhileVisible } from '../../lib/poll.svelte'
   import type { WidgetProps } from '../types'
-  import { duration, viewers } from './live'
+  import Chat from './Chat.svelte'
+  import { chatChannel, duration, viewers } from './live'
   import type { TwitchSettings } from './manifest'
 
   let { settings, editing, save }: WidgetProps<TwitchSettings> = $props()
@@ -21,6 +23,18 @@
   const lives = $derived(feed?.items ?? [])
   const ready = $derived(signedIn || !!settings.channels.trim())
 
+  // Chat : chaîne ouverte (null : liste des lives), ou saisie d'une chaîne.
+  let chat = $state<string | null>(null)
+  let picking = $state(false)
+  const uid = $props.id()
+
+  function openChat(raw: string): void {
+    const channel = chatChannel(raw)
+    if (!channel) return
+    chat = channel
+    picking = false
+  }
+
   function logout(): void {
     void window.photon.twitchLogout().then(() => (signedIn = false))
   }
@@ -34,7 +48,51 @@
     {:else if ready && feed?.updatedAt}
       <span class="w-hint">{lives.length} en live</span>
     {/if}
+    {#if !editing && !chat}
+      <button
+        type="button"
+        class="w-icon chat-button"
+        class:on={picking}
+        aria-label="Ouvrir un chat"
+        title="Ouvrir un chat"
+        aria-expanded={picking}
+        onclick={() => (picking = !picking)}><ChatCircleTextIcon size={16} /></button
+      >
+    {/if}
   </div>
+
+  {#if picking && !editing && !chat}
+    <form
+      class="w-row"
+      data-no-drag
+      onsubmit={(event) => {
+        event.preventDefault()
+        openChat(new FormData(event.currentTarget).get('channel')?.toString() ?? '')
+      }}
+    >
+      <input
+        class="w-input pick"
+        name="channel"
+        list="lives-{uid}"
+        placeholder="Chaîne (pseudo ou adresse)"
+        maxlength="100"
+        aria-label="Chaîne dont ouvrir le chat"
+      />
+      <datalist id="lives-{uid}">
+        {#each lives as live (live.login)}<option value={live.login}>{live.name}</option>{/each}
+      </datalist>
+      <button type="submit" class="action">Ouvrir</button>
+    </form>
+    {#if lives.length}
+      <div class="w-chips" data-no-drag>
+        {#each lives.slice(0, 6) as live (live.login)}
+          <button type="button" class="w-chip" onclick={() => openChat(live.login)}
+            >{live.name}</button
+          >
+        {/each}
+      </div>
+    {/if}
+  {/if}
 
   {#if editing}
     <div class="edit" data-no-drag>
@@ -50,6 +108,14 @@
         ></textarea>
         <span class="w-hint help">Pseudos ou adresses twitch.tv, séparés par des virgules.</span>
       </label>
+      <label class="w-row check">
+        <input
+          type="checkbox"
+          checked={settings.chatBadges}
+          onchange={(event) => save({ ...settings, chatBadges: event.currentTarget.checked })}
+        />
+        Badges dans le chat (streamer, modérateur, VIP, abonné)
+      </label>
       <div class="w-row">
         {#if signedIn}
           <span class="w-hint">Compte Twitch connecté</span>
@@ -61,6 +127,10 @@
         {/if}
       </div>
     </div>
+  {:else if chat}
+    {#key chat}
+      <Chat channel={chat} badges={settings.chatBadges} onclose={() => (chat = null)} />
+    {/key}
   {:else if !feed}
     <p class="w-message">Lecture…</p>
   {:else if !ready}
@@ -121,6 +191,29 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .chat-button {
+    align-self: center;
+    margin-left: auto;
+  }
+
+  .chat-button.on {
+    color: var(--accent);
+  }
+
+  .pick {
+    flex: 1;
+  }
+
+  .check {
+    font-size: var(--text-12);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .check input {
+    accent-color: var(--accent);
   }
 
   .intro {

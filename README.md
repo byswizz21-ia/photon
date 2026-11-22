@@ -56,6 +56,8 @@ créé au démarrage puis seulement affiché ou caché : l'ouverture est instant
 | Musique       | Spotify, Deezer, SoundCloud, YT Music : design sobre ou « Adapté » au service, volume ; Twitch (lives suivis)                                                                      |
 | Raccourcis    | Lanceur, Dossiers, Presse-papiers, Projets Git, Outils dev, Pipette, Scripts, Captures récentes, Traduction, Tirage au sort, Tuiles, Agents                                        |
 | Raccourcis    | Lanceur, Dossiers, Presse-papiers, Projets Git, Outils dev, Pipette, Scripts, Captures récentes, Traduction, Tirage au sort, Étagère                                               |
+| Musique       | Spotify, Deezer, SoundCloud, YT Music : design sobre ou « Adapté » au service, volume, paroles synchronisées, teinte de la pochette ; Twitch (lives suivis, chat en lecture seule) |
+| Raccourcis    | Lanceur, Dossiers, Presse-papiers, Projets Git, Outils dev, Pipette, Scripts, Captures récentes, Traduction, Tirage au sort                                                        |
 | Infos         | Météo, Cours (bourse et crypto), Actualités, Citations, Claude, Usage Claude, Micro-entreprise, Moyenne, Bus et tram (Divia), Matchs (foot, LoL, Valorant), Jeux gratuits, Sorties |
 | Jeux          | Échecs : problème du jour, entraînement, contre l'ordi (3 niveaux), à deux                                                                                                         |
 | Apprendre     | Cerveau : cartes de révision tirées d'un cours par Claude (répétition espacée), séance de muscu mentale du jour, coach d'apprentissage                                             |

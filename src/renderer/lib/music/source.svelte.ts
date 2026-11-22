@@ -1,20 +1,58 @@
 // Données d'un widget de musique, communes aux designs « Sobre » et « Adapté » : morceau en cours
 // relu chaque seconde fenêtre visible, file de YT Music si la vue l'affiche, couleurs de la
-// pochette (halo et accent de l'app en option). À créer pendant l'initialisation du composant.
+// pochette (halo, teinte du widget, accent et verre de l'app en option). À créer pendant l'initialisation du composant.
 import { untrack } from 'svelte'
 import type { MusicCommand, MusicQueueItem, MusicService, MusicState } from '../../../shared/api'
-import { DEFAULT_ACCENT } from '../../../shared/model'
-import { accentFromPixels } from '../../theme/accent'
-import { borrowAccent } from '../../theme/apply.svelte'
+import { borrowAccent, borrowTint } from '../../theme/apply.svelte'
+import { app } from '../../state.svelte'
 import { pollWhileVisible } from '../poll.svelte'
+import { coverColors, type CoverColors } from './cover'
+
+const SAMPLE = 48 // côté (px) de la pochette réduite dont on lit les pixels
+const MAX_CACHED = 30
+// Couleurs déjà calculées, par pochette (plusieurs widgets, morceau rejoué). Registre interne,
+// jamais affiché : pas besoin d'une SvelteMap.
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
+const cache = new Map<string, Promise<CoverColors | null>>()
+
+// Clé courte d'une pochette (data URL de plusieurs centaines de Ko) : longueur + fin du texte.
+// ponytail: collision possible mais sans effet grave (couleurs d'une autre pochette).
+const coverKey = (src: string): string => `${src.length}:${src.slice(-96)}`
+
+// Pixels de la pochette réduite à 48 × 48 px (data URL : le canvas reste lisible malgré la CSP).
+async function readCover(src: string): Promise<CoverColors | null> {
+  const image = new Image()
+  image.src = src
+  await image.decode()
+  const canvas = new OffscreenCanvas(SAMPLE, SAMPLE)
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  if (!context) return null
+  context.drawImage(image, 0, 0, SAMPLE, SAMPLE)
+  return coverColors(context.getImageData(0, 0, SAMPLE, SAMPLE).data)
+}
+
+function cachedCover(src: string): Promise<CoverColors | null> {
+  const key = coverKey(src)
+  let colors = cache.get(key)
+  if (!colors) {
+    colors = readCover(src).catch(() => null) // image illisible : pas de couleurs
+    cache.set(key, colors)
+    if (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value as string)
+  }
+  return colors
+}
 
 export class MusicSource {
   music = $state.raw<MusicState>()
   track = $derived(this.music?.track ?? null)
+  // Morceau relu chaque seconde (objet neuf) : ces deux-là ne changent qu'avec le morceau.
+  private artwork = $derived(this.track?.artwork ?? '')
+  private playing = $derived(this.track?.playing ?? false)
   queue = $state.raw<MusicQueueItem[]>([])
   wantQueue = $state(false) // la vue affiche « À suivre » (YT Music seulement)
-  tint = $state('') // couleur moyenne de la pochette
-  accent = $state<string | null>(null) // couleur vive de la pochette ; null : pochette grise
+  colors = $state.raw<CoverColors | null>(null) // couleurs de la pochette (lib/music/cover.ts)
+  tint = $derived(this.colors?.average ?? '') // couleur moyenne de la pochette
+  accent = $derived(this.colors?.vibrant ?? null) // couleur vive de la pochette ; null : grise
 
   constructor(
     readonly service: MusicService,
@@ -26,11 +64,26 @@ export class MusicSource {
       // untrack : relancé quand la file apparaît, pas à chaque lecture du morceau.
       if (this.wantQueue) untrack(() => void this.readQueue())
     })
-    $effect(() => this.readColors(this.track?.artwork))
     $effect(() => {
-      if (!borrow() || !this.track?.playing || !this.accent) return
+      const src = this.artwork
+      if (!src) return
+      let current = true // faux si la pochette a encore changé pendant la lecture
+      void cachedCover(src).then((colors) => current && (this.colors = colors))
+      return () => {
+        current = false
+      }
+    })
+    $effect(() => {
+      if (!borrow() || !this.playing || !this.accent) return
       borrowAccent(this.accent)
       return () => borrowAccent(null)
+    })
+    // Réglage « Teinter Photon selon la musique » : le verre prend la teinte de la pochette.
+    $effect(() => {
+      const glass = this.colors?.glass
+      if (!app.theme.musicTint || !this.playing || !glass) return
+      borrowTint(glass, this)
+      return () => borrowTint(null, this)
     })
   }
 
@@ -60,26 +113,6 @@ export class MusicSource {
 
   open(): void {
     window.photon.musicOpen(this.service)
-  }
-
-  // Couleur moyenne (l'image réduite à 1 pixel) pour le halo ; couleur vive (comme l'accent
-  // « auto » du fond) pour l'accent de l'app.
-  private readColors(src: string | undefined): void {
-    if (!src) return
-    const image = new Image()
-    image.onload = () => {
-      const canvas = document.createElement('canvas')
-      canvas.width = canvas.height = 48
-      const context = canvas.getContext('2d', { willReadFrequently: true })
-      if (!context) return
-      context.drawImage(image, 0, 0, 1, 1)
-      const [r, g, b] = context.getImageData(0, 0, 1, 1).data
-      this.tint = `rgb(${r} ${g} ${b})`
-      context.drawImage(image, 0, 0, 48, 48)
-      const accent = accentFromPixels(context.getImageData(0, 0, 48, 48).data)
-      this.accent = accent === DEFAULT_ACCENT ? null : accent
-    }
-    image.src = src
   }
 }
 

@@ -683,6 +683,10 @@ export interface PhotonApi {
   phoneStop(): void // tout arrêter, télécommande comprise
   phoneRemote(remote: boolean): void // option Télécommande changée
   phonePair(code: string): Promise<boolean> // code à 4 chiffres affiché sur le téléphone
+  // --- Chat Twitch (src/main/twitchChat.ts) ---
+  twitchChatOpen(channel: string): Promise<string | null> // pseudo retenu ; null : refusé
+  twitchChat(channel: string, version: number): Promise<TwitchChat | null> // null : pas ouvert
+  twitchChatClose(channel: string): void
 }
 
 // État du serveur local (Réglages › Point d'entrée local).
@@ -712,6 +716,22 @@ export interface PhoneState {
   pairing: number // téléphones qui attendent leur code
   remotes: number // télécommandes appairées actives
   error: string // dernier échec de démarrage ('' sinon)
+}
+
+// --- Chat Twitch (src/main/twitchChat.ts) : lecture seule, anonyme ---
+export interface TwitchChatMessage {
+  id: string
+  login: string // pseudo en minuscules
+  user: string // pseudo affiché
+  color: string // '#rrggbb' choisi sur Twitch ; '' si aucun
+  text: string
+  action: boolean // « /me »
+  badges: string[] // broadcaster, moderator, vip, subscriber, partner
+}
+export interface TwitchChat {
+  state: 'connecting' | 'live' | 'error' // error : coupé, reconnexion en cours
+  version: number
+  messages?: TwitchChatMessage[] // absents si rien n'a changé depuis la version demandée
 }
 
 // Fenêtre des notifications de Photon (src/main/toast.ts, src/renderer/toast/).

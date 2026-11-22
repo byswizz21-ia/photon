@@ -155,7 +155,11 @@ const photon: PhotonApi = {
   phoneClose: () => ipcRenderer.send('photon:phoneClose'),
   phoneStop: () => ipcRenderer.send('photon:phoneStop'),
   phoneRemote: (remote) => ipcRenderer.send('photon:phoneRemote', remote),
-  phonePair: (code) => ipcRenderer.invoke('photon:phonePair', code)
+  phonePair: (code) => ipcRenderer.invoke('photon:phonePair', code),
+  // --- Chat Twitch ---
+  twitchChatOpen: (channel) => ipcRenderer.invoke('photon:twitchChatOpen', channel),
+  twitchChat: (channel, version) => ipcRenderer.invoke('photon:twitchChat', channel, version),
+  twitchChatClose: (channel) => ipcRenderer.send('photon:twitchChatClose', channel)
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

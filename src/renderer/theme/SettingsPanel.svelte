@@ -370,6 +370,15 @@
         >
       {/if}
     </div>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={app.theme.musicTint}
+        onchange={(event) => patchTheme({ musicTint: event.currentTarget.checked })}
+      />
+      <span>Teinter Photon selon la musique</span>
+      <small>Le verre prend la couleur de la pochette pendant la lecture</small>
+    </label>
   </section>
 
   <section>

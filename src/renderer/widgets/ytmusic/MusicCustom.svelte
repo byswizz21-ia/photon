@@ -16,9 +16,11 @@
   import YoutubeLogoIcon from 'phosphor-svelte/lib/YoutubeLogoIcon'
   import type { MusicTrack } from '../../../shared/api'
   import { clock, ratioAt, type MusicSource } from '../../lib/music/source.svelte'
+  import Lyrics from '../../lib/music/Lyrics.svelte'
   import Volume from '../../lib/music/Volume.svelte'
 
-  let { source, track }: { source: MusicSource; track: MusicTrack } = $props()
+  let { source, track, lyrics }: { source: MusicSource; track: MusicTrack; lyrics: boolean } =
+    $props()
 
   let mode = $state<'disc' | 'cover'>('disc') // Titre ou Clip
 
@@ -189,7 +191,10 @@
     <span>{clock(track.duration)}</span>
   </div>
 
-  {#if next.length}
+  <!-- Paroles affichées : elles prennent la place de la file. -->
+  {#if lyrics}
+    <Lyrics {track} />
+  {:else if next.length}
     <div class="queue" bind:clientHeight={queueHeight}>
       <span class="label">À suivre</span>
       {#each next as item (item.id)}

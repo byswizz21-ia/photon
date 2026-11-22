@@ -21,7 +21,7 @@ export const hexToRgb = (hex: string): Rgb => [
   parseInt(hex.slice(5, 7), 16)
 ]
 
-function hslToHex(h: number, s: number, l: number): string {
+export function hslToHex(h: number, s: number, l: number): string {
   const a = s * Math.min(l, 1 - l)
   const channel = (n: number): string => {
     const k = (n + h / 30) % 12

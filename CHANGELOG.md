@@ -31,6 +31,15 @@
   10 min ; refusé sur un réseau « Public ».
 - **Télécommande** (option de l'Étagère, désactivée par défaut) : après un code à 4 chiffres tapé
   dans Photon, le téléphone gère la musique, le volume, le micro et lance les apps du Lanceur.
+- **Paroles synchronisées** dans tous les widgets de musique (Spotify, Deezer, SoundCloud,
+  YT Music, design sobre ou « Adapté ») : réglage « Afficher les paroles », ligne en cours au
+  milieu. Comme avant, seul le design « Adapté » de Spotify les montre sans réglage.
+- **Couleurs de la pochette** : « Teinter selon la pochette » (réglage de chaque widget de
+  musique) et « Teinter Photon selon la musique » (Réglages › Fond) : le verre prend la couleur
+  de la pochette pendant la lecture, en douceur, et revient à la teinte du thème à l'arrêt.
+- **Chat Twitch** dans le widget Twitch (bouton bulle) : le chat d'un live suivi ou de n'importe
+  quelle chaîne, en lecture seule, sans compte. Couleurs des pseudos, badges (réglable),
+  défilement en pause quand on remonte.
 
 ## 1.5.0 · 6 novembre 2026
 
