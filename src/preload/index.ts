@@ -131,7 +131,9 @@ const photon: PhotonApi = {
   releases: (settings) => ipcRenderer.invoke('photon:releases', settings),
   twitch: (settings) => ipcRenderer.invoke('photon:twitch', settings),
   twitchLogin: () => ipcRenderer.send('photon:twitchLogin'),
-  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout')
+  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout'),
+  // --- Barre de jeu ---
+  gameBarFps: () => ipcRenderer.invoke('photon:gameBarFps')
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

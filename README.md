@@ -34,6 +34,8 @@ créé au démarrage puis seulement affiché ou caché : l'ouverture est instant
 - **Plein écran ou fenêtre**, au choix de l'écran, avec flou en direct en mode fenêtre.
 - **Animation d'ouverture** à la toute première ouverture (passable d'un clic ou d'une touche,
   à revoir dans Réglages › Général).
+- **Barre de jeu** : FPS, CPU, GPU, RAM, températures et réseau par-dessus les jeux en plein
+  écran fenêtré (Réglages › Barre de jeu, coupée par défaut).
 
 ## Widgets
 

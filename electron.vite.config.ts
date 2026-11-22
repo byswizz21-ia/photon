@@ -8,10 +8,12 @@ export default defineConfig({
       rollupOptions: {
         // player : préchargement des lecteurs de musique cachés (src/main/music.ts)
         // toast : fenêtre des notifications (src/main/toast.ts)
+        // gamebar : barre de jeu (src/main/gamebar.ts)
         input: {
           index: 'src/preload/index.ts',
           player: 'src/preload/player.ts',
-          toast: 'src/preload/toast.ts'
+          toast: 'src/preload/toast.ts',
+          gamebar: 'src/preload/gamebar.ts'
         }
       }
     }
@@ -20,7 +22,11 @@ export default defineConfig({
     plugins: [svelte()],
     build: {
       rollupOptions: {
-        input: { index: 'src/renderer/index.html', toast: 'src/renderer/toast.html' }
+        input: {
+          index: 'src/renderer/index.html',
+          toast: 'src/renderer/toast.html',
+          gamebar: 'src/renderer/gamebar.html'
+        }
       }
     }
   }

@@ -1,6 +1,13 @@
 // Modèle de données de Photon : types, valeurs par défaut et validation des JSON lus sur disque.
 // Les fonctions parse* reçoivent du JSON brut (non fiable) et renvoient un objet valide :
 // champ absent ou invalide → valeur par défaut ; racine invalide → erreur (le store passe au .bak).
+import {
+  GAMEBAR_CORNERS,
+  GAMEBAR_ITEMS,
+  defaultGameBar,
+  type GameBarItem,
+  type GameBarSettings
+} from './gamebar'
 
 export type WindowMode = 'fullscreen' | 'window'
 
@@ -28,6 +35,7 @@ export interface Settings {
   notifications: NotifySettings
   introSeen: boolean // animation de première ouverture déjà vue (ou passée)
   favorites: string[] // types de widgets en favori (étoile), en tête du menu « Ajouter »
+  gameBar: GameBarSettings // barre d'infos par-dessus les jeux (src/main/gamebar.ts)
 }
 
 // Notifications de Photon, par source : [nom, quand elle arrive]. L'avertissement du
@@ -170,7 +178,8 @@ export const defaultSettings = (): Settings => ({
   sound: defaultSound(),
   notifications: { enabled: true, style: 'photon', sources: {} },
   introSeen: false,
-  favorites: []
+  favorites: [],
+  gameBar: defaultGameBar()
 })
 
 export const defaultSound = (): SoundSettings => ({
@@ -309,7 +318,28 @@ export function parseSettings(raw: unknown): Settings {
     // Types inconnus gardés (widget d'une version plus récente) ; doublons retirés.
     favorites: Array.isArray(v.favorites)
       ? [...new Set(v.favorites.filter(isName))].slice(0, 200)
-      : []
+      : [],
+    gameBar: parseGameBar(v.gameBar)
+  }
+}
+
+// --- Barre de jeu ---
+export function parseGameBar(v: unknown): GameBarSettings {
+  const d = defaultGameBar()
+  if (!isObject(v)) return d
+  const apps = Array.isArray(v.apps) ? v.apps.filter(isExeName).map((a) => a.toLowerCase()) : []
+  const isItem = (item: unknown): item is GameBarItem =>
+    typeof item === 'string' && Object.hasOwn(GAMEBAR_ITEMS, item)
+  return {
+    enabled: v.enabled === true,
+    trigger: oneOf(v.trigger, ['fullscreen', 'apps'], d.trigger),
+    apps: [...new Set(apps)].slice(0, MAX_AUTO_APPS),
+    corner: oneOf(v.corner, GAMEBAR_CORNERS, d.corner),
+    opacity: num(v.opacity, 0.3, 1, d.opacity),
+    scale: num(v.scale, 0.8, 1.6, d.scale),
+    items: Array.isArray(v.items) ? [...new Set(v.items.filter(isItem))] : d.items,
+    background: typeof v.background === 'boolean' ? v.background : d.background,
+    shortcut: typeof v.shortcut === 'string' && v.shortcut ? v.shortcut : d.shortcut
   }
 }
 

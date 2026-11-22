@@ -1,5 +1,15 @@
 # Mises à jour
 
+## À venir
+
+### Nouveau
+
+- **Barre de jeu** (Réglages › Barre de jeu, coupée par défaut) : FPS, CPU, GPU, RAM,
+  températures et réseau par-dessus les jeux en plein écran fenêtré ou sans bordure. Apparaît
+  avec une app en plein écran ou des apps choisies ; coin, opacité, taille, fond et raccourci
+  réglables. Elle laisse passer les clics. Le FPS demande les droits du suivi de performances de
+  Windows (aide dans les réglages).
+
 ## 1.5.0 · 6 novembre 2026
 
 ### Amélioré

@@ -1,4 +1,5 @@
 // Contrat du pont : seules ces fonctions passent entre l'interface et Windows (window.photon).
+import type { FpsState } from './gamebar'
 import type { Profile, ProfileInfo, Settings, SoundPreset, Theme } from './model'
 
 export interface AppState {
@@ -657,6 +658,8 @@ export interface PhotonApi {
   ): Promise<{ feed: Feed<TwitchStream>; signedIn: boolean }>
   twitchLogin(): void // fenêtre de connexion de Twitch
   twitchLogout(): Promise<void>
+  // --- Barre de jeu ---
+  gameBarFps(): Promise<FpsState> // le compteur FPS peut-il marcher (droits) ?
 }
 
 // Fenêtre des notifications de Photon (src/main/toast.ts, src/renderer/toast/).
