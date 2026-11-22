@@ -1,0 +1,504 @@
+<script lang="ts">
+  // Îlot : pilule en haut de l'écran (heure, musique, minuteur, ou activité du moment). Au
+  // survol, elle s'ouvre en carte (contrôles musique, minuteur, prochain événement) puis se
+  // referme quand la souris part. Clic : ouvre Photon. Animations sur transform et opacity.
+  import ArrowFatLinesUpIcon from 'phosphor-svelte/lib/ArrowFatLinesUpIcon'
+  import BatteryMediumIcon from 'phosphor-svelte/lib/BatteryMediumIcon'
+  import BatteryWarningIcon from 'phosphor-svelte/lib/BatteryWarningIcon'
+  import CalendarDotsIcon from 'phosphor-svelte/lib/CalendarDotsIcon'
+  import HeadphonesIcon from 'phosphor-svelte/lib/HeadphonesIcon'
+  import NumpadIcon from 'phosphor-svelte/lib/NumpadIcon'
+  import PlugChargingIcon from 'phosphor-svelte/lib/PlugChargingIcon'
+  import SpeakerHighIcon from 'phosphor-svelte/lib/SpeakerHighIcon'
+  import SpeakerSlashIcon from 'phosphor-svelte/lib/SpeakerSlashIcon'
+  import SunIcon from 'phosphor-svelte/lib/SunIcon'
+  import HourglassIcon from 'phosphor-svelte/lib/HourglassIcon'
+  import MusicNotesIcon from 'phosphor-svelte/lib/MusicNotesIcon'
+  import PauseIcon from 'phosphor-svelte/lib/PauseIcon'
+  import PlayIcon from 'phosphor-svelte/lib/PlayIcon'
+  import SkipBackIcon from 'phosphor-svelte/lib/SkipBackIcon'
+  import SkipForwardIcon from 'phosphor-svelte/lib/SkipForwardIcon'
+  import TimerIcon from 'phosphor-svelte/lib/TimerIcon'
+  import type { IslandMusicCommand, IslandView } from '../../shared/island'
+  import { fontStack } from '../theme/apply.svelte'
+
+  const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
+
+  // Activités sans icône à elles : icône selon leur origine (pop-ups système, src/shared/hud.ts).
+  const KIND_ICONS: Record<string, typeof SunIcon> = {
+    volume: SpeakerHighIcon,
+    mute: SpeakerSlashIcon,
+    brightness: SunIcon,
+    device: HeadphonesIcon,
+    charging: PlugChargingIcon,
+    battery: BatteryMediumIcon,
+    'battery-low': BatteryWarningIcon,
+    caps: ArrowFatLinesUpIcon,
+    num: NumpadIcon
+  }
+
+  let view = $state<IslandView | null>(null)
+  let now = $state(Date.now())
+  let open = $state(false)
+  let inside = false // souris sur la pilule ou la carte : la fenêtre capte les clics
+  let closeTimer: ReturnType<typeof setTimeout> | undefined
+
+  window.island.onView((next) => (view = next))
+  window.island.onLook((look) => {
+    const style = document.documentElement.style
+    style.setProperty('--accent', look.accent)
+    style.setProperty('--on-accent', look.onAccent)
+    style.setProperty('--font-sans', fontStack(look.font))
+    style.setProperty('--weight-shift', String(look.weight))
+    style.setProperty('--font-scale', String(look.scale))
+  })
+
+  const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  const day = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+
+  const pomodoro = $derived(view && view.pomodoro.phase !== 'idle' ? view.pomodoro : null)
+  const left = $derived(
+    pomodoro ? (pomodoro.running ? Math.max(0, pomodoro.endsAt - now) : pomodoro.left) : 0
+  )
+  // Minuteur affiché : la seconde compte, sinon la minute suffit.
+  const ticking = $derived(pomodoro?.running === true && (open || view?.show.timer === true))
+  $effect(() => {
+    const step = ticking ? 1000 : 60_000
+    let timer: ReturnType<typeof setTimeout>
+    const tick = (): void => {
+      now = Date.now()
+      timer = setTimeout(tick, step - (now % step) + 5)
+    }
+    tick()
+    return () => clearTimeout(timer)
+  })
+
+  const clock = (ms: number): string => {
+    const s = Math.ceil(ms / 1000)
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  }
+  const inDays = (days: number): string =>
+    days === 0 ? "aujourd'hui" : days === 1 ? 'demain' : `dans ${days} jours`
+
+  const music = $derived(view?.music ?? null)
+  const showMusic = $derived(view?.show.music === true && music?.playing === true)
+  const showTimer = $derived(view?.show.timer === true && (pomodoro || view.countdown) !== null)
+  // Rien de coché (ou rien en cours) : l'heure, pour ne pas laisser une pilule vide.
+  const showClock = $derived(view?.show.clock === true || (!showMusic && !showTimer))
+
+  function nextLabel(start: number, allDay: boolean): string {
+    const today = new Date(now).toDateString() === new Date(start).toDateString()
+    if (allDay) return today ? "Aujourd'hui" : 'Demain'
+    return `${today ? '' : 'Demain '}${time.format(start)}`
+  }
+
+  // Zones vides de la fenêtre : la souris passe au travers (mouvements transmis par Electron).
+  function track(event: MouseEvent): void {
+    setInside(event.target instanceof Element && event.target.closest('.hit') !== null)
+  }
+
+  function setInside(over: boolean): void {
+    if (over) {
+      clearTimeout(closeTimer)
+      open = true
+    } else if (inside) {
+      closeTimer = setTimeout(() => (open = false), CLOSE_DELAY)
+    }
+    if (over === inside) return
+    inside = over
+    window.island.hover(over)
+  }
+
+  // Fenêtre cachée (plein écran, Photon ouvert) : tout repart fermé.
+  function reset(): void {
+    if (document.visibilityState !== 'hidden') return
+    clearTimeout(closeTimer)
+    open = false
+    inside = false
+  }
+
+  function control(event: MouseEvent, command: IslandMusicCommand): void {
+    event.stopPropagation()
+    window.island.music(command)
+  }
+</script>
+
+<svelte:document
+  onmousemove={track}
+  onmouseleave={() => setInside(false)}
+  onvisibilitychange={reset}
+/>
+
+{#if view}
+  <div
+    class="stage"
+    class:notch={view.shape === 'notch'}
+    class:open
+    class:still={view.still}
+    data-mode={view.mode}
+  >
+    {#if view.mode === 'dot'}
+      <button type="button" class="dot hit" aria-label="Ouvrir Photon" onclick={window.island.open}
+      ></button>
+    {:else}
+      <button type="button" class="pill hit" onclick={window.island.open}>
+        {#if view.activity}
+          {@const a = view.activity}
+          <span class="activity" data-kind={a.kind}>
+            {#if a.icon.startsWith('data:image/')}
+              <img src={a.icon} alt="" />
+            {:else if a.icon}
+              <span class="glyph" aria-hidden="true">{a.icon}</span>
+            {:else if KIND_ICONS[a.kind]}
+              {@const KindIcon = KIND_ICONS[a.kind]}
+              <span class="kind" data-kind={a.kind}
+                ><KindIcon size={16} weight="fill" aria-hidden="true" /></span
+              >
+            {/if}
+            <span class="title">{a.title}</span>
+            {#if a.body}<span class="muted">{a.body}</span>{/if}
+          </span>
+          {#if a.progress !== null}
+            <span class="bar" style:transform="scaleX({a.progress})" aria-hidden="true"></span>
+          {/if}
+        {:else}
+          {#if showClock}<span class="time">{time.format(now)}</span>{/if}
+          {#if showMusic && music}
+            <span class="seg">
+              <MusicNotesIcon size={14} weight="fill" aria-hidden="true" />
+              <span class="title">{music.title}</span>
+              {#if music.artist}<span class="muted">{music.artist}</span>{/if}
+            </span>
+          {/if}
+          {#if showTimer}
+            <span class="seg accent">
+              {#if pomodoro}
+                <TimerIcon size={14} weight="bold" aria-hidden="true" />
+                <span class="num" class:paused={!pomodoro.running}>{clock(left)}</span>
+              {:else if view.countdown}
+                <HourglassIcon size={14} weight="bold" aria-hidden="true" />
+                <span class="num">J-{view.countdown.days}</span>
+              {/if}
+            </span>
+          {/if}
+        {/if}
+      </button>
+    {/if}
+
+    <!-- Carte du survol : toujours dans la page (pas de chargement), invisible fermée. -->
+    <div class="card" class:hit={open} aria-hidden={!open} onclick={window.island.open}>
+      <div class="head">
+        <span class="big">{time.format(now)}</span>
+        <span class="muted">{day.format(now)}</span>
+      </div>
+      {#if view.activity}
+        <div class="row">
+          <span class="title">{view.activity.title}</span>
+          {#if view.activity.body}<span class="muted">{view.activity.body}</span>{/if}
+        </div>
+      {/if}
+      {#if music}
+        <div class="row music">
+          <span class="text">
+            <span class="title">{music.title}</span>
+            <span class="muted">{music.artist}</span>
+          </span>
+          <span class="controls">
+            <button
+              type="button"
+              aria-label="Précédent"
+              onclick={(e) => control(e, 'previous')}
+              tabindex="-1"
+            >
+              <SkipBackIcon size={16} weight="fill" />
+            </button>
+            <button
+              type="button"
+              class="main"
+              aria-label={music.playing ? 'Pause' : 'Lecture'}
+              onclick={(e) => control(e, 'toggle')}
+              tabindex="-1"
+            >
+              {#if music.playing}<PauseIcon size={16} weight="fill" />{:else}<PlayIcon
+                  size={16}
+                  weight="fill"
+                />{/if}
+            </button>
+            <button
+              type="button"
+              aria-label="Suivant"
+              onclick={(e) => control(e, 'next')}
+              tabindex="-1"
+            >
+              <SkipForwardIcon size={16} weight="fill" />
+            </button>
+          </span>
+        </div>
+      {/if}
+      {#if pomodoro}
+        <div class="row">
+          <TimerIcon size={16} weight="bold" aria-hidden="true" />
+          <span class="text">
+            {pomodoro.phase === 'focus' ? 'Concentration' : 'Pause'}{pomodoro.running
+              ? ''
+              : ' (en pause)'}
+          </span>
+          <span class="num accent">{clock(left)}</span>
+        </div>
+      {:else if view.countdown}
+        <div class="row">
+          <HourglassIcon size={16} weight="bold" aria-hidden="true" />
+          <span class="text title">{view.countdown.title || 'Compte à rebours'}</span>
+          <span class="accent">{inDays(view.countdown.days)}</span>
+        </div>
+      {/if}
+      {#if view.next}
+        <div class="row">
+          <CalendarDotsIcon size={16} weight="bold" aria-hidden="true" />
+          <span class="text title">{view.next.title}</span>
+          <span class="muted">{nextLabel(view.next.start, view.next.allDay)}</span>
+        </div>
+      {/if}
+    </div>
+  </div>
+{/if}
+
+<style>
+  /* Pilule et carte posées en haut au centre ; le reste de la fenêtre est vide et traversable. */
+  .stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    --island-bg: var(--grain), var(--glass-sheen), var(--menu-bg-solid);
+  }
+
+  .pill,
+  .dot,
+  .card {
+    position: absolute;
+    top: 0;
+    pointer-events: auto;
+    border: 1px solid var(--glass-edge);
+    background: var(--island-bg);
+    box-shadow: var(--shadow-menu);
+    color: var(--text);
+    cursor: pointer;
+    transform-origin: top center;
+    transition:
+      transform var(--dur-spring) var(--ease-spring),
+      opacity var(--dur-fade) var(--ease-out);
+  }
+
+  .pill {
+    max-width: 420px;
+    height: var(--control-h-pill);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-13);
+    white-space: nowrap;
+  }
+
+  .dot {
+    top: 4px;
+    width: 12px;
+    height: 12px;
+    padding: 0;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    box-shadow: var(--glow-dot);
+  }
+
+  /* Encoche : collée au bord haut, coins du haut droits. */
+  .notch .pill {
+    border-top: none;
+    border-radius: 0 0 var(--radius-popover) var(--radius-popover);
+  }
+
+  .notch .card {
+    border-top: none;
+    border-radius: 0 0 var(--radius-popover) var(--radius-popover);
+  }
+
+  .notch .dot {
+    top: 0;
+    border-radius: 0 0 var(--radius-pill) var(--radius-pill);
+  }
+
+  .open .pill,
+  .open .dot {
+    opacity: 0;
+    transform: scale(1.12, 1.4);
+  }
+
+  .card {
+    width: 360px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px 16px;
+    border-radius: var(--radius-popover);
+    opacity: 0;
+    transform: scale(0.5, 0.18);
+    pointer-events: none;
+  }
+
+  .open .card {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .still .pill,
+  .still .dot,
+  .still .card {
+    transition: none;
+  }
+
+  .head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .big {
+    font-size: var(--text-display-s);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    font-size: var(--text-13);
+  }
+
+  .text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .row > .text.title {
+    display: block;
+  }
+
+  .title,
+  .muted {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .title {
+    font-weight: var(--weight-medium);
+  }
+
+  .muted {
+    color: var(--text-muted);
+  }
+
+  .time,
+  .num {
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .seg {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 220px;
+  }
+
+  .accent {
+    color: var(--accent);
+  }
+
+  .paused {
+    opacity: 0.6;
+  }
+
+  .activity {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .activity img {
+    width: 18px;
+    height: 18px;
+    border-radius: var(--radius-icon);
+    object-fit: cover;
+  }
+
+  .glyph {
+    font-size: var(--text-15);
+  }
+
+  .kind {
+    display: flex;
+    color: var(--accent);
+  }
+
+  .kind[data-kind='battery-low'] {
+    color: var(--danger);
+  }
+
+  /* Progression : barre fine en bas de la pilule (transform seulement). */
+  .bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--accent);
+    transform-origin: left center;
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  .controls {
+    display: flex;
+    gap: 4px;
+  }
+
+  .controls button {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--surface-control);
+    cursor: pointer;
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+
+  .controls button:hover {
+    background: var(--surface-hover);
+  }
+
+  .controls button:active {
+    transform: scale(var(--press-scale));
+  }
+
+  .controls .main {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+</style>

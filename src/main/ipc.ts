@@ -100,7 +100,8 @@ const EDITABLE: readonly string[] = [
   'sound',
   'notifications',
   'introSeen',
-  'favorites'
+  'favorites',
+  'island' // Îlot (validé par parseSettings)
 ]
 
 const editable = (patch: unknown): Partial<Settings> =>

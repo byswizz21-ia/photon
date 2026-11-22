@@ -10,6 +10,8 @@
     shortcutLabel,
     type Background,
     type FontSettings,
+    type IslandRule,
+    type IslandSettings,
     type NotifySettings,
     type Settings,
     type SoundPreset,
@@ -18,6 +20,7 @@
   } from '../../shared/model'
   import type { DisplayInfo } from '../../shared/api'
   import { play, type SoundName } from '../sound.svelte'
+  import { HUD_KINDS, type HudKind } from '../../shared/hud'
   import { app, reducedMotion, saveTheme } from '../state.svelte'
   import { importedFamily, importedFontName, resolvedAccent } from './apply.svelte'
 
@@ -235,6 +238,42 @@
       void setting({ sound: next })
       play('toggleOn', true)
     }, 250)
+  }
+
+  // --- Îlot ---
+  const island = $derived(app.settings.island)
+  const ISLAND_RULES = [
+    ['show', 'Toujours afficher'],
+    ['dot', 'Réduire à un point'],
+    ['hide', 'Cacher']
+  ] as const
+  const ISLAND_SHOW = [
+    ['clock', 'Heure'],
+    ['music', 'Musique en cours'],
+    ['timer', 'Pomodoro ou compte à rebours']
+  ] as const
+  const MAX_ISLAND_APPS = 50
+  const HUD_ITEMS = Object.entries(HUD_KINDS) as [HudKind, string][]
+
+  function patchIsland(patch: Partial<IslandSettings>): void {
+    void setting({ island: { ...app.settings.island, ...patch } })
+  }
+
+  async function addIslandApps(): Promise<void> {
+    const names = await window.photon.pickAutoApps()
+    const added = names.filter((name) => !(name in island.apps))
+    const apps = {
+      ...island.apps,
+      ...Object.fromEntries(added.map((n) => [n, 'show' as IslandRule]))
+    }
+    patchIsland({ apps: Object.fromEntries(Object.entries(apps).slice(0, MAX_ISLAND_APPS)) })
+  }
+
+  function setIslandApp(name: string, rule: IslandRule | null): void {
+    const apps = { ...island.apps }
+    if (rule) apps[name] = rule
+    else delete apps[name]
+    patchIsland({ apps })
   }
 </script>
 
@@ -630,6 +669,121 @@
       Envoyer une notification d'essai
     </button>
   </section>
+
+  <section>
+    <h3>Îlot</h3>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={island.enabled}
+        onchange={(event) => patchIsland({ enabled: event.currentTarget.checked })}
+      />
+      <span>Îlot en haut de l'écran</span>
+      <small>Heure, musique et minuteur toujours visibles ; survol pour les contrôles</small>
+    </label>
+    {#if island.enabled}
+      <div class="field">
+        <span class="line" aria-hidden="true">Forme</span>
+        {@render segmented(
+          "Forme de l'îlot",
+          'islandShape',
+          [
+            ['float', 'Îlot flottant'],
+            ['notch', 'Encoche']
+          ],
+          island.shape,
+          (id) => patchIsland({ shape: id === 'notch' ? 'notch' : 'float' })
+        )}
+      </div>
+      <label class="field">
+        <span class="line">Écran de l'îlot</span>
+        <select
+          value={island.screen}
+          onchange={(event) =>
+            patchIsland({ screen: event.currentTarget.value as IslandSettings['screen'] })}
+        >
+          <option value="primary">Écran principal</option>
+          <option value="mouse">Écran de la souris</option>
+          <option value="all">Tous les écrans</option>
+        </select>
+      </label>
+      {#if island.shape === 'float'}
+        {@render range('Distance du bord', island.offset, 0, 64, 1, px, (offset) =>
+          patchIsland({ offset })
+        )}
+      {/if}
+      <fieldset class="field plain">
+        <legend class="line">Au repos</legend>
+        {#each ISLAND_SHOW as [key, label] (key)}
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={island.show[key]}
+              onchange={(event) =>
+                patchIsland({ show: { ...island.show, [key]: event.currentTarget.checked } })}
+            />
+            <span>{label}</span>
+          </label>
+        {/each}
+      </fieldset>
+      <fieldset class="field plain">
+        <legend class="line">Pop-ups système</legend>
+        {#each HUD_ITEMS as [key, label] (key)}
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={island.hud[key]}
+              onchange={(event) =>
+                patchIsland({ hud: { ...island.hud, [key]: event.currentTarget.checked } })}
+            />
+            <span>{label}</span>
+          </label>
+        {/each}
+        <small>Affichés dans l'îlot quand il est visible</small>
+      </fieldset>
+      <div class="field">
+        <span class="line" aria-hidden="true">Jeu, vidéo ou visio en plein écran</span>
+        {@render segmented(
+          'Îlot pendant une app en plein écran',
+          'islandFullscreen',
+          [
+            ['hide', 'Cacher'],
+            ['dot', 'Réduire à un point']
+          ],
+          island.fullscreen,
+          (id) => patchIsland({ fullscreen: id === 'dot' ? 'dot' : 'hide' })
+        )}
+      </div>
+      <div class="field">
+        <span class="line">Règles par app</span>
+        {#each Object.entries(island.apps) as [name, rule] (name)}
+          <div class="row">
+            <span class="file" title={name}>{name}</span>
+            <select
+              value={rule}
+              aria-label="Îlot avec {name}"
+              onchange={(event) => setIslandApp(name, event.currentTarget.value as IslandRule)}
+            >
+              {#each ISLAND_RULES as [id, label] (id)}
+                <option value={id}>{label}</option>
+              {/each}
+            </select>
+            <button
+              type="button"
+              class="action icon"
+              aria-label="Retirer {name}"
+              title="Retirer"
+              onclick={() => setIslandApp(name, null)}
+            >
+              <XIcon size={14} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+        {/each}
+        <button type="button" class="action" onclick={addIslandApps}>Ajouter une app…</button>
+        <small>Appliquées quand l'app est au premier plan ou en plein écran</small>
+      </div>
+    {/if}
+  </section>
 </div>
 
 <style>
@@ -965,6 +1119,13 @@
   .field small {
     color: var(--text-faint);
     font-size: var(--text-12);
+  }
+
+  /* Îlot : groupe de cases sans cadre de fieldset. */
+  .plain {
+    margin: 0;
+    padding: 0;
+    border: none;
   }
 
   .check:has(input:disabled) {

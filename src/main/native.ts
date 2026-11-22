@@ -61,5 +61,8 @@ while ($null -ne ($line = [Console]::In.ReadLine())) { [Console]::Out.WriteLine(
     })
   }
 
-  return { send, start: (): void => void helper() }
+  // Outil qui écoute Windows en continu (pop-ups système) : coupé quand la fonction l'est.
+  const stop = (): void => void child?.kill()
+
+  return { send, start: (): void => void helper(), stop }
 }

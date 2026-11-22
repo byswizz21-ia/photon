@@ -1,5 +1,21 @@
 # Mises à jour
 
+## À venir
+
+### Nouveau
+
+- **Îlot** (Réglages › Îlot, désactivé par défaut) : petite pilule toujours visible en haut de
+  l'écran, façon Dynamic Island. Au repos : l'heure, le morceau en cours, le pomodoro ou un compte
+  à rebours proche. Au survol, elle s'ouvre en carte : lecture, pause, suivant, minuteur et
+  prochain événement de l'agenda. Un clic ouvre Photon.
+  - Forme îlot flottant ou encoche collée au bord, écran principal, de la souris ou tous les
+    écrans (un îlot par écran), distance du bord, contenu au repos.
+  - Pendant un jeu, une visio ou une vidéo en plein écran : caché ou réduit à un point, au choix.
+    Règles par app (toujours afficher, point, cacher).
+  - **Pop-ups système** dans l'îlot : volume et son coupé, luminosité (portable), sortie audio
+    changée, chargeur branché ou débranché, batterie faible (20 % et 10 %), Verr. Maj et Verr. Num.
+    Chacun se coupe dans Réglages › Îlot.
+
 ## 1.5.0 · 6 novembre 2026
 
 ### Amélioré

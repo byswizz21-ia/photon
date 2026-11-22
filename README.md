@@ -34,6 +34,10 @@ créé au démarrage puis seulement affiché ou caché : l'ouverture est instant
 - **Plein écran ou fenêtre**, au choix de l'écran, avec flou en direct en mode fenêtre.
 - **Animation d'ouverture** à la toute première ouverture (passable d'un clic ou d'une touche,
   à revoir dans Réglages › Général).
+- **Îlot** (optionnel, Réglages › Îlot) : petite pilule en haut de l'écran, façon Dynamic Island,
+  avec l'heure, la musique et le minuteur ; au survol, contrôles musique et prochain événement.
+  Se cache ou se réduit à un point pendant un jeu ou une vidéo en plein écran, règles par app.
+  Pop-ups système dedans : volume, luminosité, sortie audio, chargeur, batterie faible, verrous.
 
 ## Widgets
 
@@ -182,6 +186,32 @@ plante affiche une erreur dans sa case seulement). Anime uniquement `transform` 
 chiffre qui change, utilise `lib/RollingNumber.svelte`. Dimensionne le contenu sur la carte avec
 les unités `cqw` / `cqh`. Couleurs, rayons, ombres, tailles et durées : tokens de
 `src/renderer/tokens.css`, jamais en dur.
+
+## Îlot : afficher une activité (développeurs)
+
+Une fonction de Photon (HUD du volume, alerte, micro coupé…) peut s'afficher un moment dans
+l'îlot, depuis le processus principal :
+
+```ts
+import { hideIslandActivity, showIslandActivity } from './island'
+
+const shown = showIslandActivity({
+  kind: 'volume', // origine
+  title: 'Volume',
+  body: '42 %', // facultatif
+  icon: '🔊', // facultatif : 1 ou 2 caractères, ou image en data URL (sinon icône selon kind)
+  progress: 0.42, // facultatif : barre de 0 à 1
+  durationMs: 2000, // facultatif : 4 s par défaut (1 à 60 s)
+  sticky: false, // true : reste jusqu'à hideIslandActivity(id)
+  id: 'volume' // même id = mise à jour de la même activité
+})
+if (!shown) notify('…', { title: 'Volume', body: '42 %' }) // îlot désactivé ou caché : notification
+```
+
+`showIslandActivity` renvoie `false` quand l'îlot est désactivé, caché sur tous les écrans (app en
+plein écran, Photon ouvert en plein écran) ou réduit à un point : l'appelant se rabat alors sur une
+notification. La plus récente activité s'affiche ; textes et icône sont bornés dans
+`src/shared/island.ts` (`parseActivity`, testé).
 
 ## Crédits
 

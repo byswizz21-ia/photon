@@ -35,6 +35,9 @@ import { startReminders } from './reminders'
 import { startFeeds } from './feeds'
 import { stopScripts } from './scripts'
 import { createToasts } from './toast'
+// --- Îlot ---
+import { startIsland, syncIsland } from './island'
+import { syncHud } from './hud'
 
 // Argument passé par le lancement au démarrage de Windows : rester caché dans la zone de notif.
 const HIDDEN_ARG = '--hidden'
@@ -87,6 +90,8 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   }
   // Favoris, sons, notifications… : la fenêtre ne bouge pas (applyMode la replacerait).
   if (WINDOW_KEYS.some((key) => key in patch)) applyMode()
+  if ('island' in patch || 'reduceMotion' in patch) syncIsland() // Îlot
+  if ('island' in patch) syncHud() // pop-ups système dans l'îlot
   refreshTray(activeShortcut)
   send('photon:settings', settings)
   return settings
@@ -133,5 +138,7 @@ if (!app.requestSingleInstanceLock()) {
     startAuto()
     startReminders()
     startFeeds()
+    startIsland(win) // Îlot : rien si désactivé
+    syncHud()
   })
 }

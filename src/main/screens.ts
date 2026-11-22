@@ -35,31 +35,68 @@ interface BusyRect {
   width: number
   height: number
   window?: string
+  exe?: string
 }
 
-// Écrans (ids Electron) occupés par une app en plein écran. L'outil répond en pixels physiques :
-// on convertit chaque écran Electron (pixels logiques) avant de comparer.
-async function busyDisplays(displays: Display[]): Promise<Set<number>> {
-  let rects: BusyRect[] = []
+async function ask<T>(command: string, wait: number, fallback: T): Promise<T> {
   try {
-    const raw: unknown = JSON.parse((await tool.send(`busy ${process.pid}`, WAIT_MS)) ?? '[]')
-    if (Array.isArray(raw)) rects = raw as BusyRect[]
+    const raw: unknown = JSON.parse((await tool.send(`${command} ${process.pid}`, wait)) ?? 'null')
+    return raw !== null && typeof raw === 'object' ? (raw as T) : fallback
   } catch {
-    // réponse illisible : aucun plein écran connu
+    return fallback // réponse illisible
   }
+}
+
+// L'outil répond en pixels physiques : on convertit chaque écran Electron (pixels logiques)
+// avant de comparer.
+function displayOf(displays: Display[], r: BusyRect): Display | undefined {
   const near = (a: number, b: number): boolean => Math.abs(a - b) <= 2
-  const busy = new Set<number>()
-  for (const display of displays) {
+  return displays.find((display) => {
     const p = screen.dipToScreenRect(null, display.bounds)
-    const rect = rects.find(
-      (r) => near(r.x, p.x) && near(r.y, p.y) && near(r.width, p.width) && near(r.height, p.height)
-    )
-    if (rect) {
-      busy.add(display.id)
-      console.log(`[photon] plein écran sur ${display.label || display.id} : ${rect.window ?? '?'}`)
-    }
+    return near(r.x, p.x) && near(r.y, p.y) && near(r.width, p.width) && near(r.height, p.height)
+  })
+}
+
+const busyRects = async (wait: number): Promise<BusyRect[]> => {
+  const rects = await ask<unknown>('busy', wait, [])
+  return Array.isArray(rects) ? (rects as BusyRect[]) : []
+}
+
+// Écrans (ids Electron) occupés par une app en plein écran.
+async function busyDisplays(displays: Display[]): Promise<Set<number>> {
+  const busy = new Set<number>()
+  for (const rect of await busyRects(WAIT_MS)) {
+    const display = displayOf(displays, rect)
+    if (!display) continue
+    busy.add(display.id)
+    console.log(`[photon] plein écran sur ${display.label || display.id} : ${rect.window ?? '?'}`)
   }
   return busy
+}
+
+// Îlot (src/main/island.ts) : par écran, l'exe de l'app en plein écran ('' : exe illisible), et
+// l'écran et l'exe de la fenêtre active (null : Photon, bureau ou outil indisponible).
+export interface ScreenApps {
+  fullscreen: Map<number, string>
+  front: { display: number; exe: string } | null
+}
+
+export async function screenApps(wait: number): Promise<ScreenApps> {
+  const displays = screen.getAllDisplays()
+  const [rects, front] = await Promise.all([
+    busyRects(wait),
+    ask<Partial<BusyRect>>('front', wait, {})
+  ])
+  const fullscreen = new Map<number, string>()
+  for (const rect of rects) {
+    const display = displayOf(displays, rect)
+    if (display && !fullscreen.has(display.id)) fullscreen.set(display.id, rect.exe ?? '')
+  }
+  const frontDisplay = typeof front.x === 'number' ? displayOf(displays, front as BusyRect) : null
+  return {
+    fullscreen,
+    front: frontDisplay ? { display: frontDisplay.id, exe: front.exe ?? '' } : null
+  }
 }
 
 export async function targetDisplay(choice: string): Promise<{ display: Display; mini: boolean }> {
