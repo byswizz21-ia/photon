@@ -55,6 +55,10 @@
   - **Soleil et lune** : lever, coucher, heure dorée, phase de la lune.
   - **Progression** : part écoulée du jour, de la semaine, du mois, de l'année ou jusqu'à une date.
   - **Sites en ligne** : vérifie que tes sites répondent, notification s'ils tombent puis reviennent.
+- **Notifications Windows** dans Photon (widget **Notifications**) : celles des autres apps,
+  groupées par app. Clic : ouvre l'app ; effacer dans Photon, ou aussi dans Windows. Par app :
+  la masquer ou la relayer en carte de Photon. Coupé par défaut (Réglages › Notifications
+  Windows) ; lues sur ce PC et gardées en mémoire seulement.
 
 ## 1.5.0 · 6 novembre 2026
 

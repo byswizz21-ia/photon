@@ -34,6 +34,7 @@ export interface Settings {
   // --- Point d'entrée local et micro ---
   bridge: BridgeSettings // serveur HTTP local (src/main/bridge.ts), désactivé par défaut
   micShortcut: string // couper / rétablir le micro, '' = aucun raccourci
+  windowsNotifications: WinNotifySettings
 }
 
 // --- Îlot ---
@@ -98,6 +99,14 @@ function parseHud(v: unknown): HudSettings {
   return Object.fromEntries(kinds.map((k) => [k, hud[k] !== false])) as HudSettings
 }
 
+// --- Notifications Windows ---
+// Notifications des autres apps lues dans la base de Windows (src/main/winnotify.ts), en mémoire
+// seulement. Coupé par défaut : rien n'est lu tant que l'utilisateur ne l'a pas activé.
+export interface WinNotifySettings {
+  enabled: boolean
+  relay: string[] // AUMID des apps dont chaque nouvelle notification devient une carte de Photon
+}
+
 // Notifications de Photon, par source : [nom, quand elle arrive]. L'avertissement du
 // minuteur d'arrêt n'est pas listé : il part toujours (sinon le PC s'éteindrait sans prévenir).
 export const NOTIFY_SOURCES = {
@@ -117,7 +126,8 @@ export const NOTIFY_SOURCES = {
   agents: ['Claude Code', 'Une session attend ta réponse ou a fini (hooks)'],
   call: ['Micro', 'Micro coupé par le raccourci, tant qu’il le reste'],
   // --- Widgets du lot 6 ---
-  sites: ['Sites en ligne', 'Site en panne puis revenu (option de chaque site)']
+  sites: ['Sites en ligne', 'Site en panne puis revenu (option de chaque site)'],
+  windows: ['Notifications Windows', 'Apps relayées depuis le widget Notifications']
 } as const
 export type NotifySource = keyof typeof NOTIFY_SOURCES
 
@@ -248,7 +258,8 @@ export const defaultSettings = (): Settings => ({
   favorites: [],
   island: defaultIsland(),
   bridge: parseBridge(null),
-  micShortcut: '' // raccourci global : seulement si on le choisit
+  micShortcut: '', // raccourci global : seulement si on le choisit
+  windowsNotifications: { enabled: false, relay: [] }
 })
 
 export const defaultSound = (): SoundSettings => ({
@@ -394,8 +405,19 @@ export function parseSettings(raw: unknown): Settings {
     micShortcut:
       typeof v.micShortcut === 'string' && v.micShortcut.length <= 60
         ? v.micShortcut
-        : d.micShortcut
+        : d.micShortcut,
+    windowsNotifications: parseWinNotify(v.windowsNotifications)
   }
+}
+
+// AUMID d'une app (« com.squirrel.Discord.Discord », « Microsoft.Pkg_8wekyb3d8bbwe!App »…).
+export const isAumid = (v: unknown): v is string =>
+  typeof v === 'string' && /^[\w.!{}\\-]{1,300}$/.test(v)
+
+function parseWinNotify(v: unknown): WinNotifySettings {
+  if (!isObject(v)) return { enabled: false, relay: [] }
+  const relay = Array.isArray(v.relay) ? [...new Set(v.relay.filter(isAumid))].slice(0, 50) : []
+  return { enabled: v.enabled === true, relay }
 }
 
 function parseBackground(v: unknown): Background {

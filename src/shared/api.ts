@@ -3,6 +3,7 @@ import type { ClipView } from './clipboard'
 import type { Profile, ProfileInfo, Settings, SoundPreset, Theme } from './model'
 import type { AgentSession, Tile } from './bridge'
 import type { CallState } from './call'
+import type { WinNotifyState } from './winnotify'
 
 export interface AppState {
   settings: Settings
@@ -746,6 +747,11 @@ export interface PhotonApi {
   airQuality(settings: Record<string, unknown>): Promise<Feed<AirQuality> | null> // null : pas de ville
   place(settings: Record<string, unknown>): Promise<Feed<GeoPlace> | null> // null : pas de ville
   sites(settings: Record<string, unknown>): Promise<Feed<SiteStatus> | null> // null : aucun site
+  // --- Notifications Windows ---
+  // null : liste inchangée depuis `known` (version déjà reçue)
+  winNotifications(known: number): Promise<WinNotifyState | null>
+  winNotifyDismiss(ids: number[], alsoWindows: boolean): Promise<void>
+  winNotifyOpen(id: number): Promise<boolean> // ouvre l'app qui l'a envoyée
 }
 
 // État du serveur local (Réglages › Point d'entrée local).

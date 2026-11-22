@@ -103,6 +103,7 @@ import { airQuality } from './airquality'
 import { currencies } from './currency'
 import { place } from './places'
 import { sites } from './uptime'
+import { syncWinNotify, winNotifications, winNotifyDismiss, winNotifyOpen } from './winnotify'
 
 interface IpcActions {
   ready: () => void
@@ -132,7 +133,8 @@ const EDITABLE: readonly string[] = [
   'island', // Îlot (validé par parseSettings)
   // --- Point d'entrée local et micro ---
   'bridge',
-  'micShortcut'
+  'micShortcut',
+  'windowsNotifications'
 ]
 
 const editable = (patch: unknown): Partial<Settings> =>
@@ -173,6 +175,7 @@ export function registerIpc(actions: IpcActions): void {
     syncAwake()
     syncShutdown()
     syncFeeds()
+    syncWinNotify()
   })
   // Profil changé : agendas et lecteurs de musique suivent les widgets du nouveau profil.
   const switched = (ok: boolean): AppState | null => {
@@ -189,6 +192,7 @@ export function registerIpc(actions: IpcActions): void {
     syncAwake()
     syncShutdown()
     syncFeeds()
+    syncWinNotify()
     return { ...data }
   }
   handle('photon:switchProfile', async (id) => switched(await switchProfile(id)))
@@ -396,4 +400,8 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:airQuality', airQuality)
   handle('photon:place', place)
   handle('photon:sites', sites)
+  // --- Notifications Windows ---
+  handle('photon:winNotifications', winNotifications)
+  handle('photon:winNotifyDismiss', winNotifyDismiss) // seulement des ids de la dernière lecture
+  handle('photon:winNotifyOpen', winNotifyOpen) // app de la dernière lecture, AUMID validé
 }

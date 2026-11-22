@@ -41,6 +41,7 @@ import { syncHud } from './hud'
 import { syncBridge } from './bridge'
 import { loadTiles } from './tiles'
 import { registerMicShortcut } from './mic'
+import { syncWinNotify } from './winnotify'
 
 // Argument passé par le lancement au démarrage de Windows : rester caché dans la zone de notif.
 const HIDDEN_ARG = '--hidden'
@@ -99,6 +100,7 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   if (WINDOW_KEYS.some((key) => key in patch)) applyMode()
   if ('island' in patch || 'reduceMotion' in patch) syncIsland() // Îlot
   if ('island' in patch) syncHud() // pop-ups système dans l'îlot
+  if ('windowsNotifications' in patch) syncWinNotify()
   refreshTray(activeShortcut)
   send('photon:settings', settings)
   return settings
@@ -151,5 +153,6 @@ if (!app.requestSingleInstanceLock()) {
     await loadTiles()
     await syncBridge()
     registerMicShortcut(data.settings.micShortcut)
+    syncWinNotify()
   })
 }

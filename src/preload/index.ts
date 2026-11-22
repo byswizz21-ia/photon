@@ -174,7 +174,12 @@ const photon: PhotonApi = {
   currencies: () => ipcRenderer.invoke('photon:currencies'),
   airQuality: (settings) => ipcRenderer.invoke('photon:airQuality', settings),
   place: (settings) => ipcRenderer.invoke('photon:place', settings),
-  sites: (settings) => ipcRenderer.invoke('photon:sites', settings)
+  sites: (settings) => ipcRenderer.invoke('photon:sites', settings),
+  // --- Notifications Windows ---
+  winNotifications: (known) => ipcRenderer.invoke('photon:winNotifications', known),
+  winNotifyDismiss: (ids, alsoWindows) =>
+    ipcRenderer.invoke('photon:winNotifyDismiss', ids, alsoWindows),
+  winNotifyOpen: (id) => ipcRenderer.invoke('photon:winNotifyOpen', id)
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

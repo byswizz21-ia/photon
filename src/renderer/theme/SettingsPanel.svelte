@@ -796,6 +796,28 @@
   </section>
   <!-- Point d'entrée local et micro -->
   <BridgeSettings />
+  <!-- --- Notifications Windows --- -->
+  <section>
+    <h3>Notifications Windows</h3>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={app.settings.windowsNotifications.enabled}
+        onchange={(event) =>
+          setting({
+            windowsNotifications: {
+              ...$state.snapshot(app.settings.windowsNotifications),
+              enabled: event.currentTarget.checked
+            }
+          })}
+      />
+      <span>Afficher les notifications Windows dans Photon</span>
+      <small>
+        Widget Notifications. Lues sur ce PC et gardées en mémoire seulement : rien n'est envoyé ni
+        enregistré.
+      </small>
+    </label>
+  </section>
 </div>
 
 <style>
