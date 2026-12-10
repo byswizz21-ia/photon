@@ -3,7 +3,7 @@
   // plus grande, les polluants. Cache de Photon relu toutes les 5 min : aucun appel réseau ici.
   // Mode édition : ville (vide = celle du widget Météo).
   import type { AirQuality, Feed } from '../../../shared/api'
-  import { pollWhileVisible } from '../../lib/poll.svelte'
+  import { feedPending, pollWhileVisible } from '../../lib/poll.svelte'
   import type { WidgetProps } from '../types'
   import { activePollens, aqiLevel, pollenLevel, POLLEN_NAMES } from './air'
   import type { AirSettings } from './manifest'
@@ -11,9 +11,14 @@
   let { settings, editing, save }: WidgetProps<AirSettings> = $props()
 
   let feed = $state.raw<Feed<AirQuality> | null | undefined>()
-  pollWhileVisible(async () => {
-    feed = await window.photon.airQuality($state.snapshot(settings))
-  }, 5 * 60_000)
+  pollWhileVisible(
+    async () => {
+      feed = await window.photon.airQuality($state.snapshot(settings))
+      return feedPending(feed)
+    },
+    5 * 60_000,
+    () => settings.city
+  )
 
   const air = $derived(feed?.items[0])
   const level = $derived(air?.aqi != null ? aqiLevel(air.aqi) : null)

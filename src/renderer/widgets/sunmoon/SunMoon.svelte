@@ -3,7 +3,7 @@
   // lune à droite (dessin de la phase, nom, part éclairée, prochaine pleine lune). Calcul local,
   // relu chaque minute Photon ouvert. Heures dans le fuseau de la ville.
   import type { Feed, GeoPlace } from '../../../shared/api'
-  import { pollWhileVisible } from '../../lib/poll.svelte'
+  import { feedPending, pollWhileVisible } from '../../lib/poll.svelte'
   import type { WidgetProps } from '../types'
   import { dayLength, moonIllumination, nextFullMoon, phaseName, sunDay } from './astro'
   import type { SunMoonSettings } from './manifest'
@@ -12,10 +12,15 @@
 
   let feed = $state.raw<Feed<GeoPlace> | null | undefined>()
   let now = $state(Date.now())
-  pollWhileVisible(async () => {
-    feed = await window.photon.place($state.snapshot(settings))
-    now = Date.now()
-  }, 60_000)
+  pollWhileVisible(
+    async () => {
+      feed = await window.photon.place($state.snapshot(settings))
+      now = Date.now()
+      return feedPending(feed)
+    },
+    60_000,
+    () => settings.city
+  )
 
   const place = $derived(feed?.items[0])
 

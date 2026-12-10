@@ -4,7 +4,7 @@
   // Films et séries demandent une clé TMDB gratuite (mode édition).
   import type { Feed, Release, ReleaseKind } from '../../../shared/api'
   import { daysUntil } from '../../../shared/days'
-  import { pollWhileVisible } from '../../lib/poll.svelte'
+  import { feedPending, pollWhileVisible } from '../../lib/poll.svelte'
   import type { WidgetProps } from '../types'
   import type { ReleasesSettings } from './manifest'
 
@@ -19,10 +19,15 @@
 
   let feed = $state.raw<Feed<Release> | null | undefined>()
   let now = $state(new Date())
-  pollWhileVisible(async () => {
-    feed = await window.photon.releases(settings)
-    now = new Date()
-  }, 60_000)
+  pollWhileVisible(
+    async () => {
+      feed = await window.photon.releases(settings)
+      now = new Date()
+      return feedPending(feed)
+    },
+    60_000,
+    () => [settings.kind, settings.tmdbKey]
+  )
 
   const needsKey = $derived(settings.kind !== 'game' && !settings.tmdbKey)
   const long = new Intl.DateTimeFormat('fr-FR', {

@@ -6,7 +6,7 @@
   import StarIcon from 'phosphor-svelte/lib/StarIcon'
   import XIcon from 'phosphor-svelte/lib/XIcon'
   import type { CurrencyRates, Feed } from '../../../shared/api'
-  import { pollWhileVisible } from '../../lib/poll.svelte'
+  import { feedPending, pollWhileVisible } from '../../lib/poll.svelte'
   import type { WidgetProps } from '../types'
   import { change, convert, formatRate, parseInput, parsePair } from './currency'
   import type { CurrencySettings } from './manifest'
@@ -14,7 +14,10 @@
   let { settings, editing, save }: WidgetProps<CurrencySettings> = $props()
 
   let feed = $state.raw<Feed<CurrencyRates> | undefined>()
-  pollWhileVisible(async () => (feed = await window.photon.currencies()), 60_000)
+  pollWhileVisible(async () => {
+    feed = await window.photon.currencies()
+    return feedPending(feed)
+  }, 60_000)
 
   const data = $derived(feed?.items[0])
   const codes = $derived(Object.keys(data?.rates ?? {}).sort())

@@ -77,6 +77,11 @@
   accès à Windows), rubrique « Externes » du menu Ajouter. Coupé par défaut (Réglages › Widgets
   externes). Exemple dans `docs/plugin-exemple/`.
 
+### Corrigé
+
+- **Sorties** : un widget ajouté ou réglé à nouveau affiche ses données en quelques secondes,
+  au lieu de rester sur « Lecture… » jusqu'à une minute.
+
 ## 1.5.0 · 6 novembre 2026
 
 ### Amélioré
