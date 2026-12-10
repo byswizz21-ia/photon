@@ -30,7 +30,8 @@
 
   async function save(patch: Partial<Settings>): Promise<void> {
     try {
-      app.settings = await window.photon.saveSettings(patch)
+      // Copie simple : un sous-objet encore réactif (proxy) ne passe pas l'IPC.
+      app.settings = await window.photon.saveSettings($state.snapshot(patch) as Partial<Settings>)
     } catch (error) {
       console.error('[photon] réglage non enregistré', error)
     }

@@ -81,6 +81,8 @@
 
 - **Sorties** : un widget ajouté ou réglé à nouveau affiche ses données en quelques secondes,
   au lieu de rester sur « Lecture… » jusqu'à une minute.
+- **Réglages** : les réglages à plusieurs options (Îlot, notifications par source, point d'entrée
+  local…) s'enregistrent à nouveau ; la case se décochait toute seule.
 
 ## 1.5.0 · 6 novembre 2026
 
