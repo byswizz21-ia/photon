@@ -17,7 +17,7 @@ import { MAX_DESK } from '../shared/model'
 import { audio, audioVolume } from './audio'
 import { data } from './data'
 import { deskAdd, deskPin } from './desk'
-import { isIslandSender, islandMusic, showIslandActivity } from './island'
+import { isIslandSender, islandPlayer, showIslandActivity } from './island'
 import { musicState, musicVolume } from './music'
 import { shelfAdd } from './shelf'
 
@@ -38,7 +38,7 @@ async function readLevel(service: MusicService | null): Promise<number | null> {
 }
 
 async function apply(steps: number): Promise<void> {
-  const music = islandMusic()
+  const music = islandPlayer()
   let service = music?.playing ? music.service : null
   let level =
     known && known.key === (service ?? '') && Date.now() - known.at < KNOWN_MS
@@ -86,7 +86,7 @@ async function drop(event: IpcMainEvent, paths: unknown): Promise<void> {
 
 // Lecteur affiché par l'îlot (même en pause) : son widget sur le bureau, sans doublon.
 function detach(event: IpcMainEvent): void {
-  const music = islandMusic()
+  const music = islandPlayer()
   if (isIslandSender(event.sender) && music) detachPlayer(music.service)
 }
 

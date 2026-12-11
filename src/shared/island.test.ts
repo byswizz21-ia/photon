@@ -60,6 +60,8 @@ test('réglages de l’îlot : désactivé par défaut, valeurs bornées, exes e
     apps: { 'game.exe': 'dot' },
     hud: defaultHud(),
     // --- actions ---
-    image: ''
+    image: '',
+    cover: true,
+    lyrics: 'auto'
   })
 })

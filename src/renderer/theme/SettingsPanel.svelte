@@ -802,6 +802,32 @@
           patchIsland({ wave: { ...island.wave, strength } })
         )}
       {/if}
+      <!-- --- music --- -->
+      <fieldset class="field plain">
+        <legend class="line">Musique dans l'îlot</legend>
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={island.cover}
+            onchange={(event) => patchIsland({ cover: event.currentTarget.checked })}
+          />
+          <span>Couleurs de la pochette</span>
+          <small>Pendant la lecture, l'îlot prend la teinte du morceau</small>
+        </label>
+        <label class="field">
+          <span class="line">Paroles en direct</span>
+          <select
+            value={island.lyrics}
+            onchange={(event) =>
+              patchIsland({ lyrics: event.currentTarget.value as IslandSettings['lyrics'] })}
+          >
+            <option value="auto">Comme les widgets de musique</option>
+            <option value="on">Toujours</option>
+            <option value="off">Jamais</option>
+          </select>
+          <small>Titre et artiste envoyés à LRCLIB pour trouver les paroles synchronisées</small>
+        </label>
+      </fieldset>
       <fieldset class="field plain">
         <legend class="line">Pop-ups système</legend>
         {#each HUD_ITEMS as [key, label] (key)}

@@ -9,6 +9,7 @@ import { announce, withdraw } from './announce'
 import { toggleGameBar } from './gamebar'
 import { hideIslandActivity, showIslandActivity } from './island'
 import { detachPlayer } from './islandActions'
+import { simulateIslandMusic, stopIslandMusicSimulation } from './islandMusic'
 import { notifyTest } from './notify'
 import { simulateWave } from './wave' // --- wave ---
 
@@ -86,7 +87,13 @@ export function debugMenu(): MenuItemConstructorOptions[] {
               label: 'Poser le lecteur Spotify sur le bureau',
               click: () => detachPlayer('spotify')
             },
-            { label: 'Poser le lecteur Deezer sur le bureau', click: () => detachPlayer('deezer') }
+            { label: 'Poser le lecteur Deezer sur le bureau', click: () => detachPlayer('deezer') },
+            // --- music ---
+            {
+              label: 'Musique : simuler un morceau (pochette + paroles)',
+              click: simulateIslandMusic
+            },
+            { label: 'Musique : arrêter la simulation', click: stopIslandMusicSimulation }
           ]
         },
         {

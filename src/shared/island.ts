@@ -1,5 +1,6 @@
 // Îlot (src/main/island.ts) : ce que reçoit la fenêtre de l'îlot, et ses règles (testées).
 import type { MusicCommand, PomodoroState, ToastLook } from './api'
+import type { IslandLyrics } from './islandLyrics'
 import type { IslandRule, IslandSettings } from './model'
 import type { IslandWave } from './wave' // --- wave ---
 
@@ -36,6 +37,9 @@ export interface IslandView {
   activity: IslandShown | null
   // --- actions ---
   image: string // photon://images/<nom> : image ou GIF de la pilule, '' : aucune
+  // --- music ---
+  cover: string // pochette réduite (data URL ~32 px) pour la teinte ; '' : accent du thème
+  lyrics: IslandLyrics | null // paroles synchronisées du morceau (réglage « Paroles en direct »)
 }
 
 export type IslandMusicCommand = Extract<MusicCommand, 'toggle' | 'next' | 'previous'>

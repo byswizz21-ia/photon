@@ -30,6 +30,9 @@
   import DropZone from './DropZone.svelte'
   import IslandImage from './IslandImage.svelte'
   import WheelVolume from './WheelVolume.svelte'
+  // --- music ---
+  import IslandLyric from './IslandLyric.svelte'
+  import { islandMusic } from './music.svelte'
 
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
 
@@ -56,6 +59,7 @@
   let dragging = $state(false) // fichiers glissés au-dessus : zone de dépôt à la place de la carte
 
   window.island.onView((next) => (view = next))
+  const live = islandMusic(() => view) // --- music --- teinte de la pochette, paroles
   window.island.onLook((look) => {
     const style = document.documentElement.style
     style.setProperty('--accent', look.accent)
@@ -148,6 +152,7 @@
     class:notch={view.shape === 'notch'}
     class:open={open && !dragging}
     class:still={view.still}
+    class:tinted={live.tinted}
     data-mode={view.mode}
   >
     {#if view.mode === 'dot'}
@@ -179,10 +184,12 @@
           {#if view.image}<IslandImage src={view.image} still={view.still} />{/if}
           {#if showClock}<span class="time">{time.format(now)}</span>{/if}
           {#if showMusic && music}
-            <span class="seg">
+            <span class="seg" class:sung={live.line !== ''}>
               <MusicNotesIcon size={14} weight="fill" aria-hidden="true" />
-              <span class="title">{music.title}</span>
-              {#if music.artist}<span class="muted">{music.artist}</span>{/if}
+              {#if live.line}<IslandLyric text={live.line} still={view.still} />{:else}
+                <span class="title">{music.title}</span>
+                {#if music.artist}<span class="muted">{music.artist}</span>{/if}
+              {/if}
             </span>
           {/if}
           {#if showTimer}
@@ -246,6 +253,7 @@
           </span>
           <DetachPlayer />
         </div>
+        {#if live.line}<IslandLyric text={live.line} still={view.still} tint />{/if}
       {/if}
       {#if pomodoro}
         <div class="row">
@@ -300,7 +308,31 @@
     transform-origin: top center;
     transition:
       transform var(--dur-spring) var(--ease-spring),
-      opacity var(--dur-fade) var(--ease-out);
+      opacity var(--dur-fade) var(--ease-out),
+      border-color var(--dur-tint) var(--ease-out),
+      box-shadow var(--dur-tint) var(--ease-out),
+      background-color var(--dur-tint) var(--ease-out);
+  }
+
+  /* --- music --- Lecture : verre, liseré et lueur aux couleurs de la pochette
+     (variables posées par music.svelte.ts ; sans musique, l'accent du thème). */
+  .tinted {
+    --island-bg: var(--grain), var(--glass-sheen), var(--glass-island);
+  }
+
+  .tinted .pill,
+  .tinted .card {
+    border-color: var(--border-island);
+    box-shadow: var(--shadow-menu), var(--glow-island);
+  }
+
+  /* Paroles au repos : plus de place que le titre, la pilule ne bouge pas d'une ligne à l'autre. */
+  .seg.sung {
+    max-width: 320px;
+  }
+
+  .tinted .seg :global(svg) {
+    color: var(--island-tint);
   }
 
   .pill {
@@ -323,7 +355,7 @@
     height: 12px;
     padding: 0;
     border-radius: var(--radius-pill);
-    background: var(--accent);
+    background: var(--island-tint, var(--accent));
     box-shadow: var(--glow-dot);
   }
 
@@ -437,7 +469,7 @@
   }
 
   .accent {
-    color: var(--accent);
+    color: var(--island-tint, var(--accent));
   }
 
   .paused {
@@ -464,7 +496,7 @@
 
   .kind {
     display: flex;
-    color: var(--accent);
+    color: var(--island-tint, var(--accent));
   }
 
   .kind[data-kind='battery-low'] {
@@ -478,7 +510,7 @@
     right: 0;
     bottom: 0;
     height: 2px;
-    background: var(--accent);
+    background: var(--island-tint, var(--accent));
     transform-origin: left center;
     transition: transform var(--dur-fast) var(--ease-out);
   }
@@ -510,7 +542,7 @@
   }
 
   .controls .main {
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--island-tint, var(--accent));
+    color: var(--island-ink, var(--on-accent));
   }
 </style>

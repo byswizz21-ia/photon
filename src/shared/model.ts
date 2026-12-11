@@ -64,6 +64,9 @@ export interface IslandSettings {
   wave: { enabled: boolean; strength: number } // onde musicale sur la pilule (src/main/wave.ts)
   // --- actions ---
   image: string // image ou GIF de la pilule : copie dans images/ (photon://images/<nom>), '' : aucune
+  // --- music ---
+  cover: boolean // îlot teinté par la pochette du morceau en cours
+  lyrics: 'auto' | 'on' | 'off' // paroles en direct ; auto : comme les widgets de musique
 }
 
 export const defaultIsland = (): IslandSettings => ({
@@ -78,7 +81,10 @@ export const defaultIsland = (): IslandSettings => ({
   // --- wave ---
   wave: { enabled: true, strength: WAVE_STRENGTH.default },
   // --- actions ---
-  image: ''
+  image: '',
+  // --- music ---
+  cover: true,
+  lyrics: 'auto'
 })
 
 const ISLAND_RULES = ['show', 'dot', 'hide'] as const
@@ -110,7 +116,10 @@ function parseIsland(v: unknown): IslandSettings {
     // --- wave ---
     wave: parseWave(v.wave),
     // --- actions ---
-    image: typeof v.image === 'string' && ISLAND_IMAGE.test(v.image) ? v.image : d.image
+    image: typeof v.image === 'string' && ISLAND_IMAGE.test(v.image) ? v.image : d.image,
+    // --- music ---
+    cover: v.cover !== false,
+    lyrics: oneOf(v.lyrics, ['auto', 'on', 'off'], d.lyrics)
   }
 }
 

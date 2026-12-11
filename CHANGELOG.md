@@ -26,6 +26,10 @@
     le widget du profil est réutilisé, ou ajouté s'il n'y en a pas.
   - **Ton image ou ton GIF dans l'îlot** (Réglages › Îlot › Image de l'îlot) : logo, avatar ou
     GIF animé en petit rond à gauche de l'heure. Avec « Réduire les animations », le GIF reste figé.
+  - **Îlot aux couleurs de la musique** : pendant la lecture, le verre, le liseré et la lueur de
+    l'îlot prennent la teinte de la pochette, en douceur d'un morceau à l'autre. **Paroles en
+    direct** : la ligne chantée remplace le titre au repos et s'affiche dans la carte ouverte.
+    Réglages › Îlot › Musique dans l'îlot (paroles : comme les widgets de musique par défaut).
 - **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur
   127.0.0.1, avec un jeton. `POST /notify` affiche une notification, `POST /tile` remplit le
   nouveau widget **Tuiles**. Exemple PowerShell prêt à copier.
