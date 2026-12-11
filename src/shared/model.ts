@@ -13,6 +13,7 @@ import {
 import { WAVE_STRENGTH } from './wave' // --- wave ---
 import { BAR_HEIGHT, parseBarSlot, type BarEdge, type BarSlot } from './bar' // --- bar ---
 import { ISLAND_GLASS, type IslandGlass } from './glass' // --- glass ---
+import { defaultTaskbar, parseTaskbar, type TaskbarSettings } from './taskbar' // --- taskbar ---
 
 export type WindowMode = 'fullscreen' | 'window'
 
@@ -72,9 +73,11 @@ export interface IslandSettings {
   // --- bar ---
   layout: 'island' | 'bar' // pilule seule, ou barre en verre sur tout le bord (widgets dedans)
   edge: BarEdge // bord de la barre
-  height: number // px, hauteur de la barre (BAR_HEIGHT),
+  height: number // px, hauteur de la barre (BAR_HEIGHT)
   // --- glass ---
   glass: IslandGlass // verre : fond d'écran flouté (léger) ou écran filmé (flou réel)
+  // --- taskbar ---
+  taskbar: TaskbarSettings // remplacer la barre des tâches de Windows (src/main/taskbar.ts)
 }
 
 export const defaultIsland = (): IslandSettings => ({
@@ -98,7 +101,9 @@ export const defaultIsland = (): IslandSettings => ({
   edge: 'bottom',
   height: BAR_HEIGHT.default,
   // --- glass ---
-  glass: 'wallpaper'
+  glass: 'wallpaper',
+  // --- taskbar ---
+  taskbar: defaultTaskbar()
 })
 
 const ISLAND_RULES = ['show', 'dot', 'hide'] as const
@@ -139,7 +144,9 @@ function parseIsland(v: unknown): IslandSettings {
     edge: oneOf(v.edge, ['top', 'bottom'], d.edge),
     height: int(v.height, BAR_HEIGHT.min, BAR_HEIGHT.max, d.height),
     // --- glass ---
-    glass: oneOf(v.glass, ISLAND_GLASS, d.glass)
+    glass: oneOf(v.glass, ISLAND_GLASS, d.glass),
+    // --- taskbar ---
+    taskbar: parseTaskbar(v.taskbar)
   }
 }
 

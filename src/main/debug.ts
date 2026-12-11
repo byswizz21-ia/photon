@@ -12,6 +12,8 @@ import { detachPlayer } from './islandActions'
 import { simulateIslandMusic, stopIslandMusicSimulation } from './islandMusic'
 import { notifyTest } from './notify'
 import { simulateWave } from './wave' // --- wave ---
+import { debugHideBar, debugPreview, debugShowBar, rescue } from './taskbar' // --- taskbar ---
+
 // --- bar ---
 import { BAR_HEIGHT, MAX_BAR } from '../shared/bar'
 import type { IslandSettings, Settings } from '../shared/model'
@@ -145,6 +147,19 @@ export function debugMenu(update?: Update): MenuItemConstructorOptions[] {
             { label: 'Musique : arrêter la simulation', click: stopIslandMusicSimulation },
             // --- bar ---
             ...(update ? barItems(update) : [])
+          ]
+        },
+        // --- taskbar ---
+        {
+          label: 'Barre des tâches',
+          submenu: [
+            { label: 'Barre Windows : cacher 5 s puis rétablir', click: () => debugHideBar(5000) },
+            { label: 'Barre Windows : rétablir maintenant', click: debugShowBar },
+            { label: 'Raccourci de secours (Ctrl+Alt+Maj+R)', click: rescue },
+            {
+              label: "Apps dans l'îlot sans cacher la barre Windows (bascule)",
+              click: debugPreview
+            }
           ]
         },
         {

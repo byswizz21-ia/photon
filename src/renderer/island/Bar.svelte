@@ -6,6 +6,9 @@
   // La fenêtre de Photon reste seule à écrire le profil : les gestes lui sont confiés
   // (window.island.barPatch), puis l'état enregistré revient ici (window.island.onState).
   import { glass } from './glass'
+  import type { TaskbarApp } from '../../shared/taskbar' // --- taskbar ---
+  import AppsStrip from './AppsStrip.svelte' // --- taskbar ---
+  import StartButton from './StartButton.svelte' // --- taskbar ---
   import CheckIcon from 'phosphor-svelte/lib/CheckIcon'
   import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon'
   import PlusIcon from 'phosphor-svelte/lib/PlusIcon'
@@ -20,6 +23,11 @@
   import BarCapsule from './BarCapsule.svelte'
 
   let { edge }: { edge: BarEdge } = $props()
+
+  // --- taskbar --- apps de la barre des tâches ; null : Photon ne remplace pas la barre de Windows.
+  let taskbarApps = $state<TaskbarApp[] | null>(null)
+  window.island.onTaskbar((apps) => (taskbarApps = apps))
+  void window.island.taskbar().then((apps) => (taskbarApps ??= apps))
 
   const SAVE_DELAY = 300 // ms : une écriture par rafale de réglages
   const DROP_STALE_MS = 1000 // plus de dragover depuis 1 s : glisser annulé (Échap)
@@ -230,7 +238,8 @@
   ondrop={dropFiles}
 >
   <div class="start">
-    <!-- taskbar : ici -->
+    <!-- --- taskbar --- Démarrer et apps, quand Photon remplace la barre de Windows. -->
+    {#if taskbarApps}<StartButton /><AppsStrip apps={taskbarApps} below={edge === 'top'} />{/if}
   </div>
   <div class="widgets" bind:this={zone}>
     {#each items as item (item.id)}

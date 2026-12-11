@@ -35,6 +35,9 @@ const photon: PhotonApi = {
   fileIcon: (path) => ipcRenderer.invoke('photon:fileIcon', path),
   launch: (path) => ipcRenderer.invoke('photon:launch', path),
   pickApps: () => ipcRenderer.invoke('photon:pickApps'),
+  // --- taskbar ---
+  windowsPinned: () => ipcRenderer.invoke('photon:windowsPinned'),
+  onOpenSettings: listen('photon:openSettings'),
   pickAutoApps: () => ipcRenderer.invoke('photon:pickAutoApps'),
   pathForFile: (file) => webUtils.getPathForFile(file),
   calendar: (url) => ipcRenderer.invoke('photon:calendar', url),

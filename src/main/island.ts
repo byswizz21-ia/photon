@@ -228,7 +228,7 @@ async function tick(): Promise<void> {
       next: nextEvent(Date.now()),
       image: settings().image && `photon://images/${settings().image}`, // --- actions ---
       // --- bar ---
-      layout: settings().layout,
+      layout: barMode() ? 'bar' : 'island',
       edge: settings().edge,
       height: settings().height,
       ...islandMusic(music && musicTrack, musicService)
@@ -393,4 +393,10 @@ export function refreshBar(): void {
   for (const slot of slots)
     if (!slot.win.isDestroyed() && !slot.win.webContents.isLoading())
       slot.win.webContents.send('island:state', { ...data })
+}
+
+// --- taskbar ---
+// Pour src/main/taskbar.ts : apps de la barre des tâches envoyées à chaque îlot.
+export function sendIslands(channel: string, payload: unknown): void {
+  for (const slot of slots) if (!slot.win.isDestroyed()) slot.win.webContents.send(channel, payload)
 }

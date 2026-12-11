@@ -115,10 +115,12 @@
   const bar = $derived(view?.layout === 'bar')
 
   // Zones vides de la fenêtre : la souris passe au travers (mouvements transmis par Electron).
+  // --- taskbar --- : bande des apps (.tb) : la fenêtre capte les clics sans ouvrir la carte.
   function track(event: MouseEvent): void {
     const target = event.target instanceof Element ? event.target : null
-    const over = target?.closest('.hit') != null
-    setInside(over, bar ? target?.closest('.pill, .card.hit') != null : over)
+    const strip = target?.closest('.tb') != null // bande des apps : capte sans ouvrir la carte
+    const over = strip || target?.closest('.hit') != null
+    setInside(over, !strip && (bar ? target?.closest('.pill, .card.hit') != null : over))
   }
 
   function setInside(over: boolean, opens = over): void {

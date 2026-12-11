@@ -26,6 +26,7 @@
   import BridgeSettings from './BridgeSettings.svelte'
   import IslandImageSetting from './IslandImageSetting.svelte' // --- actions ---
   import { BAR_HEIGHT } from '../../shared/bar' // --- bar ---
+  import TaskbarSettings from './TaskbarSettings.svelte' // --- taskbar ---
   import {
     GAMEBAR_ITEMS,
     GAMEBAR_SHORTCUTS,
@@ -946,6 +947,8 @@
       </div>
     {/if}
   </section>
+  <!-- --- taskbar --- -->
+  <TaskbarSettings />
   <!-- Point d'entrée local et micro -->
   <BridgeSettings />
   <!-- --- Notifications Windows --- -->

@@ -47,6 +47,7 @@ import { applyGameBar } from './gamebar'
 import { stopRecording, syncRecorder } from './recorder'
 import { refreshDesks, startDesks } from './desk'
 import { servePlugins } from './plugins'
+import { startTaskbar, syncTaskbar } from './taskbar' // --- taskbar ---
 
 // Argument passé par le lancement au démarrage de Windows : rester caché dans la zone de notif.
 const HIDDEN_ARG = '--hidden'
@@ -105,6 +106,7 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   if (WINDOW_KEYS.some((key) => key in patch)) applyMode()
   if ('island' in patch || 'reduceMotion' in patch) syncIsland() // Îlot
   if ('island' in patch) syncHud() // pop-ups système dans l'îlot
+  if ('island' in patch) syncTaskbar() // --- taskbar --- barre de Windows cachée ou rétablie
   if ('windowsNotifications' in patch) syncWinNotify()
   if ('gameBar' in patch) applyGameBar() // --- Barre de jeu ---
   refreshTray(activeShortcut)
@@ -159,6 +161,11 @@ if (!app.requestSingleInstanceLock()) {
     startIsland(win) // Îlot : rien si désactivé
     syncHud()
     startIslandActions() // molette, dépôt, lecteur détaché
+    // --- taskbar --- : barre de Windows rétablie au démarrage si l'option est coupée
+    startTaskbar(win, {
+      update,
+      open: (settings) => void showWindow().then(() => settings && send('photon:openSettings'))
+    })
     // --- Point d'entrée local et micro ---
     await loadTiles()
     await syncBridge()

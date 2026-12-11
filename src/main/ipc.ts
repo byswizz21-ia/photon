@@ -72,6 +72,7 @@ import { processClose, processes, processIcon } from './processes'
 import { recentFiles } from './search/files'
 import { openResult, resultIcon, search } from './search/search'
 import { sharedLoad, sharedSave } from './shared'
+import { windowsPinned } from './taskbar' // --- taskbar ---
 import { cpuRam, disks, fileIcon, launch, network, pickApps, pickFolders } from './system'
 import { temperatures } from './temperatures'
 import { displayList } from './screens'
@@ -272,6 +273,7 @@ export function registerIpc(actions: IpcActions): void {
     return launched
   })
   handle('photon:pickApps', pickApps)
+  handle('photon:windowsPinned', windowsPinned) // --- taskbar ---
   handle('photon:pickAutoApps', pickAutoApps)
   handle('photon:calendar', calendar)
   handle('photon:claudeState', claudeState)

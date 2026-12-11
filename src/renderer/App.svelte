@@ -73,9 +73,11 @@
     const offPlace = window.photon.onPlace((next) => (place = next))
     const offDesk = window.photon.onDeskPatch(applyDeskPatch) // widgets sur le bureau
     const offBar = window.photon.onBarPatch(applyBar) // --- bar --- widgets de la barre
+    const offOpenSettings = window.photon.onOpenSettings(() => (settingsOpen = true)) // --- taskbar ---
     const offShared = syncShared()
     window.photon.ready()
     return () => {
+      offOpenSettings()
       offDesk()
       offBar()
       offShared()

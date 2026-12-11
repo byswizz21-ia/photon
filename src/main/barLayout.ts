@@ -15,16 +15,15 @@ export function islandDisplays(): Display[] {
   return [screen.getPrimaryDisplay()]
 }
 
-export const barMode = (): boolean => settings().enabled && settings().layout === 'bar'
+// Remplacer la barre des tâches de Windows impose la barre (Démarrer et apps vivent dedans).
+export const barMode = (): boolean =>
+  settings().enabled && (settings().layout === 'bar' || settings().taskbar.replace)
 
-// Photon remplace la barre des tâches de Windows (réglage de l'agent taskbar, lu sans dépendre
-// de son type) : la barre prend le bord de l'écran entier ; sinon celui de la zone utile, à côté
-// de la barre de Windows.
-// TODO: brancher sur island.taskbar.replace une fois la barre des tâches fusionnée.
+// Photon remplace la barre des tâches de Windows : la barre prend le bord de l'écran entier
+// (jamais workArea, qui exclut la place réservée à la barre elle-même) ; sinon celui de la zone
+// utile, à côté de la barre de Windows.
 const edgeArea = (display: Display): Rectangle =>
-  (settings() as { taskbar?: { replace?: unknown } }).taskbar?.replace === true
-    ? display.bounds
-    : display.workArea
+  settings().taskbar.replace ? display.bounds : display.workArea
 
 // Fenêtre de la barre sur cet écran : la bande, plus la place de la carte du survol.
 export const barWindowOn = (display: Display): Rectangle =>

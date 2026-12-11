@@ -103,6 +103,15 @@
 - **Widgets externes** : plugins HTML dans `%APPDATA%\Photon\plugins\`, isolés (sans réseau ni
   accès à Windows), rubrique « Externes » du menu Ajouter. Coupé par défaut (Réglages › Widgets
   externes). Exemple dans `docs/plugin-exemple/`.
+- **Barre des tâches** (Réglages › Barre des tâches, coupé par défaut) : la barre de Photon
+  remplace celle de Windows, cachée sur tous les écrans. Bouton Démarrer (clic droit : ouvrir
+  Photon, réglages, rétablir la barre de Windows), apps épinglées puis ouvertes avec leur icône,
+  point sous l'app ouverte et trait sous celle au premier plan. Clic : lancer, passer à la
+  fenêtre ou la réduire ; clic milieu : nouvelle fenêtre ; survol : la liste de ses fenêtres.
+  - Les fenêtres agrandies ne passent pas sous la barre de Photon (place réservée par écran).
+  - Apps épinglées : ajouter, retirer, ou importer celles de la barre de Windows.
+  - Sécurité : la barre de Windows revient quand l'option est coupée, quand Photon quitte ou
+    plante, au démarrage suivant, et tout de suite avec **Ctrl+Alt+Maj+R**.
 
 ### Amélioré
 
