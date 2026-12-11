@@ -192,8 +192,26 @@
   --glow-bar: 0 0 10px var(--accent);
   --glow-dot: 0 0 8px var(--accent);
   /* Îlot pendant la lecture : couleurs de la pochette (src/renderer/island/music.svelte.ts) */
-  --glow-island: 0 0 26px -6px
-    color-mix(in srgb, var(--island-tint, var(--accent)) 75%, transparent);
+  /* Lueur à plusieurs couleurs (--island-palette-1..4, la teinte à défaut) : gauche, centre, droite. */
+  --glow-island:
+    -16px 2px 30px -6px
+      color-mix(
+        in srgb,
+        var(--island-palette-1, var(--island-tint, var(--accent))) 85%,
+        transparent
+      ),
+    0 6px 30px -6px
+      color-mix(
+        in srgb,
+        var(--island-palette-2, var(--island-tint, var(--accent))) 70%,
+        transparent
+      ),
+    16px 2px 30px -6px
+      color-mix(
+        in srgb,
+        var(--island-palette-3, var(--island-tint, var(--accent))) 85%,
+        transparent
+      );
   --border-island: color-mix(in srgb, var(--island-tint, var(--accent)) 55%, transparent);
   --glass-island: color-mix(in srgb, var(--island-glass, transparent) 70%, var(--menu-bg-solid));
   --halo-bypass: inset 0 0 0 1px rgb(255 77 94 / 0.55), inset 0 0 120px -40px rgb(255 77 94 / 0.5);
@@ -300,6 +318,7 @@
   --dur-burst: 560ms; /* lecteurs : éclats autour du cœur */
   --dur-lyrics: 600ms; /* lecteurs : défilement des paroles */
   --dur-tint: 1.6s; /* verre teinté par la musique : passage d'une teinte à l'autre */
+  --dur-aurora: 14s; /* îlot : dérive des taches de couleur de la pochette (aller simple) */
   --dur-eq: 700ms; /* barres d'égaliseur */
   --dur-ripple: 2.6s; /* Deezer : ondes autour du Flow */
   --dur-beat: 860ms; /* Deezer : battement du Flow */

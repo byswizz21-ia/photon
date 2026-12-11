@@ -33,6 +33,7 @@
   // --- music ---
   import IslandLyric from './IslandLyric.svelte'
   import { islandMusic } from './music.svelte'
+  import IslandAurora from './IslandAurora.svelte' // --- aurora ---
 
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
 
@@ -161,6 +162,7 @@
     {:else}
       <IslandWave notch={view.shape === 'notch'} />
       <button type="button" class="pill hit" onclick={window.island.open}>
+        <IslandAurora colors={live.palette} still={view.still} />
         {#if view.activity}
           {@const a = view.activity}
           <span class="activity" data-kind={a.kind}>
