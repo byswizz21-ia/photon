@@ -42,6 +42,7 @@ const events = nativeTool(source, 'Photon.Taskbar')
 const control = nativeTool(source, 'Photon.Taskbar')
 
 let hidden = false // barre de Windows cachée par Photon
+let lastHide: string | null = null // dernier compte rendu (le journal ne le répète pas)
 let preview = false // menu Debug : apps dans l'îlot sans cacher la barre de Windows
 let looping = false
 let list: WindowList | null = null
@@ -56,6 +57,8 @@ let actions: { update(patch: Partial<Settings>): void; open(settings: boolean): 
 const taskbar = (): Settings['island']['taskbar'] => data.settings.island.taskbar
 export const replacing = (): boolean => data.settings.island.enabled && taskbar().replace
 const wanted = (): boolean => replacing() || preview
+let trialUntil = 0 // menu Debug : barre de Windows cachée quelques secondes
+const hiding = (): boolean => replacing() || Date.now() < trialUntil
 const delay = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
 
 export function startTaskbar(win: BrowserWindow, next: typeof actions): void {
@@ -92,7 +95,7 @@ export function syncTaskbar(): void {
     if (!globalShortcut.isRegistered(RESCUE) && !globalShortcut.register(RESCUE, rescue))
       console.warn('[photon] raccourci de secours de la barre des tâches pris par une autre app')
   } else if (globalShortcut.isRegistered(RESCUE)) globalShortcut.unregister(RESCUE)
-  if (replacing() !== hidden) void apply()
+  if (hiding() !== hidden) void apply()
   if (wanted() && !looping) void loop()
   void publish()
 }
@@ -100,7 +103,7 @@ export function syncTaskbar(): void {
 // Cache ou rétablit la barre de Windows selon le réglage ; une seule demande à la fois.
 function apply(): Promise<void> {
   applying = applying.then(async () => {
-    if (replacing()) await hideBar()
+    if (hiding()) await hideBar()
     else await showBar()
   })
   return applying
@@ -126,20 +129,47 @@ function areas(): string {
 async function hideBar(): Promise<void> {
   const reply = await control.send(`hide ${process.pid} ${areas()}`)
   hidden = reply !== null && reply.includes('"hidden":true')
-  console.log(`[photon] barre de Windows cachée : ${reply}`)
+  if (hidden && !reply?.includes('"guard":true')) {
+    // Sans gardien, un plantage la laisserait cachée : on ne prend pas le risque.
+    console.warn(
+      `[photon] gardien de la barre impossible à lancer, barre de Windows gardée : ${reply}`
+    )
+    await showBar()
+    return
+  }
+  if (reply !== lastHide) console.log(`[photon] barre de Windows cachée : ${reply}`)
+  lastHide = reply
 }
 
 async function showBar(): Promise<void> {
+  lastHide = null
   const was = hidden
   hidden = false
   // Rien de caché par cette session (démarrage) : l'outil ne touche à rien si tout est visible.
-  const reply = await control.send('show')
-  if (was) console.log(`[photon] barre de Windows rétablie : ${reply}`)
+  await control.send('show')
+  // Vérifiée : une barre encore cachée → une seconde demande.
+  let state = await control.send('state')
+  if (!allVisible(state)) {
+    await control.send('show')
+    state = await control.send('state')
+  }
+  if (was || !allVisible(state)) console.log(`[photon] barre de Windows rétablie : ${state}`)
   if (!wanted()) control.stop() // après la réponse : jamais tué pendant qu'il rétablit
 }
 
+// Réponse de « state » : toutes les barres de Windows visibles ?
+function allVisible(state: string | null): boolean {
+  try {
+    const visible = (JSON.parse(state ?? 'null') as { visible?: unknown } | null)?.visible
+    return Array.isArray(visible) && visible.length > 0 && visible.every((v) => v === true)
+  } catch {
+    return false
+  }
+}
+
 // Raccourci de secours, menu du bouton Démarrer : option coupée, barre de Windows rétablie.
-function rescue(): void {
+// Aussi dans le menu Debug (même chemin que le raccourci).
+export function rescue(): void {
   void showBar()
   const island = data.settings.island
   actions.update({ island: { ...island, taskbar: { ...island.taskbar, replace: false } } })
@@ -257,14 +287,13 @@ export async function windowsPinned(): Promise<string[]> {
 // --- Menu Debug ---
 export function debugHideBar(ms: number): void {
   if (replacing()) return
-  void control.send(`hide ${process.pid} ${areas()}`).then((reply) => {
-    hidden = true
-    console.log(`[debug] barre de Windows cachée ${ms} ms : ${reply}`)
-    setTimeout(() => void apply(), ms)
-  })
+  trialUntil = Date.now() + ms
+  void apply()
+  setTimeout(() => void apply(), ms + 50)
 }
 
 export const debugShowBar = (): void => {
+  trialUntil = 0
   hidden = true // force le rétablissement même si cette session ne l'a pas cachée
   void apply()
 }
