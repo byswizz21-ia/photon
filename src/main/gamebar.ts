@@ -180,8 +180,9 @@ async function tick(): Promise<void> {
   }
 }
 
-// Raccourci : montre ou cache la barre, jusqu'à ce qu'une autre app passe au premier plan.
-function toggle(): void {
+// Raccourci (et menu Debug) : montre ou cache la barre, jusqu'à ce qu'une autre app passe au
+// premier plan.
+export function toggleGameBar(): void {
   manual = !visible
   void tick()
 }
@@ -203,7 +204,7 @@ export function applyGameBar(): void {
     unregisterShortcut('gamebar')
     return
   }
-  registerShortcut('gamebar', settings.shortcut, GAMEBAR_SHORTCUTS, toggle)
+  registerShortcut('gamebar', settings.shortcut, GAMEBAR_SHORTCUTS, toggleGameBar)
   fpsState = 'ok' // réglage touché : on retente la session FPS (droits accordés entre-temps)
   if (!win || win.isDestroyed()) win = createBar()
   timer ??= setInterval(() => void tick(), TICK_MS)

@@ -12,6 +12,7 @@ Un `npm install` lancé dans WSL installerait les binaires Linux d'Electron.
 ## Commandes
 
 - `npm run dev` : lance l'app avec rechargement à chaud
+- `npm run dev:test` : lance l'app sur un profil de test à part (`%TEMP%\photon-test`, `-- --reset` pour repartir de zéro) ; menu Debug dans la zone de notification (`src/main/debug.ts`)
 - `npm run typecheck`, `npm run lint`, `npm test` : toujours au vert avant un commit
 - `npm run format` : formate avec Prettier
 - `npm run icons` : régénère logo et icônes dans `assets/`
