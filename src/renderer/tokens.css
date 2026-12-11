@@ -191,6 +191,11 @@
   --glow-card: 0 0 40px -12px var(--accent);
   --glow-bar: 0 0 10px var(--accent);
   --glow-dot: 0 0 8px var(--accent);
+  /* Îlot pendant la lecture : couleurs de la pochette (src/renderer/island/music.svelte.ts) */
+  --glow-island: 0 0 26px -6px
+    color-mix(in srgb, var(--island-tint, var(--accent)) 75%, transparent);
+  --border-island: color-mix(in srgb, var(--island-tint, var(--accent)) 55%, transparent);
+  --glass-island: color-mix(in srgb, var(--island-glass, transparent) 70%, var(--menu-bg-solid));
   --halo-bypass: inset 0 0 0 1px rgb(255 77 94 / 0.55), inset 0 0 120px -40px rgb(255 77 94 / 0.5);
   --halo-bypass-card:
     inset 0 0 0 1px rgb(255 77 94 / 0.7), inset 0 0 40px -10px rgb(255 77 94 / 0.45);

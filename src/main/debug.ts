@@ -8,6 +8,7 @@ import { onHook } from './agents'
 import { announce, withdraw } from './announce'
 import { toggleGameBar } from './gamebar'
 import { hideIslandActivity, showIslandActivity } from './island'
+import { simulateIslandMusic, stopIslandMusicSimulation } from './islandMusic'
 import { notifyTest } from './notify'
 
 export const debugEnabled = (): boolean =>
@@ -74,7 +75,13 @@ export function debugMenu(): MenuItemConstructorOptions[] {
                   sticky: true
                 })
             },
-            { label: 'Retirer la collante', click: () => hideIslandActivity('debug-sticky') }
+            { label: 'Retirer la collante', click: () => hideIslandActivity('debug-sticky') },
+            // --- music ---
+            {
+              label: 'Musique : simuler un morceau (pochette + paroles)',
+              click: simulateIslandMusic
+            },
+            { label: 'Musique : arrêter la simulation', click: stopIslandMusicSimulation }
           ]
         },
         {

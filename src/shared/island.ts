@@ -1,5 +1,6 @@
 // Îlot (src/main/island.ts) : ce que reçoit la fenêtre de l'îlot, et ses règles (testées).
 import type { MusicCommand, PomodoroState, ToastLook } from './api'
+import type { IslandLyrics } from './islandLyrics'
 import type { IslandRule, IslandSettings } from './model'
 
 // Activité affichée un moment dans l'îlot par une autre fonction de Photon (HUD, alertes…).
@@ -33,6 +34,9 @@ export interface IslandView {
   countdown: { title: string; days: number } | null // widget Compte à rebours, ≤ 7 jours
   next: { title: string; start: number; allDay: boolean } | null // agenda, 24 h au plus
   activity: IslandShown | null
+  // --- music ---
+  cover: string // pochette réduite (data URL ~32 px) pour la teinte ; '' : accent du thème
+  lyrics: IslandLyrics | null // paroles synchronisées du morceau (réglage « Paroles en direct »)
 }
 
 export type IslandMusicCommand = Extract<MusicCommand, 'toggle' | 'next' | 'previous'>

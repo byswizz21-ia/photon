@@ -59,6 +59,9 @@ export interface IslandSettings {
   fullscreen: Exclude<IslandRule, 'show'> // app en plein écran (jeu, visio, vidéo)
   apps: Record<string, IslandRule> // « jeu.exe » → règle, prioritaire sur la précédente
   hud: HudSettings // pop-ups système affichés dans l'îlot (src/main/hud.ts)
+  // --- music ---
+  cover: boolean // îlot teinté par la pochette du morceau en cours
+  lyrics: 'auto' | 'on' | 'off' // paroles en direct ; auto : comme les widgets de musique
 }
 
 export const defaultIsland = (): IslandSettings => ({
@@ -69,7 +72,10 @@ export const defaultIsland = (): IslandSettings => ({
   show: { clock: true, music: true, timer: true },
   fullscreen: 'hide',
   apps: {},
-  hud: defaultHud()
+  hud: defaultHud(),
+  // --- music ---
+  cover: true,
+  lyrics: 'auto'
 })
 
 const ISLAND_RULES = ['show', 'dot', 'hide'] as const
@@ -97,7 +103,10 @@ function parseIsland(v: unknown): IslandSettings {
     },
     fullscreen: oneOf(v.fullscreen, ['hide', 'dot'], d.fullscreen),
     apps: Object.fromEntries(apps),
-    hud: parseHud(v.hud)
+    hud: parseHud(v.hud),
+    // --- music ---
+    cover: v.cover !== false,
+    lyrics: oneOf(v.lyrics, ['auto', 'on', 'off'], d.lyrics)
   }
 }
 

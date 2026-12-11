@@ -13,7 +13,7 @@ import {
   type Rectangle
 } from 'electron'
 import { join } from 'node:path'
-import { MUSIC_SERVICES, type MusicService, type ToastLook } from '../shared/api'
+import { MUSIC_SERVICES, type MusicService, type MusicTrack, type ToastLook } from '../shared/api'
 import { daysUntil } from '../shared/days'
 import {
   activityMs,
@@ -26,6 +26,7 @@ import {
 import type { IslandRule } from '../shared/model'
 import { calendar } from './calendar'
 import { data } from './data'
+import { islandMusic, simulatedTrack } from './islandMusic'
 import { musicAvailable, musicControl, musicState } from './music'
 import { pomodoro } from './pomodoro'
 import { screenApps, type ScreenApps } from './screens'
@@ -55,6 +56,7 @@ let quitting = false // Photon quitte : ses fenêtres vont être détruites, plu
 let apps: ScreenApps = { fullscreen: new Map(), front: null }
 let base: Omit<IslandView, 'mode' | 'activity'> | null = null
 let musicService: MusicService | null = null
+let musicTrack: MusicTrack | null = null // morceau complet (pochette, position) : src/main/islandMusic.ts
 // Activités en cours, la plus récente en dernier.
 const activities = new Map<string, { shown: IslandShown; timer?: NodeJS.Timeout }>()
 let nextActivity = 1
@@ -207,14 +209,16 @@ async function tick(): Promise<void> {
       const front = apps.front?.display === slot.display ? apps.front.exe : undefined
       slot.rule = islandRule({ apps: rules, fullscreen }, apps.fullscreen.get(slot.display), front)
     }
+    const music = slots.some((s) => s.rule !== 'hide') ? await readMusic() : null
     base = {
       shape: settings().shape,
       show: settings().show,
       still: data.settings.reduceMotion,
-      music: slots.some((s) => s.rule !== 'hide') ? await readMusic() : null,
+      music,
       pomodoro: pomodoro(),
       countdown: nearestCountdown(new Date()),
-      next: nextEvent(Date.now())
+      next: nextEvent(Date.now()),
+      ...islandMusic(music && musicTrack, musicService)
     }
     render()
   } finally {
@@ -224,14 +228,25 @@ async function tick(): Promise<void> {
 
 // Musique en cours : le service qui joue, sinon le premier qui a un morceau.
 async function readMusic(): Promise<IslandView['music']> {
-  let found: { service: MusicService; track: NonNullable<IslandView['music']> } | null = null
+  const fake = simulatedTrack() // menu Debug
+  if (fake) {
+    musicService = null
+    musicTrack = fake
+    return { title: fake.title, artist: fake.artist, playing: fake.playing }
+  }
+  let found: {
+    service: MusicService
+    track: NonNullable<IslandView['music']>
+    full: MusicTrack
+  } | null = null
   for (const service of Object.keys(MUSIC_SERVICES) as MusicService[]) {
     if (!musicAvailable(service)) continue
     const { track } = await musicState(service).catch(() => ({ track: null }))
     if (!track || track.artist === 'Publicité') continue
     const entry = {
       service,
-      track: { title: track.title, artist: track.artist, playing: track.playing }
+      track: { title: track.title, artist: track.artist, playing: track.playing },
+      full: track
     }
     if (track.playing) {
       found = entry
@@ -240,6 +255,7 @@ async function readMusic(): Promise<IslandView['music']> {
     found ??= entry
   }
   musicService = found?.service ?? null
+  musicTrack = found?.full ?? null
   return found?.track ?? null
 }
 

@@ -15,6 +15,10 @@
   - **Pop-ups système** dans l'îlot : volume et son coupé, luminosité (portable), sortie audio
     changée, chargeur branché ou débranché, batterie faible (20 % et 10 %), Verr. Maj et Verr. Num.
     Chacun se coupe dans Réglages › Îlot.
+  - **Îlot aux couleurs de la musique** : pendant la lecture, le verre, le liseré et la lueur de
+    l'îlot prennent la teinte de la pochette, en douceur d'un morceau à l'autre. **Paroles en
+    direct** : la ligne chantée remplace le titre au repos et s'affiche dans la carte ouverte.
+    Réglages › Îlot › Musique dans l'îlot (paroles : comme les widgets de musique par défaut).
 - **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur
   127.0.0.1, avec un jeton. `POST /notify` affiche une notification, `POST /tile` remplit le
   nouveau widget **Tuiles**. Exemple PowerShell prêt à copier.
