@@ -63,6 +63,7 @@ namespace Photon {
     [DllImport("user32.dll")] static extern int GetMessage(out Msg msg, IntPtr hwnd, uint min, uint max);
     [DllImport("user32.dll")] static extern bool TranslateMessage(ref Msg msg);
     [DllImport("user32.dll")] static extern IntPtr DispatchMessage(ref Msg msg);
+    [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
     [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access, bool inherit, uint pid);
     [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
@@ -72,13 +73,14 @@ namespace Photon {
 
     const int GWL_EXSTYLE = -20, DWMWA_CLOAKED = 14, SW_HIDE = 0, SW_SHOWNA = 8, SW_RESTORE = 9;
     const uint GW_OWNER = 4, GA_ROOT = 2, MONITOR_DEFAULTTONULL = 0, MONITOR_DEFAULTTONEAREST = 2;
-    const uint WM_SYSCOMMAND = 0x112, WM_SETTINGCHANGE = 0x1A, SC_MINIMIZE = 0xF020, SC_TASKLIST = 0xF130;
+    const uint WM_SYSCOMMAND = 0x112, WM_SETTINGCHANGE = 0x1A, SC_MINIMIZE = 0xF020;
     const uint SPI_SETWORKAREA = 0x2F, SMTO_ABORTIFHUNG = 2;
     const uint SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10, SWP_NOOWNERZORDER = 0x200, SWP_ASYNCWINDOWPOS = 0x4000;
     const uint EVENT_SYSTEM_FOREGROUND = 3, EVENT_SYSTEM_MINIMIZESTART = 0x16, EVENT_SYSTEM_MINIMIZEEND = 0x17;
     const uint EVENT_OBJECT_DESTROY = 0x8001, EVENT_OBJECT_SHOW = 0x8002, EVENT_OBJECT_HIDE = 0x8003;
     const uint EVENT_OBJECT_NAMECHANGE = 0x800C, EVENT_OBJECT_CLOAKED = 0x8017, EVENT_OBJECT_UNCLOAKED = 0x8018;
-    const uint WINEVENT_SKIPOWNPROCESS = 2;
+    const uint WINEVENT_SKIPOWNPROCESS = 2, KEYEVENTF_KEYUP = 2;
+    const byte VK_LWIN = 0x5B;
     const int COALESCE_MS = 60, MAX_REHIDE = 20, REHIDE_WINDOW_MS = 10000;
 
     static readonly object gate = new object(); // liste des fenêtres (fil des écoutes ↔ commandes)
@@ -286,10 +288,11 @@ namespace Photon {
       return GetForegroundWindow() == target ? "activated" : "failed";
     }
 
+    // Touche Windows simulée : WM_SYSCOMMAND/SC_TASKLIST vers la barre ouvre la recherche sous
+    // Windows 11 (vu en vrai), la touche ouvre bien le menu Démarrer, barre cachée comprise.
     static string StartMenu() {
-      IntPtr tray = FindWindow("Shell_TrayWnd", null);
-      if (tray == IntPtr.Zero) return "{\"error\":\"barre de Windows introuvable\"}";
-      PostMessage(tray, WM_SYSCOMMAND, new IntPtr(SC_TASKLIST), IntPtr.Zero);
+      keybd_event(VK_LWIN, 0, 0, UIntPtr.Zero);
+      keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
       return "ok";
     }
 

@@ -77,7 +77,7 @@
         </button>
       </div>
     {/each}
-    <div class="row">
+    <div class="row buttons">
       <button
         type="button"
         class="action"
@@ -153,6 +153,15 @@
     align-items: center;
     gap: 10px;
     min-width: 0;
+  }
+
+  .buttons {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .buttons .action {
+    white-space: nowrap;
   }
 
   img,
