@@ -33,6 +33,8 @@ export interface IslandView {
   countdown: { title: string; days: number } | null // widget Compte à rebours, ≤ 7 jours
   next: { title: string; start: number; allDay: boolean } | null // agenda, 24 h au plus
   activity: IslandShown | null
+  // --- actions ---
+  image: string // photon://images/<nom> : image ou GIF de la pilule, '' : aucune
 }
 
 export type IslandMusicCommand = Extract<MusicCommand, 'toggle' | 'next' | 'previous'>

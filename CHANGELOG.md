@@ -22,6 +22,8 @@
   - **Détacher le lecteur** : depuis la carte de l'îlot (bouton, ou glisser la ligne du morceau
     vers le bas), le lecteur en cours se pose sur le bureau en widget épinglé. Jamais en double :
     le widget du profil est réutilisé, ou ajouté s'il n'y en a pas.
+  - **Ton image ou ton GIF dans l'îlot** (Réglages › Îlot › Image de l'îlot) : logo, avatar ou
+    GIF animé en petit rond à gauche de l'heure. Avec « Réduire les animations », le GIF reste figé.
 - **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur
   127.0.0.1, avec un jeton. `POST /notify` affiche une notification, `POST /tile` remplit le
   nouveau widget **Tuiles**. Exemple PowerShell prêt à copier.

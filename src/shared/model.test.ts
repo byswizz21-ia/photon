@@ -256,3 +256,13 @@ test('widgets externes : désactivés par défaut, seul true les active', () => 
   expect(parseSettings({ plugins: 'yes' }).plugins).toBe(false)
   expect(parseSettings({ plugins: true }).plugins).toBe(true)
 })
+
+test("parseSettings : image de l'îlot, nom de copie seulement", () => {
+  expect(parseSettings({}).island.image).toBe('')
+  expect(parseSettings({ island: { image: 'avatar-3f2b9c1a.gif' } }).island.image).toBe(
+    'avatar-3f2b9c1a.gif'
+  )
+  expect(parseSettings({ island: { image: '../secret.png' } }).island.image).toBe('')
+  expect(parseSettings({ island: { image: 'C:\\x.png' } }).island.image).toBe('')
+  expect(parseSettings({ island: { image: 'video.mp4' } }).island.image).toBe('')
+})

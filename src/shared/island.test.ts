@@ -58,6 +58,8 @@ test('réglages de l’îlot : désactivé par défaut, valeurs bornées, exes e
     show: { clock: true, music: false, timer: true },
     fullscreen: 'hide',
     apps: { 'game.exe': 'dot' },
-    hud: defaultHud()
+    hud: defaultHud(),
+    // --- actions ---
+    image: ''
   })
 })

@@ -215,7 +215,8 @@ async function tick(): Promise<void> {
       music: slots.some((s) => s.rule !== 'hide') ? await readMusic() : null,
       pomodoro: pomodoro(),
       countdown: nearestCountdown(new Date()),
-      next: nextEvent(Date.now())
+      next: nextEvent(Date.now()),
+      image: settings().image && `photon://images/${settings().image}` // --- actions ---
     }
     render()
   } finally {

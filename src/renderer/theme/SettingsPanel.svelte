@@ -24,6 +24,7 @@
   import { app, reducedMotion, saveTheme } from '../state.svelte'
   import { importedFamily, importedFontName, resolvedAccent } from './apply.svelte'
   import BridgeSettings from './BridgeSettings.svelte'
+  import IslandImageSetting from './IslandImageSetting.svelte' // --- actions ---
   import {
     GAMEBAR_ITEMS,
     GAMEBAR_SHORTCUTS,
@@ -765,6 +766,7 @@
           <option value="all">Tous les écrans</option>
         </select>
       </label>
+      <IslandImageSetting />
       {#if island.shape === 'float'}
         {@render range('Distance du bord', island.offset, 0, 64, 1, px, (offset) =>
           patchIsland({ offset })

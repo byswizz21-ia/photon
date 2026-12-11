@@ -59,6 +59,8 @@ export interface IslandSettings {
   fullscreen: Exclude<IslandRule, 'show'> // app en plein écran (jeu, visio, vidéo)
   apps: Record<string, IslandRule> // « jeu.exe » → règle, prioritaire sur la précédente
   hud: HudSettings // pop-ups système affichés dans l'îlot (src/main/hud.ts)
+  // --- actions ---
+  image: string // image ou GIF de la pilule : copie dans images/ (photon://images/<nom>), '' : aucune
 }
 
 export const defaultIsland = (): IslandSettings => ({
@@ -69,7 +71,8 @@ export const defaultIsland = (): IslandSettings => ({
   show: { clock: true, music: true, timer: true },
   fullscreen: 'hide',
   apps: {},
-  hud: defaultHud()
+  hud: defaultHud(),
+  image: ''
 })
 
 const ISLAND_RULES = ['show', 'dot', 'hide'] as const
@@ -97,9 +100,13 @@ function parseIsland(v: unknown): IslandSettings {
     },
     fullscreen: oneOf(v.fullscreen, ['hide', 'dot'], d.fullscreen),
     apps: Object.fromEntries(apps),
-    hud: parseHud(v.hud)
+    hud: parseHud(v.hud),
+    image: typeof v.image === 'string' && ISLAND_IMAGE.test(v.image) ? v.image : d.image
   }
 }
+
+// Nom d'une copie faite par importFile (src/main/background.ts) : jamais un chemin.
+const ISLAND_IMAGE = /^[\w-]{1,64}\.(jpg|jpeg|png|webp|gif|avif|bmp)$/
 
 // Pop-ups système : chacun actif sauf s'il est explicitement coupé (false).
 function parseHud(v: unknown): HudSettings {

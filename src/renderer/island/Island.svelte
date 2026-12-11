@@ -27,6 +27,7 @@
   import CardActivity from './CardActivity.svelte'
   import DetachPlayer from './DetachPlayer.svelte'
   import DropZone from './DropZone.svelte'
+  import IslandImage from './IslandImage.svelte'
   import WheelVolume from './WheelVolume.svelte'
 
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
@@ -173,6 +174,7 @@
             <span class="bar" style:transform="scaleX({a.progress})" aria-hidden="true"></span>
           {/if}
         {:else}
+          {#if view.image}<IslandImage src={view.image} still={view.still} />{/if}
           {#if showClock}<span class="time">{time.format(now)}</span>{/if}
           {#if showMusic && music}
             <span class="seg">
