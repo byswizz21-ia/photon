@@ -1,6 +1,7 @@
 // Îlot (src/main/island.ts) : ce que reçoit la fenêtre de l'îlot, et ses règles (testées).
 import type { MusicCommand, PomodoroState, ToastLook } from './api'
 import type { IslandRule, IslandSettings } from './model'
+import type { IslandWave } from './wave' // --- wave ---
 
 // Activité affichée un moment dans l'îlot par une autre fonction de Photon (HUD, alertes…).
 export interface IslandActivity {
@@ -43,6 +44,8 @@ export interface IslandApi {
   hover(inside: boolean): void // souris sur la pilule : la fenêtre capte les clics
   open(): void // ouvre (ou cache) Photon
   music(command: IslandMusicCommand): void
+  // --- wave ---
+  onWave(callback: (wave: IslandWave | null) => void): () => void // niveaux de l'onde musicale
 }
 
 declare global {

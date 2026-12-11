@@ -10,6 +10,7 @@ import {
   type GameBarItem,
   type GameBarSettings
 } from './gamebar'
+import { WAVE_STRENGTH } from './wave' // --- wave ---
 
 export type WindowMode = 'fullscreen' | 'window'
 
@@ -59,6 +60,8 @@ export interface IslandSettings {
   fullscreen: Exclude<IslandRule, 'show'> // app en plein écran (jeu, visio, vidéo)
   apps: Record<string, IslandRule> // « jeu.exe » → règle, prioritaire sur la précédente
   hud: HudSettings // pop-ups système affichés dans l'îlot (src/main/hud.ts)
+  // --- wave ---
+  wave: { enabled: boolean; strength: number } // onde musicale sur la pilule (src/main/wave.ts)
 }
 
 export const defaultIsland = (): IslandSettings => ({
@@ -69,7 +72,9 @@ export const defaultIsland = (): IslandSettings => ({
   show: { clock: true, music: true, timer: true },
   fullscreen: 'hide',
   apps: {},
-  hud: defaultHud()
+  hud: defaultHud(),
+  // --- wave ---
+  wave: { enabled: true, strength: WAVE_STRENGTH.default }
 })
 
 const ISLAND_RULES = ['show', 'dot', 'hide'] as const
@@ -97,8 +102,18 @@ function parseIsland(v: unknown): IslandSettings {
     },
     fullscreen: oneOf(v.fullscreen, ['hide', 'dot'], d.fullscreen),
     apps: Object.fromEntries(apps),
-    hud: parseHud(v.hud)
+    hud: parseHud(v.hud),
+    // --- wave ---
+    wave: parseWave(v.wave)
   }
+}
+
+// --- wave ---
+// Onde musicale : active sauf si coupée (false), force bornée.
+function parseWave(v: unknown): IslandSettings['wave'] {
+  const wave = isObject(v) ? v : {}
+  const { min, max, default: d } = WAVE_STRENGTH
+  return { enabled: wave.enabled !== false, strength: num(wave.strength, min, max, d) }
 }
 
 // Pop-ups système : chacun actif sauf s'il est explicitement coupé (false).

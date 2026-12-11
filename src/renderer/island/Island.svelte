@@ -21,6 +21,7 @@
   import TimerIcon from 'phosphor-svelte/lib/TimerIcon'
   import type { IslandMusicCommand, IslandView } from '../../shared/island'
   import { fontStack } from '../theme/apply.svelte'
+  import IslandWave from './IslandWave.svelte' // --- wave ---
 
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
 
@@ -141,6 +142,7 @@
       <button type="button" class="dot hit" aria-label="Ouvrir Photon" onclick={window.island.open}
       ></button>
     {:else}
+      <IslandWave notch={view.shape === 'notch'} />
       <button type="button" class="pill hit" onclick={window.island.open}>
         {#if view.activity}
           {@const a = view.activity}

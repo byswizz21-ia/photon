@@ -30,6 +30,7 @@ import { musicAvailable, musicControl, musicState } from './music'
 import { pomodoro } from './pomodoro'
 import { screenApps, type ScreenApps } from './screens'
 import { toggleWindow } from './window'
+import { syncWave } from './wave' // --- wave ---
 
 // Pilule + carte ouverte + ombres. La fenêtre reste à cette taille : seul son contenu s'anime.
 const SIZE = { width: 460, height: 260 }
@@ -102,6 +103,7 @@ export function syncIsland(): void {
     for (const { timer: t } of activities.values()) clearTimeout(t)
     activities.clear()
     base = null // réactivé : pas d'ancien contenu affiché avant le premier tour
+    syncWave(null) // --- wave ---
     return
   }
   timer ??= setInterval(() => void tick(), TICK_MS)
@@ -297,6 +299,20 @@ function render(): void {
     }
     if (!slot.win.isVisible()) slot.win.showInactive()
   }
+  // --- wave ---
+  const pills = slots.filter((s) => s.rule === 'show' && s.display !== covered)
+  syncWave(
+    pills.length > 0
+      ? {
+          service: base.music?.playing ? musicService : null,
+          send: (wave) => {
+            for (const s of pills)
+              if (!s.win.isDestroyed() && s.win.isVisible())
+                s.win.webContents.send('island:wave', wave)
+          }
+        }
+      : null
+  )
 }
 
 // Thème envoyé par l'interface, déjà contrôlé par src/main/toast.ts.

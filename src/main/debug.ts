@@ -9,6 +9,7 @@ import { announce, withdraw } from './announce'
 import { toggleGameBar } from './gamebar'
 import { hideIslandActivity, showIslandActivity } from './island'
 import { notifyTest } from './notify'
+import { simulateWave } from './wave' // --- wave ---
 
 export const debugEnabled = (): boolean =>
   !app.isPackaged || process.argv.includes('--photon-debug')
@@ -74,7 +75,10 @@ export function debugMenu(): MenuItemConstructorOptions[] {
                   sticky: true
                 })
             },
-            { label: 'Retirer la collante', click: () => hideIslandActivity('debug-sticky') }
+            { label: 'Retirer la collante', click: () => hideIslandActivity('debug-sticky') },
+            // --- wave ---
+            { label: 'Onde : simuler la musique (10 s)', click: () => simulateWave() },
+            { label: 'Onde : son réel du PC (10 s)', click: () => simulateWave(false) }
           ]
         },
         {

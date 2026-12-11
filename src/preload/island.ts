@@ -15,7 +15,9 @@ const island: IslandApi = {
   onLook: listen('island:look'),
   hover: (inside) => ipcRenderer.send('island:hover', inside),
   open: () => ipcRenderer.send('island:open'),
-  music: (command) => ipcRenderer.send('island:music', command)
+  music: (command) => ipcRenderer.send('island:music', command),
+  // --- wave ---
+  onWave: listen('island:wave')
 }
 
 contextBridge.exposeInMainWorld('island', island)
