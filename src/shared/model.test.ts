@@ -266,3 +266,10 @@ test("parseSettings : image de l'îlot, nom de copie seulement", () => {
   expect(parseSettings({ island: { image: 'C:\\x.png' } }).island.image).toBe('')
   expect(parseSettings({ island: { image: 'video.mp4' } }).island.image).toBe('')
 })
+
+// --- glass ---
+test("parseSettings : verre de l'îlot, fond d'écran par défaut", () => {
+  expect(parseSettings({}).island.glass).toBe('wallpaper')
+  expect(parseSettings({ island: { glass: 'live' } }).island.glass).toBe('live')
+  expect(parseSettings({ island: { glass: 'acrylic' } }).island.glass).toBe('wallpaper')
+})

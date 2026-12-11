@@ -11,6 +11,7 @@ import {
   type GameBarSettings
 } from './gamebar'
 import { WAVE_STRENGTH } from './wave' // --- wave ---
+import { ISLAND_GLASS, type IslandGlass } from './glass' // --- glass ---
 
 export type WindowMode = 'fullscreen' | 'window'
 
@@ -67,6 +68,8 @@ export interface IslandSettings {
   // --- music ---
   cover: boolean // îlot teinté par la pochette du morceau en cours
   lyrics: 'auto' | 'on' | 'off' // paroles en direct ; auto : comme les widgets de musique
+  // --- glass ---
+  glass: IslandGlass // verre : fond d'écran flouté (léger) ou écran filmé (flou réel)
 }
 
 export const defaultIsland = (): IslandSettings => ({
@@ -84,7 +87,9 @@ export const defaultIsland = (): IslandSettings => ({
   image: '',
   // --- music ---
   cover: true,
-  lyrics: 'auto'
+  lyrics: 'auto',
+  // --- glass ---
+  glass: 'wallpaper'
 })
 
 const ISLAND_RULES = ['show', 'dot', 'hide'] as const
@@ -119,7 +124,9 @@ function parseIsland(v: unknown): IslandSettings {
     image: typeof v.image === 'string' && ISLAND_IMAGE.test(v.image) ? v.image : d.image,
     // --- music ---
     cover: v.cover !== false,
-    lyrics: oneOf(v.lyrics, ['auto', 'on', 'off'], d.lyrics)
+    lyrics: oneOf(v.lyrics, ['auto', 'on', 'off'], d.lyrics),
+    // --- glass ---
+    glass: oneOf(v.glass, ISLAND_GLASS, d.glass)
   }
 }
 

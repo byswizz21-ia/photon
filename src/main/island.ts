@@ -33,6 +33,7 @@ import { pomodoro } from './pomodoro'
 import { screenApps, type ScreenApps } from './screens'
 import { toggleWindow } from './window'
 import { syncWave } from './wave' // --- wave ---
+import { syncGlass } from './islandGlass' // --- glass ---
 
 // Pilule + carte ouverte + ombres. La fenêtre reste à cette taille : seul son contenu s'anime.
 const SIZE = { width: 460, height: 260 }
@@ -196,6 +197,7 @@ function place(): void {
     const slot = slots[i] ?? (slots[i] = createSlot(display))
     slot.display = display.id
     moveTo(slot.win, boundsOn(display))
+    syncGlass(slot.win, display) // --- glass ---
   })
 }
 

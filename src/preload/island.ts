@@ -22,7 +22,9 @@ const island: IslandApi = {
   wheel: (steps) => ipcRenderer.send('island:wheel', steps),
   pathForFile: (file) => webUtils.getPathForFile(file),
   drop: (paths) => ipcRenderer.send('island:drop', paths),
-  detach: () => ipcRenderer.send('island:detach')
+  detach: () => ipcRenderer.send('island:detach'),
+  // --- glass ---
+  onGlass: listen('island:glass')
 }
 
 contextBridge.exposeInMainWorld('island', island)

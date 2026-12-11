@@ -14,6 +14,7 @@
     type IslandWave,
     type WaveState
   } from '../../shared/wave'
+  import { glass } from './glass' // --- glass ---
 
   let { notch }: { notch: boolean } = $props()
 
@@ -140,7 +141,7 @@
 </script>
 
 <div class="wave" bind:this={root} aria-hidden="true">
-  <div class="body" bind:this={body}></div>
+  <div class="body glass-surface" use:glass bind:this={body}></div>
   <svg bind:this={svg}>
     <defs>
       <linearGradient id="island-wave-tint" x1="0" y1="0" x2="0" y2="1">
@@ -200,12 +201,13 @@
     inset: 0;
   }
 
-  .body {
-    background: var(--island-bg);
-  }
-
   svg {
     overflow: visible;
+  }
+
+  /* --- glass --- Verre redessiné à chaque image : sans ombres (coupées par le chemin de toute façon). */
+  .body {
+    box-shadow: none;
   }
 
   path {

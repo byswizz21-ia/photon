@@ -766,6 +766,23 @@
           <option value="all">Tous les écrans</option>
         </select>
       </label>
+      <!-- --- glass --- -->
+      <label class="field">
+        <span class="line">Verre de l'îlot</span>
+        <select
+          value={island.glass}
+          onchange={(event) =>
+            patchIsland({ glass: event.currentTarget.value as IslandSettings['glass'] })}
+        >
+          <option value="wallpaper">Fond d'écran flouté (léger)</option>
+          <option value="live">Flou réel de l'écran</option>
+        </select>
+        <small>
+          {island.glass === 'live'
+            ? "Les fenêtres derrière l'îlot transparaissent. L'îlot filme son écran : il n'apparaît plus dans les captures et les vidéos (OBS, Discord)"
+            : "Aucun calcul, l'îlot reste visible dans les captures et les vidéos"}
+        </small>
+      </label>
       <IslandImageSetting />
       {#if island.shape === 'float'}
         {@render range('Distance du bord', island.offset, 0, 64, 1, px, (offset) =>

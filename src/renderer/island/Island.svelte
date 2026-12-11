@@ -23,6 +23,7 @@
   import TrayArrowDownIcon from 'phosphor-svelte/lib/TrayArrowDownIcon'
   import type { IslandMusicCommand, IslandView } from '../../shared/island'
   import { fontStack } from '../theme/apply.svelte'
+  import { glass } from './glass' // --- glass ---
   import IslandWave from './IslandWave.svelte' // --- wave ---
   // --- actions ---
   import CardActivity from './CardActivity.svelte'
@@ -160,7 +161,7 @@
       ></button>
     {:else}
       <IslandWave notch={view.shape === 'notch'} />
-      <button type="button" class="pill hit" onclick={window.island.open}>
+      <button type="button" class="pill hit glass-surface" use:glass onclick={window.island.open}>
         {#if view.activity}
           {@const a = view.activity}
           <span class="activity" data-kind={a.kind}>
@@ -209,7 +210,13 @@
     <DropZone bind:dragging onhover={setInside} />
 
     <!-- Carte du survol : toujours dans la page (pas de chargement), invisible fermée. -->
-    <div class="card" class:hit={open} aria-hidden={!open} onclick={window.island.open}>
+    <div
+      class="card glass-surface"
+      use:glass
+      class:hit={open}
+      aria-hidden={!open}
+      onclick={window.island.open}
+    >
       <div class="head">
         <span class="big">{time.format(now)}</span>
         <span class="muted">{day.format(now)}</span>
@@ -291,18 +298,15 @@
     display: flex;
     justify-content: center;
     pointer-events: none;
-    --island-bg: var(--grain), var(--glass-sheen), var(--menu-bg-solid);
   }
 
+  /* Matière : .glass-surface (glass.css), posée sur la pilule et la carte. */
   .pill,
   .dot,
   .card {
     position: absolute;
     top: 0;
     pointer-events: auto;
-    border: 1px solid var(--glass-edge);
-    background: var(--island-bg);
-    box-shadow: var(--shadow-menu);
     color: var(--text);
     cursor: pointer;
     transform-origin: top center;
@@ -317,13 +321,13 @@
   /* --- music --- Lecture : verre, liseré et lueur aux couleurs de la pochette
      (variables posées par music.svelte.ts ; sans musique, l'accent du thème). */
   .tinted {
-    --island-bg: var(--grain), var(--glass-sheen), var(--glass-island);
+    --island-glass-fill: var(--island-glass-fill-tinted);
+    --island-glass-edge: var(--island-glass-edge-tinted);
   }
 
   .tinted .pill,
   .tinted .card {
-    border-color: var(--border-island);
-    box-shadow: var(--shadow-menu), var(--glow-island);
+    box-shadow: var(--island-glass-rim), var(--island-glass-shadow), var(--glow-island);
   }
 
   /* Paroles au repos : plus de place que le titre, la pilule ne bouge pas d'une ligne à l'autre. */
@@ -354,9 +358,10 @@
     width: 12px;
     height: 12px;
     padding: 0;
+    border: none;
     border-radius: var(--radius-pill);
-    background: var(--island-tint, var(--accent));
-    box-shadow: var(--glow-dot);
+    background: var(--island-glass-sheen), var(--island-tint, var(--accent));
+    box-shadow: var(--island-glass-rim), var(--glow-dot); /* perle de verre */
   }
 
   /* Encoche : collée au bord haut, coins du haut droits. */

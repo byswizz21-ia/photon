@@ -3,6 +3,7 @@ import type { MusicCommand, PomodoroState, ToastLook } from './api'
 import type { IslandLyrics } from './islandLyrics'
 import type { IslandRule, IslandSettings } from './model'
 import type { IslandWave } from './wave' // --- wave ---
+import type { GlassPlace } from './glass' // --- glass ---
 
 // Activité affichée un moment dans l'îlot par une autre fonction de Photon (HUD, alertes…).
 export interface IslandActivity {
@@ -57,6 +58,8 @@ export interface IslandApi {
   pathForFile(file: File): string // fichier glissé depuis l'Explorateur → son chemin
   drop(paths: string[]): void // fichiers déposés sur l'îlot → Étagère (validés côté Windows)
   detach(): void // lecteur affiché → widget épinglé sur le bureau
+  // --- glass ---
+  onGlass(callback: (place: GlassPlace) => void): () => void // place de la fenêtre, pour le verre
 }
 
 declare global {
