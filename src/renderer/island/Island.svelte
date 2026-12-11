@@ -533,13 +533,14 @@
     padding: 0;
     border: none;
     border-radius: var(--radius-pill);
-    background: var(--surface-control);
+    background: var(--island-glass-sheen), var(--surface-control);
+    box-shadow: var(--island-glass-bead); /* perle de verre */
     cursor: pointer;
     transition: transform var(--dur-press) var(--ease-out);
   }
 
   .controls button:hover {
-    background: var(--surface-hover);
+    background: var(--island-glass-sheen), var(--surface-hover);
   }
 
   .controls button:active {
@@ -547,7 +548,7 @@
   }
 
   .controls .main {
-    background: var(--island-tint, var(--accent));
+    background: var(--island-glass-sheen), var(--island-tint, var(--accent));
     color: var(--island-ink, var(--on-accent));
   }
 </style>

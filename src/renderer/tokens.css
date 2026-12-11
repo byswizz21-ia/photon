@@ -230,6 +230,9 @@
   --island-glass-shadow:
     0 0 0 0.5px rgb(0 0 0 / 0.5), 0 2px 6px -1px rgb(0 0 0 / 0.4),
     0 16px 36px -12px rgb(0 0 0 / 0.7);
+  --island-glass-bead:
+    inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 -1px 0 rgb(0 0 0 / 0.25),
+    0 1px 3px rgb(0 0 0 / 0.3); /* petit bouton rond posé sur le verre */
   --island-glass-text-shadow: 0 1px 2px rgb(0 0 0 / 0.35); /* texte lisible sur un fond clair */
   --island-glass-highlight: radial-gradient(
     120% 100% at 50% 0%,
