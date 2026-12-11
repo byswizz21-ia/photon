@@ -197,6 +197,7 @@ const photon: PhotonApi = {
   // --- Widgets sur le bureau ---
   deskPin: (id, width, height) => ipcRenderer.send('photon:deskPin', id, width, height),
   onDeskPatch: listen('photon:deskPatch'),
+  onBarPatch: listen('photon:barPatch'), // --- bar ---
   onShared: listen('photon:shared'),
   deskWidget: () => ipcRenderer.invoke('photon:deskWidget'),
   onDesk: listen('photon:desk'),

@@ -92,7 +92,8 @@ function detach(event: IpcMainEvent): void {
 
 // Aussi appelé par le menu Debug (src/main/debug.ts).
 export function detachPlayer(service: MusicService): void {
-  const plan = detachPlan(data.profile.widgets, service, MAX_DESK)
+  const grid = data.profile.widgets.filter((w) => !w.bar) // --- bar --- celui de la barre y reste
+  const plan = detachPlan(grid, service, MAX_DESK)
   const { width, height } = PLAYER_SIZE
   if (plan.do === 'pin') deskPin(plan.id, width, height)
   else if (plan.do === 'add') deskAdd(service, width, height)

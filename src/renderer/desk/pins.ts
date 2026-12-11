@@ -35,7 +35,7 @@ export function togglePin(id: string, card: HTMLElement | undefined): void {
 // Îlot › lecteur détaché : le widget de ce type déjà dans le profil (jamais de doublon), sinon un
 // nouveau, ajouté à la grille. Déjà épinglé : laissé où il est.
 function pinType(type: string, desk: DeskPatch['desk']): void {
-  const id = app.profile.widgets.find((w) => w.type === type)?.id ?? addWidget(type)
+  const id = app.profile.widgets.find((w) => w.type === type && !w.bar)?.id ?? addWidget(type)
   const widget = app.profile.widgets.find((w) => w.id === id)
   if (!widget || widget.desk || !desk || pinnedCount() >= MAX_DESK) return
   applyDeskPatch({ id: widget.id, desk })

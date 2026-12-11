@@ -305,7 +305,8 @@ const WINDOW_ONLY: ReadonlySet<string> = new Set([
   'photon:place',
   'photon:skipIntro',
   'photon:switchTo',
-  'photon:deskPatch'
+  'photon:deskPatch',
+  'photon:barPatch' // --- bar ---
 ])
 
 export function addMirror(contents: WebContents): void {

@@ -1,6 +1,8 @@
-// Pont de la fenêtre de l'îlot (src/main/island.ts) : window.island, rien d'autre.
+// Pont de la fenêtre de l'îlot (src/main/island.ts) : window.island, et window.photon pour les
+// widgets de la barre (mêmes droits qu'un widget épinglé sur le bureau, src/main/ipc.ts).
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { IslandApi } from '../shared/island'
+import './index' // --- bar --- window.photon aussi : les widgets de la barre en ont besoin
 
 function listen<T>(channel: string) {
   return (callback: (payload: T) => void): (() => void) => {
@@ -22,7 +24,10 @@ const island: IslandApi = {
   wheel: (steps) => ipcRenderer.send('island:wheel', steps),
   pathForFile: (file) => webUtils.getPathForFile(file),
   drop: (paths) => ipcRenderer.send('island:drop', paths),
-  detach: () => ipcRenderer.send('island:detach')
+  detach: () => ipcRenderer.send('island:detach'),
+  // --- bar ---
+  onState: listen('island:state'),
+  barPatch: (patch) => ipcRenderer.send('island:barPatch', patch)
 }
 
 contextBridge.exposeInMainWorld('island', island)

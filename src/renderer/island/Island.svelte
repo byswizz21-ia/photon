@@ -33,6 +33,7 @@
   // --- music ---
   import IslandLyric from './IslandLyric.svelte'
   import { islandMusic } from './music.svelte'
+  import Bar from './Bar.svelte' // --- bar ---
 
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
 
@@ -108,17 +109,26 @@
     return `${today ? '' : 'Demain '}${time.format(start)}`
   }
 
+  // --- bar --- barre : toute la bande capte la souris, seuls l'îlot et sa carte l'ouvrent.
+  const bar = $derived(view?.layout === 'bar')
+
   // Zones vides de la fenêtre : la souris passe au travers (mouvements transmis par Electron).
   function track(event: MouseEvent): void {
-    setInside(event.target instanceof Element && event.target.closest('.hit') !== null)
+    const target = event.target instanceof Element ? event.target : null
+    const over = target?.closest('.hit') != null
+    setInside(over, bar ? target?.closest('.pill, .card.hit') != null : over)
   }
 
-  function setInside(over: boolean): void {
-    if (over) {
+  function setInside(over: boolean, opens = over): void {
+    if (opens) {
       clearTimeout(closeTimer)
+      closeTimer = undefined
       open = true
-    } else if (inside) {
-      closeTimer = setTimeout(() => (open = false), CLOSE_DELAY)
+    } else if (open && closeTimer === undefined) {
+      closeTimer = setTimeout(() => {
+        open = false
+        closeTimer = undefined
+      }, CLOSE_DELAY)
     }
     if (over === inside) return
     inside = over
@@ -129,6 +139,7 @@
   function reset(): void {
     if (document.visibilityState !== 'hidden') return
     clearTimeout(closeTimer)
+    closeTimer = undefined
     open = false
     inside = false
   }
@@ -153,8 +164,12 @@
     class:open={open && !dragging}
     class:still={view.still}
     class:tinted={live.tinted}
+    class:docked={bar}
     data-mode={view.mode}
+    data-edge={view.edge}
+    style:--bar-h="{view.height}px"
   >
+    {#if bar && view.mode !== 'dot'}<Bar edge={view.edge} />{/if}
     {#if view.mode === 'dot'}
       <button type="button" class="dot hit" aria-label="Ouvrir Photon" onclick={window.island.open}
       ></button>
@@ -206,7 +221,11 @@
         {/if}
       </button>
     {/if}
-    <DropZone bind:dragging onhover={setInside} />
+    <DropZone
+      bind:dragging
+      onhover={(over) => setInside(over, !bar && over)}
+      zone={bar ? '.pill, .drop' : '.hit'}
+    />
 
     <!-- Carte du survol : toujours dans la page (pas de chargement), invisible fermée. -->
     <div class="card" class:hit={open} aria-hidden={!open} onclick={window.island.open}>
@@ -312,6 +331,61 @@
       border-color var(--dur-tint) var(--ease-out),
       box-shadow var(--dur-tint) var(--ease-out),
       background-color var(--dur-tint) var(--ease-out);
+  }
+
+  /* --- bar --- Îlot posé au centre de la barre ; carte et zone de dépôt du côté de l'écran. */
+  .docked {
+    --bar-pad: 6px;
+  }
+
+  .docked .pill,
+  .docked > :global(.drop) {
+    height: calc(var(--bar-h) - 2 * var(--bar-pad));
+  }
+
+  .docked .pill,
+  .docked > :global(.wave),
+  .docked > :global(.drop) {
+    top: var(--bar-pad);
+  }
+
+  .docked .pill {
+    z-index: 1;
+  }
+
+  .docked .card {
+    top: calc(var(--bar-h) + 8px);
+    z-index: 2;
+  }
+
+  .docked .dot {
+    top: calc(var(--bar-h) / 2 - 6px);
+  }
+
+  .docked[data-edge='bottom'] .pill,
+  .docked[data-edge='bottom'] > :global(.wave),
+  .docked[data-edge='bottom'] > :global(.drop) {
+    top: auto;
+    bottom: var(--bar-pad);
+    transform-origin: bottom center;
+  }
+
+  .docked[data-edge='bottom'] .card {
+    top: auto;
+    bottom: calc(var(--bar-h) + 8px);
+    transform-origin: bottom center;
+  }
+
+  .docked[data-edge='bottom'] .dot {
+    top: auto;
+    bottom: calc(var(--bar-h) / 2 - 6px);
+  }
+
+  /* La carte s'ouvre à côté de l'îlot : il reste en place dans la barre. */
+  .docked.open .pill,
+  .docked.open > :global(.wave.on) {
+    opacity: 1;
+    transform: none;
   }
 
   /* --- music --- Lecture : verre, liseré et lueur aux couleurs de la pochette

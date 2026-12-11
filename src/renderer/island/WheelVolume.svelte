@@ -6,7 +6,9 @@
   let rest = 0
 
   function onWheel(event: WheelEvent): void {
-    if (!(event.target instanceof Element) || !event.target.closest('.hit')) return
+    // Pas sur les widgets de la barre (--- bar ---) : seulement l'îlot et sa carte.
+    if (!(event.target instanceof Element) || !event.target.closest('.pill, .dot, .card.hit'))
+      return
     const { steps, rest: left } = wheelSteps(rest, event.deltaY, event.deltaMode)
     rest = left
     if (steps) window.island.wheel(steps)

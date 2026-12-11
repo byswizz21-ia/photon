@@ -31,8 +31,11 @@ import { islandMusic, simulatedTrack } from './islandMusic'
 import { musicAvailable, musicControl, musicState } from './music'
 import { pomodoro } from './pomodoro'
 import { screenApps, type ScreenApps } from './screens'
-import { toggleWindow } from './window'
+import { addMirror, send, toggleWindow } from './window'
 import { syncWave } from './wave' // --- wave ---
+// --- bar ---
+import { parseBarPatch } from '../shared/bar'
+import { barMode, barWindowOn, islandDisplays } from './barLayout'
 
 // Pilule + carte ouverte + ombres. La fenêtre reste à cette taille : seul son contenu s'anime.
 const SIZE = { width: 460, height: 260 }
@@ -93,6 +96,11 @@ export function startIsland(photon: BrowserWindow): void {
     if (!musicService || typeof command !== 'string' || !MUSIC_COMMANDS.has(command)) return
     void musicControl(musicService, command).then(() => setTimeout(() => void tick(), 300))
   })
+  // --- bar --- geste fait dans la barre : la fenêtre de Photon l'enregistre (seule à écrire le profil)
+  on('island:barPatch', (_slot, raw) => {
+    const patch = parseBarPatch(raw)
+    if (patch) send('photon:barPatch', patch)
+  })
   syncIsland()
 }
 
@@ -114,16 +122,10 @@ export function syncIsland(): void {
   void tick()
 }
 
-// Écrans visés par le réglage.
-function targets(): Display[] {
-  const choice = settings().screen
-  if (choice === 'all') return screen.getAllDisplays()
-  if (choice === 'mouse') return [screen.getDisplayNearestPoint(screen.getCursorScreenPoint())]
-  return [screen.getPrimaryDisplay()]
-}
-
-// Pilule centrée en haut de la zone utile (sous une barre des tâches posée en haut).
+// Pilule centrée en haut de la zone utile (sous une barre des tâches posée en haut), ou barre
+// sur tout le bord (src/main/barLayout.ts).
 function boundsOn(display: Display): Rectangle {
+  if (barMode()) return barWindowOn(display) // --- bar ---
   const area = display.workArea
   const { shape, offset } = settings()
   return {
@@ -170,6 +172,7 @@ function createSlot(display: Display): Slot {
   const slot: Slot = { win, display: display.id, rule: 'hide', sent: '' }
   win.setAlwaysOnTop(true, 'screen-saver') // au-dessus des fenêtres « toujours devant »
   win.setIgnoreMouseEvents(true, { forward: true })
+  addMirror(win.webContents) // --- bar --- widgets de la barre : window.photon, comme sur le bureau
   win.webContents.on('will-navigate', (event) => event.preventDefault())
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('render-process-gone', (_event, { reason }) => {
@@ -190,7 +193,7 @@ function createSlot(display: Display): Slot {
 // Autant de fenêtres que d'écrans visés ; une fenêtre en trop est détruite, une existante est
 // déplacée (jamais rechargée) : l'îlot qui suit la souris change d'écran sans chargement.
 function place(): void {
-  const wanted = targets()
+  const wanted = islandDisplays()
   while (slots.length > wanted.length) slots.pop()?.win.destroy()
   wanted.forEach((display, i) => {
     const slot = slots[i] ?? (slots[i] = createSlot(display))
@@ -222,6 +225,10 @@ async function tick(): Promise<void> {
       countdown: nearestCountdown(new Date()),
       next: nextEvent(Date.now()),
       image: settings().image && `photon://images/${settings().image}`, // --- actions ---
+      // --- bar ---
+      layout: settings().layout,
+      edge: settings().edge,
+      height: settings().height,
       ...islandMusic(music && musicTrack, musicService)
     }
     render()
@@ -377,3 +384,11 @@ export const isIslandSender = (sender: WebContents): boolean =>
 
 export const islandPlayer = (): { service: MusicService; playing: boolean } | null =>
   musicService && base?.music ? { service: musicService, playing: base.music.playing } : null
+
+// --- bar ---
+// Après chaque enregistrement (profil, thème, réglages) : les widgets de la barre suivent.
+export function refreshBar(): void {
+  for (const slot of slots)
+    if (!slot.win.isDestroyed() && !slot.win.webContents.isLoading())
+      slot.win.webContents.send('island:state', { ...data })
+}

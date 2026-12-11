@@ -5,10 +5,13 @@
   // redevient traversable pour que la fenêtre dessous reçoive le dépôt.
   import TrayArrowDownIcon from 'phosphor-svelte/lib/TrayArrowDownIcon'
 
+  // zone : où un dépôt part sur l'Étagère ; barre (--- bar ---) : l'îlot seulement, le reste de la
+  // bande capte quand même la souris (images déposées dessus : Bar.svelte).
   let {
     dragging = $bindable(false),
-    onhover
-  }: { dragging?: boolean; onhover: (over: boolean) => void } = $props()
+    onhover,
+    zone = '.hit'
+  }: { dragging?: boolean; onhover: (over: boolean) => void; zone?: string } = $props()
 
   // Pendant un survol, dragover revient au moins toutes les 350 ms (même souris immobile) :
   // plus rien pendant 1 s = glisser annulé (Échap) sans dragleave.
@@ -29,8 +32,8 @@
   const hasFiles = (event: DragEvent): boolean =>
     event.dataTransfer?.types.includes('Files') ?? false
 
-  const onHit = (event: DragEvent): boolean =>
-    event.target instanceof Element && event.target.closest('.hit') !== null
+  const onHit = (event: DragEvent, selector = zone): boolean =>
+    event.target instanceof Element && event.target.closest(selector) !== null
 
   function over(event: DragEvent): void {
     if (!hasFiles(event)) return
@@ -40,7 +43,7 @@
       event.dataTransfer.dropEffect = 'copy'
     }
     dragging = hit
-    onhover(hit)
+    onhover(onHit(event, '.hit'))
     clearTimeout(stale)
     if (hit) stale = setTimeout(stop, STALE_MS)
   }
