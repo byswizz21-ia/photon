@@ -15,6 +15,8 @@
   - **Pop-ups système** dans l'îlot : volume et son coupé, luminosité (portable), sortie audio
     changée, chargeur branché ou débranché, batterie faible (20 % et 10 %), Verr. Maj et Verr. Num.
     Chacun se coupe dans Réglages › Îlot.
+  - **Onde musicale** : pendant la musique, le bas de la pilule ondule et bombe sur chaque coup,
+    au rythme du son de l'app qui joue (sans capture audio). Option et force dans Réglages › Îlot.
 - **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur
   127.0.0.1, avec un jeton. `POST /notify` affiche une notification, `POST /tile` remplit le
   nouveau widget **Tuiles**. Exemple PowerShell prêt à copier.

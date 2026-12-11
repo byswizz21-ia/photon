@@ -784,6 +784,22 @@
           </label>
         {/each}
       </fieldset>
+      <!-- --- wave --- -->
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={island.wave.enabled}
+          onchange={(event) =>
+            patchIsland({ wave: { ...island.wave, enabled: event.currentTarget.checked } })}
+        />
+        <span>Onde musicale</span>
+        <small>Le bas de la pilule ondule au rythme de la musique en cours</small>
+      </label>
+      {#if island.wave.enabled}
+        {@render range('Force', island.wave.strength, 0, 2, 0.1, percent, (strength) =>
+          patchIsland({ wave: { ...island.wave, strength } })
+        )}
+      {/if}
       <fieldset class="field plain">
         <legend class="line">Pop-ups système</legend>
         {#each HUD_ITEMS as [key, label] (key)}

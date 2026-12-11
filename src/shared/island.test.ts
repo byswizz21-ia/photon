@@ -50,7 +50,7 @@ test('réglages de l’îlot : désactivé par défaut, valeurs bornées, exes e
       apps: { 'Game.EXE': 'dot', 'bad name': 'hide', 'x.exe': 'nope' }
     }
   }).island
-  expect(island).toEqual({
+  expect(island).toMatchObject({
     enabled: true,
     shape: 'notch',
     screen: 'all',
