@@ -291,3 +291,10 @@ test('widget dans la barre : champ gardé et borné, abîmé → retiré', () =>
   expect(profile.widgets[0]).toMatchObject({ bar: { order: 0, width: 640 } })
   expect(parseProfile(JSON.parse(JSON.stringify(profile)))).toEqual(profile)
 })
+
+// --- glass ---
+test("parseSettings : verre de l'îlot, fond d'écran par défaut", () => {
+  expect(parseSettings({}).island.glass).toBe('wallpaper')
+  expect(parseSettings({ island: { glass: 'live' } }).island.glass).toBe('live')
+  expect(parseSettings({ island: { glass: 'acrylic' } }).island.glass).toBe('wallpaper')
+})

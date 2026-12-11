@@ -4,6 +4,7 @@ import type { BarPatch } from './bar' // --- bar ---
 import type { IslandLyrics } from './islandLyrics'
 import type { IslandRule, IslandSettings } from './model'
 import type { IslandWave } from './wave' // --- wave ---
+import type { GlassPlace } from './glass' // --- glass ---
 
 // Activité affichée un moment dans l'îlot par une autre fonction de Photon (HUD, alertes…).
 export interface IslandActivity {
@@ -65,6 +66,8 @@ export interface IslandApi {
   // --- bar ---
   onState(callback: (state: AppState) => void): () => void // état de Photon après chaque enregistrement
   barPatch(patch: BarPatch): void // geste fait dans la barre (ajout, rangement, largeur, réglages)
+  // --- glass ---
+  onGlass(callback: (place: GlassPlace) => void): () => void // place de la fenêtre, pour le verre
 }
 
 declare global {

@@ -36,6 +36,7 @@ import { syncWave } from './wave' // --- wave ---
 // --- bar ---
 import { parseBarPatch } from '../shared/bar'
 import { barMode, barWindowOn, islandDisplays } from './barLayout'
+import { syncGlass } from './islandGlass' // --- glass ---
 
 // Pilule + carte ouverte + ombres. La fenêtre reste à cette taille : seul son contenu s'anime.
 const SIZE = { width: 460, height: 260 }
@@ -199,6 +200,7 @@ function place(): void {
     const slot = slots[i] ?? (slots[i] = createSlot(display))
     slot.display = display.id
     moveTo(slot.win, boundsOn(display))
+    syncGlass(slot.win, display) // --- glass ---
   })
 }
 

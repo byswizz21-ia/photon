@@ -4,6 +4,7 @@
   // transmise par Electron, onhover) la rend réceptive, et dès que le glisser quitte la zone, elle
   // redevient traversable pour que la fenêtre dessous reçoive le dépôt.
   import TrayArrowDownIcon from 'phosphor-svelte/lib/TrayArrowDownIcon'
+  import { glass } from './glass'
 
   // zone : où un dépôt part sur l'Étagère ; barre (--- bar ---) : l'îlot seulement, le reste de la
   // bande capte quand même la souris (images déposées dessus : Bar.svelte).
@@ -73,7 +74,13 @@
 
 <svelte:document ondragenter={enter} ondragover={over} ondragleave={leave} ondrop={drop} />
 
-<div class="drop" class:hit={dragging} class:shown={dragging} aria-hidden={!dragging}>
+<div
+  class="drop glass-surface"
+  use:glass
+  class:hit={dragging}
+  class:shown={dragging}
+  aria-hidden={!dragging}
+>
   <TrayArrowDownIcon size={18} weight="bold" aria-hidden="true" />
   <span>Déposer sur l'Étagère</span>
 </div>
@@ -89,10 +96,9 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    border: 1px dashed var(--accent);
+    border-style: dashed;
+    border-color: var(--accent);
     border-radius: var(--radius-pill);
-    background: var(--island-bg);
-    box-shadow: var(--shadow-menu);
     color: var(--text);
     font-size: var(--text-13);
     font-weight: var(--weight-medium);

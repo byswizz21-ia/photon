@@ -27,7 +27,9 @@ const island: IslandApi = {
   detach: () => ipcRenderer.send('island:detach'),
   // --- bar ---
   onState: listen('island:state'),
-  barPatch: (patch) => ipcRenderer.send('island:barPatch', patch)
+  barPatch: (patch) => ipcRenderer.send('island:barPatch', patch),
+  // --- glass ---
+  onGlass: listen('island:glass')
 }
 
 contextBridge.exposeInMainWorld('island', island)

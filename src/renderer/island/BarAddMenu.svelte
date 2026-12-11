@@ -1,6 +1,7 @@
 <script lang="ts">
   // Menu « Ajouter » de la barre : les widgets prévus pour une ligne (manifest.bar), par nom, comme
   // dans le menu de la grille. Pas de recherche : la fenêtre de la barre ne prend jamais le clavier.
+  import { glass } from './glass'
   import { groupWidgets } from '../widgets/catalog'
   import { widgets } from '../widgets/registry'
 
@@ -11,7 +12,7 @@
   ).flatMap((group) => group.entries)
 </script>
 
-<div class="add-menu glass-surface hit" role="menu" aria-label="Ajouter à la barre">
+<div class="add-menu glass-surface hit" use:glass role="menu" aria-label="Ajouter à la barre">
   <p class="label">Ajouter à la barre</p>
   <ul>
     {#each entries as entry (entry.type)}
@@ -39,10 +40,7 @@
     flex-direction: column;
     gap: 6px;
     padding: 10px;
-    border: 1px solid var(--glass-edge);
     border-radius: var(--radius-popover);
-    background: var(--island-bg);
-    box-shadow: var(--shadow-popover);
     color: var(--text);
     pointer-events: auto;
   }

@@ -100,6 +100,18 @@
   accès à Windows), rubrique « Externes » du menu Ajouter. Coupé par défaut (Réglages › Widgets
   externes). Exemple dans `docs/plugin-exemple/`.
 
+### Amélioré
+
+- **Îlot en vrai verre** : on voit à travers la pilule, la carte et les pop-ups, flouté et
+  saturé, avec un liseré clair en haut et sombre en bas, un reflet, un grain léger et une ombre
+  douce. Les boutons de la carte deviennent de petites perles de verre. Réglages › Îlot › Verre
+  de l'îlot :
+  - **Fond d'écran flouté** (par défaut) : aucun calcul, et l'îlot reste visible dans les
+    captures et les vidéos.
+  - **Flou réel de l'écran** : les fenêtres derrière l'îlot transparaissent aussi (moins de 1 %
+    d'un cœur, seulement îlot visible). L'îlot n'apparaît alors plus dans les captures et les
+    vidéos (OBS, Discord).
+
 ### Corrigé
 
 - **Lueurs** : la lueur des anneaux (Pomodoro, Cerveau, disque de YT Music) n'est plus coupée en

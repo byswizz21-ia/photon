@@ -3,6 +3,7 @@
   // son composant normal. Un widget qui plante n'affiche une erreur que dans sa capsule. En
   // édition : le contenu ne capte plus la souris (on le saisit pour le ranger), poignée de
   // largeur à gauche et bouton pour le retirer.
+  import { glass } from './glass'
   import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon'
   import XIcon from 'phosphor-svelte/lib/XIcon'
   import type { WidgetInstance } from '../../shared/model'
@@ -52,6 +53,7 @@
 
 <div
   class="cap glass-surface"
+  use:glass
   class:editing
   class:dragged
   data-id={widget.id}
@@ -99,16 +101,14 @@
 </div>
 
 <style>
-  /* Matière : .glass-surface (verre de l'îlot) ; en attendant, le fond des contrôles de l'îlot. */
+  /* Matière : .glass-surface (glass.css) : ni bordure, ni fond, ni ombre ici. */
   .cap {
     position: relative;
     flex: 0 1 auto; /* barre trop pleine : les capsules se serrent au lieu d'être coupées */
     min-width: 40px;
     height: var(--cap-h);
     box-sizing: border-box;
-    border: 1px solid var(--glass-edge);
     border-radius: var(--radius-pill);
-    background: var(--surface-control);
     color: var(--text);
     transition:
       transform var(--dur-spring) var(--ease-spring),

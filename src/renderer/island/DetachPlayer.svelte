@@ -63,14 +63,15 @@
     padding: 0;
     border: none;
     border-radius: var(--radius-pill);
-    background: var(--surface-control);
+    background: var(--island-glass-sheen), var(--surface-control);
+    box-shadow: var(--island-glass-bead);
     color: var(--text);
     cursor: pointer;
     transition: transform var(--dur-press) var(--ease-out);
   }
 
   button:hover {
-    background: var(--surface-hover);
+    background: var(--island-glass-sheen), var(--surface-hover);
   }
 
   button:active {

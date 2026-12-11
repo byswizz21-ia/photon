@@ -5,6 +5,7 @@
   // retirer, ajouter). Image glissée depuis l'Explorateur : nouveau widget Image à cet endroit.
   // La fenêtre de Photon reste seule à écrire le profil : les gestes lui sont confiés
   // (window.island.barPatch), puis l'état enregistré revient ici (window.island.onState).
+  import { glass } from './glass'
   import CheckIcon from 'phosphor-svelte/lib/CheckIcon'
   import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon'
   import PlusIcon from 'phosphor-svelte/lib/PlusIcon'
@@ -217,6 +218,7 @@
 
 <div
   class="strip glass-surface hit"
+  use:glass
   class:editing
   class:dropping
   data-edge={edge}
@@ -295,7 +297,7 @@
 {/if}
 
 <style>
-  /* Matière : .glass-surface (verre de l'îlot) ; en attendant, le fond de l'îlot (--island-bg). */
+  /* Matière : .glass-surface (glass.css) : ni bordure, ni fond, ni ombre ici. */
   .strip {
     --cap-h: calc(var(--bar-h) - 2 * var(--bar-pad));
     position: absolute;
@@ -308,9 +310,6 @@
     align-items: center;
     gap: 8px;
     padding: 0 var(--bar-pad);
-    border-bottom: 1px solid var(--glass-edge);
-    background: var(--island-bg);
-    box-shadow: var(--shadow-menu);
     color: var(--text);
     font-size: var(--text-13);
     pointer-events: auto;
@@ -319,8 +318,6 @@
   .strip[data-edge='bottom'] {
     top: auto;
     bottom: 0;
-    border-bottom: 0;
-    border-top: 1px solid var(--glass-edge);
   }
 
   .start {
