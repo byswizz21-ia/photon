@@ -51,6 +51,36 @@ test('forme : symétrique, plus creusée au centre, rien aux bouts', () => {
   expect(notch.fill).toMatch(/^M 200 0 L 200 18 /)
 })
 
+test('barre large ou collée en bas : plusieurs bosses, onde retournée vers le haut', () => {
+  const ys = (d: string): number[] =>
+    [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => Number(m[2]))
+  // Barre de 1900 px : 5 bosses (centres 0, ±380, ±760), chacune à son temps, symétriques.
+  const center = waveDepth(0, 950, 0)
+  expect(center).toBeGreaterThan(0.3)
+  expect(waveDepth(380, 950, 0)).not.toBeCloseTo(center)
+  expect(waveDepth(380, 950, 0)).toBeCloseTo(waveDepth(-380, 950, 0))
+  expect(waveDepth(-760, 950, 0)).not.toBeCloseTo(waveDepth(-380, 950, 0))
+  // Entre deux bosses : 0, sans cran d'une bosse à l'autre.
+  for (const phase of [0, 0.7, 2]) {
+    expect(waveDepth(189.9, 950, phase)).toBeCloseTo(0, 2)
+    expect(waveDepth(190.1, 950, phase)).toBeCloseTo(0, 2)
+  }
+  for (const x of [-700, -123, 455]) expect(waveDepth(x, 950, 2)).toBeCloseTo(waveDepth(-x, 950, 2))
+  // Collée en bas : boîte de 64 px avec 60 px au-dessus ; le bord haut (60) monte, le bas (124) reste.
+  const box = { width: 1900, height: 64, radius: 32, squareTop: false, inset: 0, room: 60 }
+  const up = wavePaths({ ...box, edge: 'bottom' }, 40, 0.4)
+  const edge = ys(up.edge)
+  expect(Math.min(...edge)).toBeLessThan(60)
+  expect(Math.min(...edge)).toBeGreaterThanOrEqual(20)
+  expect(Math.max(...edge)).toBe(60)
+  expect(up.fill).toMatch(/^M 32 124 /) // haut de l'ancien tracé, désormais contre l'écran
+  // Miroir exact du tracé collé en haut.
+  const down = ys(wavePaths({ ...box, edge: 'top' }, 40, 0.4).edge)
+  down.forEach((y, k) => expect(edge[k]).toBeCloseTo(60 + 64 - y, 1))
+  const notch = wavePaths({ ...box, edge: 'bottom', squareTop: true }, 40, 0.4)
+  expect(notch.fill).toMatch(/^M 1900 124 L 1900 92 /) // côté plat en bas, contre l'écran
+})
+
 test('faux signal : ~120 BPM, borné', () => {
   expect(fakeLevel(0)).toBeGreaterThan(fakeLevel(0.2)) // coup sur le temps
   expect(fakeLevel(0.5)).toBeCloseTo(fakeLevel(1), 1)
@@ -70,11 +100,13 @@ test('niveaux de l’outil natif : nombres bornés seulement', () => {
 })
 
 test('réglage de l’onde : active par défaut, force bornée, ancien profil accepté', () => {
-  expect(defaultIsland().wave).toEqual({ enabled: true, strength: 1 })
+  expect(defaultIsland().wave).toEqual({ enabled: true, strength: 1.5 })
   const island = (wave: unknown) => parseSettings({ island: { wave } }).island.wave
-  expect(island(undefined)).toEqual({ enabled: true, strength: 1 })
+  expect(island(undefined)).toEqual({ enabled: true, strength: 1.5 })
+  // Profil enregistré avec l'ancien défaut (1) : il le garde.
+  expect(island({ enabled: true, strength: 1 })).toEqual({ enabled: true, strength: 1 })
   expect(island({ enabled: false, strength: 1.5 })).toEqual({ enabled: false, strength: 1.5 })
   expect(island({ enabled: 'non', strength: 9 })).toEqual({ enabled: true, strength: 2 })
   expect(island({ strength: -3 }).strength).toBe(0)
-  expect(island('n’importe quoi')).toEqual({ enabled: true, strength: 1 })
+  expect(island('n’importe quoi')).toEqual({ enabled: true, strength: 1.5 })
 })
