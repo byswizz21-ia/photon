@@ -5,17 +5,19 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 ## État actuel
 
 Fait : v1.5.0 publiée (notes indépendantes, une note par carte + carnet)
-Fait : 11 branches fusionnées dans `integration` (worktree `../ergo-app-integration`), au vert (typecheck, lint, 349 tests)
-Fait : test en vrai de `integration` le 11/12 sur un profil à part (`npm run dev:test`) : 18 widgets sans erreur, Îlot + 9 pop-ups système, Claude Code, point d'entrée local et ses protections, tuiles, barre de jeu, enregistrement d'écran, widget sur le bureau
-Fait : thème Urgot sur la branche `urgot` (jamais fusionnée dans main), pré-release 1.3.0-urgot
-Fait : Îlot vivant (inspiré de Lucent) fusionné dans `integration` : onde musicale sur la pilule, couleurs de la pochette, paroles en direct, molette = volume, dépôt de fichiers vers l'Étagère, lecteur détachable, image ou GIF
-À tester à la main : vrai glisser depuis l'Explorateur sur l'îlot, molette et paroles avec Spotify ouvert
-Prochaine étape : Hugo refait le design de l'Îlot (Claude Design), puis fusion de `integration` dans main et version 1.6.0
-Prochaine étape : brancher les annonces des widgets sur `showIslandActivity` de l'Îlot
+Fait : `integration` testée en vrai le 11/12 (`npm run dev:test`, profil à part + menu Debug) : rien de cassé
+Fait : Îlot vivant (onde, couleurs de la pochette, paroles, molette, dépôt, lecteur détachable, image) fusionné
+Fait : vague « Barre » fusionnée dans `integration` le 11/12 : l'îlot devient une barre en verre (haut/bas, hauteur, widgets compacts), vrai verre flouté, aurora multicolore de la pochette, remplacement de la barre des tâches de Windows (Démarrer, apps, secours Ctrl+Alt+Maj+R) ; 388+ tests, build OK
+À tester à la main : la barre combinée (verre + aurora + widgets + apps) avec Spotify, la case « Remplacer la barre des tâches », le bouton Démarrer (ouvre « Rechercher » chez Hugo)
+Prochaine étape : Hugo valide les décisions de la vague Barre (voir Décisions du 11/12), puis fusion dans main et version 1.6.0
+Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md dans main)
 Bloquant : repo privé, l'ami ne peut pas télécharger la release Urgot
 
 ## Décisions
 
+- 2026-12-11 : cocher « Remplacer la barre des tâches » active l'îlot ET le mode barre (Démarrer et apps vivent dans la barre), barre calée sur le bord de l'écran entier
+- 2026-12-11 : verre de l'îlot par défaut = fond d'écran flouté (zéro coût, visible dans OBS) ; « flou réel » en option (rend l'îlot invisible dans les captures)
+- 2026-12-11 : widgets de la barre propres à chaque profil (champ `bar` du widget), seulement ceux dont le manifest a `bar`
 - 2026-11-04 : branche `urgot` séparée, jamais fusionnée dans main (la version de base ne doit pas changer)
 - 2026-11-19 : nouvelles fonctionnalités dans une branche + worktree chacune, fusionnées d'abord dans une branche d'intégration (sessions parallèles, main reste publiable)
 - 2026-12-11 : onde de l'Îlot dessinée sur un canvas, seule exception à « animations sur transform/opacity » (pas de mise en page, s'arrête au silence)
@@ -24,6 +26,7 @@ Bloquant : repo privé, l'ami ne peut pas télécharger la release Urgot
 
 ## Journal
 
+- 2026-12-11 : vague Barre relancée après la limite d'usage (4 agents : bar, taskbar, aurora, glass) et fusionnée dans `integration` (conflits « garder les deux », verre posé sur barre/capsules/menu, Démarrer + apps déplacés dans la barre, onde selon le bord) → test à la main, décisions, main + 1.6.0.
 - 2026-12-11 : 3 agents (island-wave, island-music, island-actions) fusionnés dans `integration` (conflits « garder les deux », `islandMusic` de actions renommé `islandPlayer`), 370 tests, rendu combiné vérifié → test à la main du glisser-déposer, design de l'Îlot.
 - 2026-12-11 : `npm run dev:test` (profil de test à part, plugin d'exemple) + menu Debug (îlot, pop-ups système, Claude Code, annonces, barre de jeu) ; test en vrai de `integration` OK, téléphone non testé (réseau Windows « Public ») → commit puis main + 1.6.0.
 - 2026-11-22 : branches bridge, media-plus, clipboard-plus, widgets-6, winnotify, gamebar, capture, desktop-pins finies (CHANGELOG/README, test webm sans Buffer) et commitées → revue, intégration, hud.
