@@ -12,6 +12,55 @@ import { detachPlayer } from './islandActions'
 import { simulateIslandMusic, stopIslandMusicSimulation } from './islandMusic'
 import { notifyTest } from './notify'
 import { simulateWave } from './wave' // --- wave ---
+// --- bar ---
+import { BAR_HEIGHT, MAX_BAR } from '../shared/bar'
+import type { IslandSettings, Settings } from '../shared/model'
+import { data } from './data'
+import { send } from './window'
+
+// --- bar ---
+type Update = (patch: Partial<Settings>) => void
+
+// Barre : bascules de forme, bord et hauteur, widgets d'exemple, widget qui plante.
+function barItems(update: Update): MenuItemConstructorOptions[] {
+  const island = (patch: Partial<IslandSettings>): void =>
+    update({ island: { ...data.settings.island, enabled: true, ...patch } })
+  const add = (type: string, settings?: Record<string, unknown>): void =>
+    send('photon:barPatch', { kind: 'add', type, at: MAX_BAR, ...(settings && { settings }) })
+  const heights = [BAR_HEIGHT.min, BAR_HEIGHT.default, BAR_HEIGHT.max]
+  return [
+    {
+      label: 'Barre : basculer îlot / barre',
+      click: () => island({ layout: data.settings.island.layout === 'bar' ? 'island' : 'bar' })
+    },
+    {
+      label: 'Barre : bord haut / bas',
+      click: () => island({ edge: data.settings.island.edge === 'top' ? 'bottom' : 'top' })
+    },
+    {
+      label: 'Barre : hauteur suivante (40, 56, 80 px)',
+      click: () => {
+        const next = heights.find((h) => h > data.settings.island.height) ?? heights[0]
+        island({ height: next })
+      }
+    },
+    {
+      label: "Barre : ajouter des widgets d'exemple",
+      click: () => {
+        add('clock')
+        add('weather', { city: 'Lyon' })
+        add('spotify')
+        add('system')
+        add('volume')
+      }
+    },
+    // Réglage lu par src/renderer/island/BarCapsule.svelte : l'erreur reste dans sa capsule.
+    {
+      label: 'Barre : ajouter un widget qui plante',
+      click: () => add('network', { debugCrash: true })
+    }
+  ]
+}
 
 export const debugEnabled = (): boolean =>
   !app.isPackaged || process.argv.includes('--photon-debug')
@@ -51,7 +100,7 @@ function claude(event: HookEvent['event'], type = '', message = ''): void {
   onHook({ session: 'debug-session', folder: 'ergo-app', event, type, message })
 }
 
-export function debugMenu(): MenuItemConstructorOptions[] {
+export function debugMenu(update?: Update): MenuItemConstructorOptions[] {
   if (!debugEnabled()) return []
   const items: MenuItemConstructorOptions[] = [
     {
@@ -93,7 +142,9 @@ export function debugMenu(): MenuItemConstructorOptions[] {
               label: 'Musique : simuler un morceau (pochette + paroles)',
               click: simulateIslandMusic
             },
-            { label: 'Musique : arrêter la simulation', click: stopIslandMusicSimulation }
+            { label: 'Musique : arrêter la simulation', click: stopIslandMusicSimulation },
+            // --- bar ---
+            ...(update ? barItems(update) : [])
           ]
         },
         {

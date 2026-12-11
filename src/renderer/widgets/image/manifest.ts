@@ -13,7 +13,8 @@ const manifest: WidgetManifest<ImageSettings> = {
   icon: ImageIcon,
   size: { w: 3, h: 3, minW: 1, minH: 1 },
   defaults: { image: '', fit: 'cover' },
-  component: Picture
+  component: Picture,
+  bar: { width: 100 } // capsule de la barre
 }
 
 export default manifest

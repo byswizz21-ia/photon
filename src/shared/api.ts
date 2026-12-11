@@ -6,6 +6,7 @@ import type { AgentSession, Tile } from './bridge'
 import type { CallState } from './call'
 import type { WinNotifyState } from './winnotify'
 import type { PluginInfo } from './plugins'
+import type { BarPatch } from './bar' // --- bar ---
 
 export interface AppState {
   settings: Settings
@@ -774,6 +775,7 @@ export interface PhotonApi {
   // réponse arrive par onDeskPatch, comme les gestes faits dans les fenêtres épinglées.
   deskPin(id: string, width: number, height: number): void
   onDeskPatch(callback: (patch: DeskPatch) => void): () => void
+  onBarPatch(callback: (patch: BarPatch) => void): () => void // --- bar --- geste fait dans la barre
   onShared(callback: (update: SharedUpdate) => void): () => void // donnée partagée enregistrée ailleurs
   // Fenêtre d'un widget épinglé seulement.
   deskWidget(): Promise<string | null>

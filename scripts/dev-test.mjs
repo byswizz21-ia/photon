@@ -1,7 +1,7 @@
 // npm run dev:test : lance Photon en dev sur un dossier de données à part (%TEMP%\photon-test),
 // sans jamais toucher au vrai Photon ni à ses profils. Le profil « Test » contient les nouveaux
-// widgets ; Îlot, point d'entrée local, notifications Windows, barre de jeu et plugins sont
-// activés. Mode debug : clic droit sur l'icône de la zone de notification › Debug.
+// widgets ; Îlot (en barre en bas, avec quelques widgets), point d'entrée local, notifications
+// Windows, barre de jeu et plugins sont activés. Mode debug : clic droit sur l'icône de la zone de notification › Debug.
 // Raccourcis : Ctrl+Alt+Espace (Photon), Ctrl+Shift+Espace (barre), pour ne pas voler ceux du
 // vrai Photon. Barre de jeu : s'affiche quand le Bloc-notes est au premier plan.
 // npm run dev:test -- --reset : repart d'un profil neuf. Autres options : passées à electron-vite.
@@ -39,6 +39,15 @@ const WIDGETS = [
   ['spotify', 6, 2]
 ]
 
+// Widgets de la barre (îlot en mode barre) : [type, largeur en px, réglages].
+const BAR_WIDGETS = [
+  ['clock', 150],
+  ['weather', 150, { city: 'Lyon' }],
+  ['spotify', 230],
+  ['system', 200],
+  ['pomodoro', 130]
+]
+
 // Rangement simple de gauche à droite, ligne par ligne.
 function layout() {
   let x = 0
@@ -74,7 +83,7 @@ function writeProfile() {
     mode: 'window',
     activeProfile: 'test',
     introSeen: true,
-    island: { enabled: true, screen: 'primary' },
+    island: { enabled: true, screen: 'primary', layout: 'bar', edge: 'bottom' },
     bridge: { enabled: true, port: 47616, token: TOKEN },
     windowsNotifications: { enabled: true, relay: [] },
     gameBar: { enabled: true, trigger: 'apps', apps: ['notepad.exe'] },
@@ -87,7 +96,19 @@ function writeProfile() {
     theme: null,
     focus: false,
     auto: { apps: [], hours: null },
-    widgets: layout()
+    widgets: [
+      ...layout(),
+      ...BAR_WIDGETS.map(([type, width, settings = {}], order) => ({
+        id: `bar-${type}`,
+        type,
+        x: 0,
+        y: 0,
+        w: 1,
+        h: 1,
+        settings,
+        bar: { order, width }
+      }))
+    ]
   }
   writeFileSync(join(dir, 'settings.json'), JSON.stringify(settings, null, 2))
   writeFileSync(join(dir, 'profiles', 'test.json'), JSON.stringify(profile, null, 2))

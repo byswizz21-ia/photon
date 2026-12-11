@@ -5,6 +5,7 @@ import WaveformIcon from 'phosphor-svelte/lib/WaveformIcon'
 import { MUSIC_DEFAULTS, musicMinSize, type MusicSettings } from '../../lib/MusicPlayer.svelte'
 import type { WidgetManifest } from '../types'
 import Deezer from './Deezer.svelte'
+import BarDeezer from './BarDeezer.svelte'
 
 const manifest: WidgetManifest<MusicSettings> = {
   name: 'Deezer',
@@ -14,7 +15,8 @@ const manifest: WidgetManifest<MusicSettings> = {
   size: { w: 4, h: 2, minW: 2, minH: 2 },
   defaults: MUSIC_DEFAULTS,
   minSize: musicMinSize,
-  component: Deezer
+  component: Deezer,
+  bar: { width: 230, component: BarDeezer } // capsule de la barre
 }
 
 export default manifest

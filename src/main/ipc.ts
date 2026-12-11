@@ -130,6 +130,7 @@ import {
 } from './recorder'
 import { drawerBounds, drawerCommand, drawerOpen } from './webdrawer'
 import { deskPin, deskResize, deskSave, deskUnpin, deskWidget, refreshDesks } from './desk'
+import { refreshBar } from './island' // --- bar ---
 import { openPluginsDir, plugins } from './plugins'
 
 interface IpcActions {
@@ -211,6 +212,7 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:saveTheme', async (raw) => {
     await saveTheme(raw) // validé par parseTheme
     refreshDesks()
+    refreshBar() // --- bar ---
   })
   handle('photon:saveProfile', async (raw) => {
     await saveProfile(raw) // validé par parseProfile
@@ -229,6 +231,7 @@ export function registerIpc(actions: IpcActions): void {
     syncWinNotify()
     syncRecorder() // raccourci du widget Enregistrer
     refreshDesks()
+    refreshBar() // --- bar ---
   })
   // Profil changé : agendas et lecteurs de musique suivent les widgets du nouveau profil.
   const switched = (ok: boolean): AppState | null => {
@@ -248,6 +251,7 @@ export function registerIpc(actions: IpcActions): void {
     syncWinNotify()
     syncRecorder()
     refreshDesks()
+    refreshBar() // --- bar ---
     return { ...data }
   }
   handle('photon:switchProfile', async (id) => switched(await switchProfile(id)))

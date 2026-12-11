@@ -5,6 +5,8 @@ export default defineConfig({
   main: {},
   preload: {
     build: {
+      // Préchargements en sandbox : un fichier chacun, sans morceau partagé (island importe index).
+      isolatedEntries: true,
       rollupOptions: {
         // player : préchargement des lecteurs de musique cachés (src/main/music.ts)
         // toast : fenêtre des notifications (src/main/toast.ts)

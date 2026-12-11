@@ -25,6 +25,7 @@
   import { importedFamily, importedFontName, resolvedAccent } from './apply.svelte'
   import BridgeSettings from './BridgeSettings.svelte'
   import IslandImageSetting from './IslandImageSetting.svelte' // --- actions ---
+  import { BAR_HEIGHT } from '../../shared/bar' // --- bar ---
   import {
     GAMEBAR_ITEMS,
     GAMEBAR_SHORTCUTS,
@@ -737,23 +738,65 @@
         checked={island.enabled}
         onchange={(event) => patchIsland({ enabled: event.currentTarget.checked })}
       />
-      <span>Îlot en haut de l'écran</span>
+      <span>Îlot ou barre sur le bord de l'écran</span>
       <small>Heure, musique et minuteur toujours visibles ; survol pour les contrôles</small>
     </label>
     {#if island.enabled}
+      <!-- --- bar --- -->
       <div class="field">
-        <span class="line" aria-hidden="true">Forme</span>
+        <span class="line" aria-hidden="true">Affichage</span>
         {@render segmented(
-          "Forme de l'îlot",
-          'islandShape',
+          "Affichage de l'îlot",
+          'islandLayout',
           [
-            ['float', 'Îlot flottant'],
-            ['notch', 'Encoche']
+            ['island', 'Îlot'],
+            ['bar', 'Barre']
           ],
-          island.shape,
-          (id) => patchIsland({ shape: id === 'notch' ? 'notch' : 'float' })
+          island.layout,
+          (id) => patchIsland({ layout: id === 'bar' ? 'bar' : 'island' })
         )}
+        {#if island.layout === 'bar'}
+          <small>Crayon au bout de la barre : ajouter, ranger et élargir des widgets</small>
+        {/if}
       </div>
+      {#if island.layout === 'bar'}
+        <div class="field">
+          <span class="line" aria-hidden="true">Bord</span>
+          {@render segmented(
+            'Bord de la barre',
+            'islandEdge',
+            [
+              ['top', 'En haut'],
+              ['bottom', 'En bas']
+            ],
+            island.edge,
+            (id) => patchIsland({ edge: id === 'top' ? 'top' : 'bottom' })
+          )}
+        </div>
+        {@render range(
+          'Hauteur de la barre',
+          island.height,
+          BAR_HEIGHT.min,
+          BAR_HEIGHT.max,
+          2,
+          px,
+          (height) => patchIsland({ height })
+        )}
+      {:else}
+        <div class="field">
+          <span class="line" aria-hidden="true">Forme</span>
+          {@render segmented(
+            "Forme de l'îlot",
+            'islandShape',
+            [
+              ['float', 'Îlot flottant'],
+              ['notch', 'Encoche']
+            ],
+            island.shape,
+            (id) => patchIsland({ shape: id === 'notch' ? 'notch' : 'float' })
+          )}
+        </div>
+      {/if}
       <label class="field">
         <span class="line">Écran de l'îlot</span>
         <select
@@ -767,7 +810,7 @@
         </select>
       </label>
       <IslandImageSetting />
-      {#if island.shape === 'float'}
+      {#if island.shape === 'float' && island.layout !== 'bar'}
         {@render range('Distance du bord', island.offset, 0, 64, 1, px, (offset) =>
           patchIsland({ offset })
         )}

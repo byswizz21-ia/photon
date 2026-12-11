@@ -36,7 +36,7 @@ import { startFeeds } from './feeds'
 import { stopScripts } from './scripts'
 import { createToasts } from './toast'
 // --- Îlot ---
-import { startIsland, syncIsland } from './island'
+import { refreshBar, startIsland, syncIsland } from './island'
 import { syncHud } from './hud'
 import { startIslandActions } from './islandActions'
 import { syncBridge } from './bridge'
@@ -110,6 +110,7 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   refreshTray(activeShortcut)
   send('photon:settings', settings)
   refreshDesks() // widgets sur le bureau : réglages et widgets externes à jour
+  refreshBar() // --- bar ---
   return settings
 }
 

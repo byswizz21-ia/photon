@@ -11,6 +11,7 @@
   import Logo from './lib/Logo.svelte'
   import { flushShared, syncShared } from './lib/shared.svelte'
   import { applyDeskPatch } from './desk/pins'
+  import { applyBar } from './grid/barWidgets' // --- bar ---
   import Profiles from './profiles/Profiles.svelte'
   import { reveal } from './reveal'
   import { clickSound, play, preloadSounds, soundOnChange } from './sound.svelte'
@@ -71,10 +72,12 @@
     const offSwitch = window.photon.onSwitchTo(switchProfile) // bascule auto
     const offPlace = window.photon.onPlace((next) => (place = next))
     const offDesk = window.photon.onDeskPatch(applyDeskPatch) // widgets sur le bureau
+    const offBar = window.photon.onBarPatch(applyBar) // --- bar --- widgets de la barre
     const offShared = syncShared()
     window.photon.ready()
     return () => {
       offDesk()
+      offBar()
       offShared()
       offShow()
       offHide()

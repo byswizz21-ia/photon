@@ -71,7 +71,10 @@
   let grid: GridStack | undefined
 
   // Seuls les widgets dont le dossier existe s'affichent ; les autres restent dans le profil.
-  const items = $derived(app.profile.widgets.filter((w) => Object.hasOwn(widgets, w.type)))
+  // Ceux de la barre (champ bar) s'affichent dans la barre seulement.
+  const items = $derived(
+    app.profile.widgets.filter((w) => Object.hasOwn(widgets, w.type) && !w.bar)
+  )
 
   // Profil affiché par cette grille : remontée à chaque bascule (App.svelte). Une sauvegarde qui
   // arrive après la bascule (glisser fini juste avant) ne touche pas le nouveau profil.

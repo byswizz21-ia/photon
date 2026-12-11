@@ -39,4 +39,7 @@ export interface WidgetManifest<S extends WidgetSettings = WidgetSettings> {
   // null : celle de `size`. La grille la convertit en cases et agrandit la carte si besoin.
   minSize?(settings: S): { width: number; height: number } | null
   component: Component<WidgetProps<S>>
+  // Optionnel : proposé dans la barre (src/renderer/island/Bar.svelte), capsule d'une ligne de
+  // `width` px. component : version compacte ; absente, le composant normal remplit la capsule.
+  bar?: { width: number; component?: Component<WidgetProps<S>> }
 }

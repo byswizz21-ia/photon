@@ -1,5 +1,6 @@
 // Îlot (src/main/island.ts) : ce que reçoit la fenêtre de l'îlot, et ses règles (testées).
-import type { MusicCommand, PomodoroState, ToastLook } from './api'
+import type { AppState, MusicCommand, PomodoroState, ToastLook } from './api'
+import type { BarPatch } from './bar' // --- bar ---
 import type { IslandLyrics } from './islandLyrics'
 import type { IslandRule, IslandSettings } from './model'
 import type { IslandWave } from './wave' // --- wave ---
@@ -40,6 +41,10 @@ export interface IslandView {
   // --- music ---
   cover: string // pochette réduite (data URL ~32 px) pour la teinte ; '' : accent du thème
   lyrics: IslandLyrics | null // paroles synchronisées du morceau (réglage « Paroles en direct »)
+  // --- bar ---
+  layout: IslandSettings['layout']
+  edge: IslandSettings['edge']
+  height: number // px, hauteur de la barre
 }
 
 export type IslandMusicCommand = Extract<MusicCommand, 'toggle' | 'next' | 'previous'>
@@ -57,6 +62,9 @@ export interface IslandApi {
   pathForFile(file: File): string // fichier glissé depuis l'Explorateur → son chemin
   drop(paths: string[]): void // fichiers déposés sur l'îlot → Étagère (validés côté Windows)
   detach(): void // lecteur affiché → widget épinglé sur le bureau
+  // --- bar ---
+  onState(callback: (state: AppState) => void): () => void // état de Photon après chaque enregistrement
+  barPatch(patch: BarPatch): void // geste fait dans la barre (ajout, rangement, largeur, réglages)
 }
 
 declare global {

@@ -30,6 +30,14 @@
     l'îlot prennent la teinte de la pochette, en douceur d'un morceau à l'autre. **Paroles en
     direct** : la ligne chantée remplace le titre au repos et s'affiche dans la carte ouverte.
     Réglages › Îlot › Musique dans l'îlot (paroles : comme les widgets de musique par défaut).
+  - **L'îlot devient une barre** (Réglages › Îlot › Affichage : Barre) : une bande de verre sur
+    tout le bord de l'écran, en haut ou en bas, de 40 à 80 px de haut. L'îlot garde tout ce qu'il
+    sait faire au centre, et la barre accueille les **widgets de Photon en capsules d'une ligne** :
+    Horloge, Météo, Spotify, Deezer, YT Music, SoundCloud, Système, Son, Réseau, Batteries,
+    Pomodoro, Agenda et Image. Crayon au bout de la barre : ajouter, ranger en glissant, élargir
+    à la poignée, retirer. **Glisse une image depuis l'Explorateur sur la barre** : elle devient
+    un widget Image à l'endroit du dépôt. Un widget qui plante n'affiche son erreur que dans sa
+    capsule. La barre est enregistrée dans le profil, à côté de la grille.
 - **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur
   127.0.0.1, avec un jeton. `POST /notify` affiche une notification, `POST /tile` remplit le
   nouveau widget **Tuiles**. Exemple PowerShell prêt à copier.

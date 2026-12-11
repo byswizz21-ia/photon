@@ -11,6 +11,7 @@ import {
   type GameBarSettings
 } from './gamebar'
 import { WAVE_STRENGTH } from './wave' // --- wave ---
+import { BAR_HEIGHT, parseBarSlot, type BarEdge, type BarSlot } from './bar' // --- bar ---
 
 export type WindowMode = 'fullscreen' | 'window'
 
@@ -67,6 +68,10 @@ export interface IslandSettings {
   // --- music ---
   cover: boolean // îlot teinté par la pochette du morceau en cours
   lyrics: 'auto' | 'on' | 'off' // paroles en direct ; auto : comme les widgets de musique
+  // --- bar ---
+  layout: 'island' | 'bar' // pilule seule, ou barre en verre sur tout le bord (widgets dedans)
+  edge: BarEdge // bord de la barre
+  height: number // px, hauteur de la barre (BAR_HEIGHT)
 }
 
 export const defaultIsland = (): IslandSettings => ({
@@ -84,7 +89,11 @@ export const defaultIsland = (): IslandSettings => ({
   image: '',
   // --- music ---
   cover: true,
-  lyrics: 'auto'
+  lyrics: 'auto',
+  // --- bar ---
+  layout: 'island',
+  edge: 'bottom',
+  height: BAR_HEIGHT.default
 })
 
 const ISLAND_RULES = ['show', 'dot', 'hide'] as const
@@ -119,7 +128,11 @@ function parseIsland(v: unknown): IslandSettings {
     image: typeof v.image === 'string' && ISLAND_IMAGE.test(v.image) ? v.image : d.image,
     // --- music ---
     cover: v.cover !== false,
-    lyrics: oneOf(v.lyrics, ['auto', 'on', 'off'], d.lyrics)
+    lyrics: oneOf(v.lyrics, ['auto', 'on', 'off'], d.lyrics),
+    // --- bar ---
+    layout: oneOf(v.layout, ['island', 'bar'], d.layout),
+    edge: oneOf(v.edge, ['top', 'bottom'], d.edge),
+    height: int(v.height, BAR_HEIGHT.min, BAR_HEIGHT.max, d.height)
   }
 }
 
@@ -241,6 +254,7 @@ export interface WidgetInstance {
   h: number
   settings: Record<string, unknown>
   desk?: Bounds // épinglé sur le bureau : position et taille de sa fenêtre (px, écran virtuel)
+  bar?: BarSlot // dans la barre (src/shared/bar.ts), pas dans la grille
 }
 
 // Bascule automatique vers un profil (réglage autoProfiles) : au lancement d'une de ces apps,
@@ -549,8 +563,9 @@ export function parseDesk(v: unknown): Bounds | null {
 
 function parseWidget(v: unknown): WidgetInstance | null {
   if (!isObject(v) || typeof v.id !== 'string' || !v.id || !isName(v.type)) return null
-  const { desk: rawDesk, ...rest } = v
+  const { desk: rawDesk, bar: rawBar, ...rest } = v
   const desk = parseDesk(rawDesk)
+  const bar = parseBarSlot(rawBar)
   return {
     ...rest, // champs d'une autre version de Photon : gardés tels quels, ignorés ici
     id: v.id,
@@ -560,7 +575,8 @@ function parseWidget(v: unknown): WidgetInstance | null {
     w: int(v.w, 1, 12, 1),
     h: int(v.h, 1, 100, 1),
     settings: isObject(v.settings) ? v.settings : {},
-    ...(desk && { desk })
+    ...(desk && { desk }),
+    ...(bar && { bar })
   }
 }
 
