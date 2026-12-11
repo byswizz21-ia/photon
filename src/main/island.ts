@@ -10,7 +10,8 @@ import {
   screen,
   type Display,
   type IpcMainEvent,
-  type Rectangle
+  type Rectangle,
+  type WebContents
 } from 'electron'
 import { join } from 'node:path'
 import { MUSIC_SERVICES, type MusicService, type ToastLook } from '../shared/api'
@@ -335,3 +336,11 @@ export function hideIslandActivity(id: string): void {
   activities.delete(id)
   render()
 }
+
+// --- actions ---
+// Pour src/main/islandActions.ts : expéditeur légitime, et lecteur affiché par l'îlot.
+export const isIslandSender = (sender: WebContents): boolean =>
+  slots.some((s) => !s.win.isDestroyed() && s.win.webContents === sender)
+
+export const islandMusic = (): { service: MusicService; playing: boolean } | null =>
+  musicService && base?.music ? { service: musicService, playing: base.music.playing } : null

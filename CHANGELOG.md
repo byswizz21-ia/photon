@@ -15,6 +15,8 @@
   - **Pop-ups système** dans l'îlot : volume et son coupé, luminosité (portable), sortie audio
     changée, chargeur branché ou débranché, batterie faible (20 % et 10 %), Verr. Maj et Verr. Num.
     Chacun se coupe dans Réglages › Îlot.
+  - **Molette sur l'îlot = volume** du lecteur en cours (Spotify, Deezer, YT Music, SoundCloud),
+    ou de Windows si rien ne joue : 2 % par cran, affiché aussitôt dans l'îlot.
 - **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur
   127.0.0.1, avec un jeton. `POST /notify` affiche une notification, `POST /tile` remplit le
   nouveau widget **Tuiles**. Exemple PowerShell prêt à copier.

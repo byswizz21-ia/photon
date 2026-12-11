@@ -38,6 +38,7 @@ import { createToasts } from './toast'
 // --- Îlot ---
 import { startIsland, syncIsland } from './island'
 import { syncHud } from './hud'
+import { startIslandActions } from './islandActions'
 import { syncBridge } from './bridge'
 import { loadTiles } from './tiles'
 import { registerMicShortcut } from './mic'
@@ -156,6 +157,7 @@ if (!app.requestSingleInstanceLock()) {
     startFeeds()
     startIsland(win) // Îlot : rien si désactivé
     syncHud()
+    startIslandActions() // molette, dépôt, lecteur détaché
     // --- Point d'entrée local et micro ---
     await loadTiles()
     await syncBridge()

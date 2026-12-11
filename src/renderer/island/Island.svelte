@@ -21,6 +21,9 @@
   import TimerIcon from 'phosphor-svelte/lib/TimerIcon'
   import type { IslandMusicCommand, IslandView } from '../../shared/island'
   import { fontStack } from '../theme/apply.svelte'
+  // --- actions ---
+  import CardActivity from './CardActivity.svelte'
+  import WheelVolume from './WheelVolume.svelte'
 
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
 
@@ -128,6 +131,7 @@
   onmouseleave={() => setInside(false)}
   onvisibilitychange={reset}
 />
+<WheelVolume />
 
 {#if view}
   <div
@@ -191,12 +195,7 @@
         <span class="big">{time.format(now)}</span>
         <span class="muted">{day.format(now)}</span>
       </div>
-      {#if view.activity}
-        <div class="row">
-          <span class="title">{view.activity.title}</span>
-          {#if view.activity.body}<span class="muted">{view.activity.body}</span>{/if}
-        </div>
-      {/if}
+      {#if view.activity}<CardActivity activity={view.activity} />{/if}
       {#if music}
         <div class="row music">
           <span class="text">

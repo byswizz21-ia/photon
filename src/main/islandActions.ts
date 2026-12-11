@@ -1,0 +1,68 @@
+// Îlot interactif (src/main/island.ts) : ce que l'on fait AVEC la pilule, pas ce qu'elle montre.
+// Molette : volume du lecteur affiché s'il joue, sinon volume de Windows. Les crans arrivent un
+// par un et sont regroupés : un seul aller-retour natif à la fois, puis une courte pause.
+import { ipcMain, type IpcMainEvent } from 'electron'
+import { MUSIC_SERVICES, type MusicService } from '../shared/api'
+import { nextVolume, volumeActivity, WHEEL } from '../shared/islandActions'
+import { audio, audioVolume } from './audio'
+import { isIslandSender, islandMusic, showIslandActivity } from './island'
+import { musicState, musicVolume } from './music'
+
+const GROUP_MS = 80 // crans arrivés pendant ce temps : envoyés ensemble
+const KNOWN_MS = 2000 // volume gardé en mémoire d'un envoi à l'autre (pas relu à chaque cran)
+
+let pending = 0
+let flushing = false
+let known: { key: string; level: number; at: number } | null = null
+
+const delay = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
+
+// Volume actuel ; null : illisible (Spotify ne joue sur aucune sortie : -1).
+async function readLevel(service: MusicService | null): Promise<number | null> {
+  const level = service ? (await musicState(service)).track?.volume : (await audio())?.volume
+  return typeof level === 'number' && level >= 0 ? level : null
+}
+
+async function apply(steps: number): Promise<void> {
+  const music = islandMusic()
+  let service = music?.playing ? music.service : null
+  let level =
+    known && known.key === (service ?? '') && Date.now() - known.at < KNOWN_MS
+      ? known.level
+      : await readLevel(service)
+  if (level === null && service) {
+    service = null
+    level = await readLevel(null)
+  }
+  if (level === null) return
+  const next = nextVolume(level, steps)
+  known = { key: service ?? '', level: next, at: Date.now() }
+  showIslandActivity(volumeActivity(service ? MUSIC_SERVICES[service] : 'Volume', next))
+  if (next === level) return
+  if (service) await musicVolume(service, next)
+  else await audioVolume(next)
+}
+
+async function flush(): Promise<void> {
+  flushing = true
+  try {
+    while (pending !== 0) {
+      const steps = pending
+      pending = 0
+      await apply(steps).catch((error: unknown) => console.warn('[photon] molette :', error))
+      await delay(GROUP_MS)
+    }
+  } finally {
+    flushing = false
+  }
+}
+
+function wheel(event: IpcMainEvent, steps: unknown): void {
+  if (!isIslandSender(event.sender) || typeof steps !== 'number' || !Number.isInteger(steps)) return
+  pending = Math.max(-WHEEL.maxSteps, Math.min(WHEEL.maxSteps, pending + steps))
+  if (!flushing) void flush()
+}
+
+export function startIslandActions(): void {
+  ipcMain.on('island:wheel', wheel)
+}

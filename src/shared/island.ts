@@ -43,6 +43,8 @@ export interface IslandApi {
   hover(inside: boolean): void // souris sur la pilule : la fenêtre capte les clics
   open(): void // ouvre (ou cache) Photon
   music(command: IslandMusicCommand): void
+  // --- actions ---
+  wheel(steps: number): void // crans de molette (+ = plus fort) : volume
 }
 
 declare global {
