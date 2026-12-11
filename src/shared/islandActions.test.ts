@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dropActivity, nextVolume, wheelSteps } from './islandActions'
+import { detachActivity, detachPlan, dropActivity, nextVolume, wheelSteps } from './islandActions'
 
 describe('wheelSteps', () => {
   it('un cran de souris vers le haut = +1', () => {
@@ -40,5 +40,30 @@ describe('dropActivity', () => {
     expect(dropActivity(1, 1).title).toBe("1 fichier sur l'Étagère")
     expect(dropActivity(3, 4).title).toBe("3 fichiers sur l'Étagère")
     expect(dropActivity(0, 2).title).toBe("Rien d'ajouté")
+  })
+})
+
+describe('detachPlan', () => {
+  const desk = { x: 0, y: 0, width: 300, height: 200 }
+
+  it('réutilise le widget du service, épinglé ou non', () => {
+    expect(detachPlan([{ id: 'a', type: 'spotify' }], 'spotify', 8)).toEqual({
+      do: 'pin',
+      id: 'a'
+    })
+    expect(detachPlan([{ id: 'a', type: 'spotify', desk }], 'spotify', 8)).toEqual({
+      do: 'already'
+    })
+  })
+
+  it('en crée un sinon, sauf bureau plein', () => {
+    expect(detachPlan([{ id: 'a', type: 'deezer' }], 'spotify', 8)).toEqual({ do: 'add' })
+    expect(detachPlan([{ id: 'a', type: 'clock', desk }], 'spotify', 1)).toEqual({ do: 'full' })
+  })
+
+  it("dit ce qui s'est passé", () => {
+    expect(detachActivity({ do: 'add' }, 'Spotify').title).toBe('Lecteur posé sur le bureau')
+    expect(detachActivity({ do: 'already' }, 'Spotify').title).toBe('Déjà sur le bureau')
+    expect(detachActivity({ do: 'full' }, 'Spotify').title).toBe('Bureau plein')
   })
 })

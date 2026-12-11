@@ -838,6 +838,9 @@ export interface DeskPatch {
   id: string
   desk?: Bounds | null
   settings?: Record<string, unknown>
+  // Îlot › lecteur détaché : type de widget à épingler (id ignoré) ; celui du profil s'il y est,
+  // sinon un nouveau, ajouté à la grille.
+  add?: string
 }
 
 // Widget à afficher par une fenêtre épinglée (null : aucun, fenêtre cachée) et état à jour.

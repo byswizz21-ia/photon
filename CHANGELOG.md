@@ -19,6 +19,9 @@
     ou de Windows si rien ne joue : 2 % par cran, affiché aussitôt dans l'îlot.
   - **Dépose des fichiers sur l'îlot** depuis l'Explorateur : ils vont sur l'Étagère (l'îlot
     s'élargit en zone de dépôt, puis dit combien de fichiers sont arrivés).
+  - **Détacher le lecteur** : depuis la carte de l'îlot (bouton, ou glisser la ligne du morceau
+    vers le bas), le lecteur en cours se pose sur le bureau en widget épinglé. Jamais en double :
+    le widget du profil est réutilisé, ou ajouté s'il n'y en a pas.
 - **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur
   127.0.0.1, avec un jeton. `POST /notify` affiche une notification, `POST /tile` remplit le
   nouveau widget **Tuiles**. Exemple PowerShell prêt à copier.

@@ -8,6 +8,7 @@ import { onHook } from './agents'
 import { announce, withdraw } from './announce'
 import { toggleGameBar } from './gamebar'
 import { hideIslandActivity, showIslandActivity } from './island'
+import { detachPlayer } from './islandActions'
 import { notifyTest } from './notify'
 
 export const debugEnabled = (): boolean =>
@@ -74,7 +75,13 @@ export function debugMenu(): MenuItemConstructorOptions[] {
                   sticky: true
                 })
             },
-            { label: 'Retirer la collante', click: () => hideIslandActivity('debug-sticky') }
+            { label: 'Retirer la collante', click: () => hideIslandActivity('debug-sticky') },
+            // Sans musique en cours : ce que fait le bouton « Poser sur le bureau » de la carte.
+            {
+              label: 'Poser le lecteur Spotify sur le bureau',
+              click: () => detachPlayer('spotify')
+            },
+            { label: 'Poser le lecteur Deezer sur le bureau', click: () => detachPlayer('deezer') }
           ]
         },
         {

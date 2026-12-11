@@ -1,5 +1,5 @@
-// Îlot interactif (src/main/islandActions.ts) : molette = volume, fichiers déposés sur l'Étagère.
-// Logique pure, testée sans Windows.
+// Îlot interactif (src/main/islandActions.ts) : molette = volume, fichiers déposés sur l'Étagère,
+// lecteur posé sur le bureau. Logique pure, testée sans Windows.
 import type { IslandActivity } from './island'
 
 // Molette : 100 px par cran (souris Windows), un cran = 2 %, 10 crans au plus par envoi groupé.
@@ -48,4 +48,27 @@ export function dropActivity(added: number, dropped: number): IslandActivity {
     title: "Rien d'ajouté",
     body: dropped > 0 ? "Déjà sur l'Étagère, ou dossier" : undefined
   }
+}
+
+// Lecteur détaché de l'îlot : widget du service déjà dans le profil (jamais de doublon), épinglé
+// ou non, sinon un nouveau ; le bureau a 8 places au plus.
+export type DetachPlan =
+  { do: 'already' } | { do: 'full' } | { do: 'pin'; id: string } | { do: 'add' }
+
+export function detachPlan(
+  widgets: { id: string; type: string; desk?: unknown }[],
+  type: string,
+  maxDesk: number
+): DetachPlan {
+  const found = widgets.find((w) => w.type === type)
+  if (found?.desk) return { do: 'already' }
+  if (widgets.filter((w) => w.desk).length >= maxDesk) return { do: 'full' }
+  return found ? { do: 'pin', id: found.id } : { do: 'add' }
+}
+
+export function detachActivity(plan: DetachPlan, player: string): IslandActivity {
+  const base = { id: 'island-detach', kind: 'desk', durationMs: 2500 }
+  if (plan.do === 'already') return { ...base, title: 'Déjà sur le bureau', body: player }
+  if (plan.do === 'full') return { ...base, title: 'Bureau plein', body: '8 widgets au plus' }
+  return { ...base, title: 'Lecteur posé sur le bureau', body: player }
 }

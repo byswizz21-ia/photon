@@ -13,6 +13,7 @@
   import SpeakerSlashIcon from 'phosphor-svelte/lib/SpeakerSlashIcon'
   import SunIcon from 'phosphor-svelte/lib/SunIcon'
   import HourglassIcon from 'phosphor-svelte/lib/HourglassIcon'
+  import MonitorArrowUpIcon from 'phosphor-svelte/lib/MonitorArrowUpIcon'
   import MusicNotesIcon from 'phosphor-svelte/lib/MusicNotesIcon'
   import PauseIcon from 'phosphor-svelte/lib/PauseIcon'
   import PlayIcon from 'phosphor-svelte/lib/PlayIcon'
@@ -24,6 +25,7 @@
   import { fontStack } from '../theme/apply.svelte'
   // --- actions ---
   import CardActivity from './CardActivity.svelte'
+  import DetachPlayer from './DetachPlayer.svelte'
   import DropZone from './DropZone.svelte'
   import WheelVolume from './WheelVolume.svelte'
 
@@ -40,7 +42,8 @@
     'battery-low': BatteryWarningIcon,
     caps: ArrowFatLinesUpIcon,
     num: NumpadIcon,
-    shelf: TrayArrowDownIcon // fichiers déposés sur l'îlot
+    shelf: TrayArrowDownIcon, // fichiers déposés sur l'îlot
+    desk: MonitorArrowUpIcon // lecteur posé sur le bureau
   }
 
   let view = $state<IslandView | null>(null)
@@ -237,6 +240,7 @@
               <SkipForwardIcon size={16} weight="fill" />
             </button>
           </span>
+          <DetachPlayer />
         </div>
       {/if}
       {#if pomodoro}

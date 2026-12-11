@@ -2,15 +2,27 @@
 // Molette : volume du lecteur affiché s'il joue, sinon volume de Windows. Les crans arrivent un
 // par un et sont regroupés : un seul aller-retour natif à la fois, puis une courte pause.
 // Fichiers déposés sur l'îlot : ajoutés à l'Étagère (chemins validés par shelfAdd).
+// Lecteur détaché : son widget épinglé sur le bureau (src/main/desk.ts).
 import { ipcMain, type IpcMainEvent } from 'electron'
 import { MUSIC_SERVICES, type MusicService } from '../shared/api'
-import { dropActivity, nextVolume, volumeActivity, WHEEL } from '../shared/islandActions'
+import {
+  detachActivity,
+  detachPlan,
+  dropActivity,
+  nextVolume,
+  volumeActivity,
+  WHEEL
+} from '../shared/islandActions'
+import { MAX_DESK } from '../shared/model'
 import { audio, audioVolume } from './audio'
+import { data } from './data'
+import { deskAdd, deskPin } from './desk'
 import { isIslandSender, islandMusic, showIslandActivity } from './island'
 import { musicState, musicVolume } from './music'
 import { shelfAdd } from './shelf'
 
 const GROUP_MS = 80 // crans arrivés pendant ce temps : envoyés ensemble
+const PLAYER_SIZE = { width: 360, height: 200 } // px du lecteur posé sur le bureau
 const KNOWN_MS = 2000 // volume gardé en mémoire d'un envoi à l'autre (pas relu à chaque cran)
 
 let pending = 0
@@ -72,7 +84,23 @@ async function drop(event: IpcMainEvent, paths: unknown): Promise<void> {
   showIslandActivity(dropActivity(added, paths.length))
 }
 
+// Lecteur affiché par l'îlot (même en pause) : son widget sur le bureau, sans doublon.
+function detach(event: IpcMainEvent): void {
+  const music = islandMusic()
+  if (isIslandSender(event.sender) && music) detachPlayer(music.service)
+}
+
+// Aussi appelé par le menu Debug (src/main/debug.ts).
+export function detachPlayer(service: MusicService): void {
+  const plan = detachPlan(data.profile.widgets, service, MAX_DESK)
+  const { width, height } = PLAYER_SIZE
+  if (plan.do === 'pin') deskPin(plan.id, width, height)
+  else if (plan.do === 'add') deskAdd(service, width, height)
+  showIslandActivity(detachActivity(plan, MUSIC_SERVICES[service]))
+}
+
 export function startIslandActions(): void {
   ipcMain.on('island:wheel', wheel)
   ipcMain.on('island:drop', (event, paths) => void drop(event, paths))
+  ipcMain.on('island:detach', detach)
 }
