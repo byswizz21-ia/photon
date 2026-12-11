@@ -1,5 +1,6 @@
-// Onde musicale de l'îlot (src/main/wave.ts, src/renderer/island/IslandWave.svelte) : le bord bas
-// de la pilule ondule au rythme du son. Ici la logique pure : lissage du niveau, forme, faux
+// Onde musicale de l'îlot (src/main/wave.ts, src/renderer/island/IslandWave.svelte) : le bord
+// libre de la pilule ou de la barre (bas si collée en haut, haut si collée en bas) ondule au rythme
+// du son. Ici la logique pure : lissage du niveau, forme, faux
 // signal du menu Debug. Idée reprise de l'« onde sonore » de Lucent Obsidian (MIT), réécrite.
 
 // Ce que la fenêtre de l'îlot reçoit ~20 fois par seconde. null : silence (onde arrêtée).
@@ -17,7 +18,7 @@ export interface WaveState {
 export const WAVE_REST: WaveState = { avg: 0, beat: 0, phase: 0 }
 export const WAVE_POLL_MS = 50 // relevé du niveau par le process principal
 export const WAVE_MAX_LEVELS = 120 // par message : au-delà, l'outil a pris du retard
-export const WAVE_STRENGTH = { min: 0, max: 2, default: 1 }
+export const WAVE_STRENGTH = { min: 0, max: 2, default: 1.5 }
 
 const MAX_DT = 0.05
 const RISE = 70 // montée rapide (coup de grosse caisse)
@@ -38,22 +39,41 @@ export function stepWave(s: WaveState, level: number, playing: boolean, dt: numb
   return { avg, beat, phase }
 }
 
-// Creux de 0 à 1 du bord en x (distance au centre), symétrique, plus fort au milieu.
+const LOBE_PX = 420 // largeur d'une bosse : une barre plus large en a plusieurs, réparties
+const LOBE_SHIFT = 1.9 // décalage de phase d'une bosse à la suivante
+
+// Creux de 0 à 1 du bord en x (distance au centre), symétrique, plus fort au milieu de chaque
+// bosse (une seule pour une pilule, une tous les ~420 px pour une barre large).
 export function waveDepth(x: number, halfWidth: number, phase: number): number {
+  const lobes = Math.max(1, Math.round((2 * halfWidth) / LOBE_PX))
+  const lobe = Math.max(halfWidth, 1) / lobes // demi-largeur d'une bosse
+  const local = ((((x + halfWidth) % (2 * lobe)) + 2 * lobe) % (2 * lobe)) - lobe
+  // Bosses décalées dans le temps selon leur distance au centre : pas de motif tamponné.
+  const index = Math.min(Math.max(Math.floor((x + halfWidth) / (2 * lobe)), 0), lobes - 1)
+  const depth = lobeDepth(local, lobe, phase + LOBE_SHIFT * Math.abs(index - (lobes - 1) / 2))
+  // Plusieurs bosses : chacune retombe à 0 sur ses bords (sinon un cran à la jonction).
+  return lobes > 1 ? depth * (1 - (local / lobe) ** 4) : depth
+}
+
+function lobeDepth(x: number, halfWidth: number, phase: number): number {
   const ax = Math.sqrt(x * x + 40 * 40) // pas de pointe au centre
   const w1 = 0.5 + 0.5 * Math.sin(ax / 30 - 2.3 * phase)
   const w2 = 0.5 + 0.5 * Math.sin(ax / 62 + 1.1 * phase)
   const peaks = 0.6 * w1 * w1 + 0.4 * w2
-  const spread = Math.abs(x) / (0.38 * Math.max(halfWidth, 1))
+  const spread = Math.abs(x) / (0.38 * halfWidth)
   return peaks * (0.15 + 0.85 * Math.exp(-spread * spread))
 }
 
 export interface WaveBox {
   width: number
   height: number
-  radius: number // rayon des coins (pilule : moitié de la hauteur)
-  squareTop: boolean // encoche : haut droit, sans bord
+  radius: number // rayon des coins du bord qui ondule (pilule : moitié de la hauteur)
+  squareTop: boolean // encoche : côté collé au bord de l'écran droit, sans trait
   inset: number // 0 : contour de la boîte ; 0,5 : trait d'1 px dedans
+  // Bord de l'écran où la boîte est collée (défaut 'top' : l'onde bombe vers le bas). 'bottom' :
+  // tout est retourné, l'onde bombe vers le haut dans `room` px ajoutés au-dessus de la boîte.
+  edge?: 'top' | 'bottom'
+  room?: number
 }
 
 export interface WavePaths {
@@ -65,9 +85,12 @@ export interface WavePaths {
 const STEP = 4 // px entre deux points du bord bas
 const r1 = (n: number): string => String(Math.round(n * 10) / 10)
 
-// Pilule dont le bord bas descend de `amp` px au plus (0 : pilule au repos). Les coins arrondis
-// ne bougent pas ; la vague s'éteint en douceur avant eux.
+// Pilule dont le bord libre se creuse de `amp` px au plus (0 : pilule au repos). Les coins
+// arrondis ne bougent pas ; la vague s'éteint en douceur avant eux. Tracé calculé collé en haut,
+// puis retourné si la boîte est collée en bas (y → room + hauteur − y, arcs dans l'autre sens).
 export function wavePaths(box: WaveBox, amp: number, phase: number): WavePaths {
+  const flip = box.edge === 'bottom'
+  const Y = (y: number): string => r1(flip ? (box.room ?? 0) + box.height - y : y)
   const i = box.inset
   const w = box.width - 2 * i
   const h = box.height - 2 * i
@@ -82,18 +105,18 @@ export function wavePaths(box: WaveBox, amp: number, phase: number): WavePaths {
     const t = Math.min(Math.max((flat - Math.abs(x)) / Math.max(r, STEP), 0), 1)
     const fade = t * t * (3 - 2 * t)
     const y = i + h + Math.max(amp, 0) * fade * waveDepth(x, half, phase)
-    return `${r1(i + half + x)} ${r1(y)}`
+    return `${r1(i + half + x)} ${Y(y)}`
   }
 
-  const right = `${r1(i + w)} ${r1(i + h - r)}`
-  const left = `${r1(i)} ${r1(i + h - r)}`
-  const arc = `A ${r1(r)} ${r1(r)} 0 0 1`
+  const right = `${r1(i + w)} ${Y(i + h - r)}`
+  const left = `${r1(i)} ${Y(i + h - r)}`
+  const arc = `A ${r1(r)} ${r1(r)} 0 0 ${flip ? 0 : 1}`
   const edge = `M ${bottom.join(' L ')}`
   const lower = `${right} ${arc} ${bottom.join(' L ')} ${arc} ${left}`
   const outline = box.squareTop
-    ? `M ${r1(i + w)} ${r1(i)} L ${lower} L ${r1(i)} ${r1(i)}`
-    : `M ${r1(i + r)} ${r1(i)} L ${r1(i + w - r)} ${r1(i)} ${arc} ${r1(i + w)} ${r1(i + r)} ` +
-      `L ${lower} L ${r1(i)} ${r1(i + r)} ${arc} ${r1(i + r)} ${r1(i)}`
+    ? `M ${r1(i + w)} ${Y(i)} L ${lower} L ${r1(i)} ${Y(i)}`
+    : `M ${r1(i + r)} ${Y(i)} L ${r1(i + w - r)} ${Y(i)} ${arc} ${r1(i + w)} ${Y(i + r)} ` +
+      `L ${lower} L ${r1(i)} ${Y(i + r)} ${arc} ${r1(i + r)} ${Y(i)}`
   return { fill: `${outline} Z`, outline: box.squareTop ? outline : `${outline} Z`, edge }
 }
 

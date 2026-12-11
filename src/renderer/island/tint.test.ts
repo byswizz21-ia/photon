@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { hslToHex } from '../theme/accent'
 import { contrast, coverColors } from '../lib/music/cover'
+import { coverPalette } from './palette'
 import { tintVars } from './tint'
 
 const ISLAND_GLASS = '#14161d' // --menu-bg-solid, sans sa transparence
@@ -18,11 +19,24 @@ test('sans pochette ou pochette grise : accent du thème, îlot comme sans musiq
     '--island-tint': 'var(--accent)',
     '--island-ink': 'var(--on-accent)',
     '--island-glass': 'var(--menu-bg-solid)',
-    '--island-wave-color': 'var(--accent)'
+    '--island-wave-color': 'var(--accent)',
+    '--island-palette-1': 'var(--accent)',
+    '--island-palette-2': 'var(--accent)',
+    '--island-palette-3': 'var(--accent)',
+    '--island-palette-4': 'var(--accent)'
   }
   expect(tintVars(null)).toEqual(theme)
   const grey = Uint8ClampedArray.from(Array(64).fill([128, 128, 128, 255]).flat())
-  expect(tintVars(coverColors(grey))).toEqual(theme)
+  expect(tintVars(coverColors(grey), coverPalette(grey))).toEqual(theme)
+})
+
+test('palette de la pochette en variables, la teinte à défaut', () => {
+  const pixels = cover(200)
+  const palette = coverPalette(pixels)!
+  const vars = tintVars(coverColors(pixels), palette)
+  expect(vars['--island-palette-1']).toBe(palette.vivid[0])
+  expect(vars['--island-palette-4']).toBe(palette.vivid[3])
+  expect(tintVars(coverColors(pixels))['--island-palette-2']).toBe(vars['--island-tint'])
 })
 
 test('toute teinte de pochette reste lisible sur le verre de l’îlot, et le texte sur le verre teinté', () => {

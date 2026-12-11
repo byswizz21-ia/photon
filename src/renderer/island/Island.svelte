@@ -35,6 +35,7 @@
   import IslandLyric from './IslandLyric.svelte'
   import { islandMusic } from './music.svelte'
   import Bar from './Bar.svelte' // --- bar ---
+  import IslandAurora from './IslandAurora.svelte' // --- aurora ---
 
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
 
@@ -175,8 +176,9 @@
       <button type="button" class="dot hit" aria-label="Ouvrir Photon" onclick={window.island.open}
       ></button>
     {:else}
-      <IslandWave notch={view.shape === 'notch'} />
+      <IslandWave notch={view.shape === 'notch'} edge={bar ? view.edge : 'top'} />
       <button type="button" class="pill hit glass-surface" use:glass onclick={window.island.open}>
+        <IslandAurora colors={live.palette} still={view.still} />
         {#if view.activity}
           {@const a = view.activity}
           <span class="activity" data-kind={a.kind}>

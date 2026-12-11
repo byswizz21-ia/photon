@@ -67,43 +67,79 @@ const FAKE_LINES: LyricLine[] = [
   'Encore un tour, encore un tour'
 ].map((text, i) => ({ time: 3 + i * 5, text }))
 
-// Deux pochettes de couleurs opposées : coucher de soleil (rose, orange) et forêt (vert vif, sapin).
-const PALETTES: [string, string, [number, number, number], [number, number, number]][] = [
-  ['Néons', 'Photon Debug', [255, 72, 128], [255, 170, 40]],
-  ['Forêt', 'Photon Debug', [90, 230, 70], [10, 110, 70]]
+// Pochettes dessinées ici (aucune image protégée), pour juger la teinte et la palette : dégradés
+// de couleurs opposées, une très multicolore, une presque d'une seule teinte (bleu nuit).
+type Rgb = [number, number, number]
+type Paint = (x: number, y: number) => Rgb // x, y de 0 à 1
+
+const mix = (a: Rgb, b: Rgb, t: number): Rgb =>
+  [0, 1, 2].map((i) => a[i]! + (b[i]! - a[i]!) * t) as Rgb
+
+// Dégradé en diagonale et disque clair.
+const gradient =
+  (from: Rgb, to: Rgb): Paint =>
+  (x, y) => {
+    const disc = Math.hypot(x - 0.65, y - 0.35) < 0.19 ? 0.45 : 0
+    return mix(mix(from, to, (x + y) / 2), [255, 255, 255], disc)
+  }
+
+// Taches de couleur fondues les unes dans les autres (poids gaussiens).
+const spots =
+  (list: [x: number, y: number, color: Rgb][]): Paint =>
+  (x, y) => {
+    let [r, g, b, total] = [0, 0, 0, 0]
+    for (const [sx, sy, [cr, cg, cb]] of list) {
+      const w = Math.exp(-((x - sx) ** 2 + (y - sy) ** 2) / 0.03)
+      ;[r, g, b, total] = [r + cr * w, g + cg * w, b + cb * w, total + w]
+    }
+    return [r / total, g / total, b / total]
+  }
+
+const COVERS: [title: string, paint: Paint][] = [
+  ['Néons', gradient([255, 72, 128], [255, 170, 40])],
+  ['Forêt', gradient([90, 230, 70], [10, 110, 70])],
+  [
+    'Arc-en-ciel',
+    spots([
+      [0.15, 0.2, [255, 50, 140]],
+      [0.85, 0.15, [30, 210, 255]],
+      [0.2, 0.85, [255, 205, 30]],
+      [0.8, 0.8, [120, 60, 255]],
+      [0.5, 0.5, [40, 230, 120]]
+    ])
+  ],
+  ['Bleu nuit', gradient([12, 20, 48], [40, 70, 140])]
 ]
 
 let simulation: { track: MusicTrack; start: number } | null = null
-let nextPalette = 0
+let nextCover = 0
 
-// Dégradé en diagonale et disque clair : une vraie image (BGRA), pas une couleur unie.
-function fakeCover([r1, g1, b1]: number[], [r2, g2, b2]: number[]): string {
+// Une vraie image (BGRA), pas une couleur unie.
+function fakeCover(paint: Paint): string {
   const size = 96
   const pixels = Buffer.alloc(size * size * 4)
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const t = (x + y) / (2 * size)
-      const disc = Math.hypot(x - 62, y - 34) < 18 ? 0.45 : 0
-      const mix = (a = 0, b = 0): number => Math.round((a + (b - a) * t) * (1 - disc) + 255 * disc)
+      const [r, g, b] = paint(x / size, y / size)
       const i = (y * size + x) * 4
-      pixels[i] = mix(b1, b2)
-      pixels[i + 1] = mix(g1, g2)
-      pixels[i + 2] = mix(r1, r2)
+      pixels[i] = Math.round(b)
+      pixels[i + 1] = Math.round(g)
+      pixels[i + 2] = Math.round(r)
       pixels[i + 3] = 255
     }
   }
   return nativeImage.createFromBitmap(pixels, { width: size, height: size }).toDataURL()
 }
 
-// Chaque clic : morceau suivant (l'autre pochette), position remise au début.
+// Chaque clic : morceau suivant (pochette suivante), position remise au début.
 export function simulateIslandMusic(): void {
-  const [title, artist, from, to] = PALETTES[nextPalette++ % PALETTES.length]!
+  const [title, paint] = COVERS[nextCover++ % COVERS.length]!
   simulation = {
     start: Date.now(),
     track: {
       title,
-      artist,
-      artwork: fakeCover(from, to),
+      artist: 'Photon Debug',
+      artwork: fakeCover(paint),
       playing: true,
       time: 0,
       duration: FAKE_DURATION,

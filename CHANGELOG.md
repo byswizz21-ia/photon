@@ -16,7 +16,9 @@
     changée, chargeur branché ou débranché, batterie faible (20 % et 10 %), Verr. Maj et Verr. Num.
     Chacun se coupe dans Réglages › Îlot.
   - **Onde musicale** : pendant la musique, le bas de la pilule ondule et bombe sur chaque coup,
-    au rythme du son de l'app qui joue (sans capture audio). Option et force dans Réglages › Îlot.
+    au rythme du son de l'app qui joue (sans capture audio), aux couleurs de la pochette. Plus
+    marquée par défaut (force 1,5 ; les profils existants gardent la leur). Option et force dans
+    Réglages › Îlot.
   - **Molette sur l'îlot = volume** du lecteur en cours (Spotify, Deezer, YT Music, SoundCloud),
     ou de Windows si rien ne joue : 2 % par cran, affiché aussitôt dans l'îlot.
   - **Dépose des fichiers sur l'îlot** depuis l'Explorateur : ils vont sur l'Étagère (l'îlot
@@ -26,8 +28,10 @@
     le widget du profil est réutilisé, ou ajouté s'il n'y en a pas.
   - **Ton image ou ton GIF dans l'îlot** (Réglages › Îlot › Image de l'îlot) : logo, avatar ou
     GIF animé en petit rond à gauche de l'heure. Avec « Réduire les animations », le GIF reste figé.
-  - **Îlot aux couleurs de la musique** : pendant la lecture, le verre, le liseré et la lueur de
-    l'îlot prennent la teinte de la pochette, en douceur d'un morceau à l'autre. **Paroles en
+  - **Îlot aux couleurs de la musique** : pendant la lecture, 4 couleurs tirées de la pochette
+    dérivent lentement en taches floues derrière le texte (façon Apple Music), et le liseré, la
+    lueur et l'onde en prennent le dégradé. Fondu d'un morceau à l'autre, immobile avec « Réduire
+    les animations », effacé en pause. **Paroles en
     direct** : la ligne chantée remplace le titre au repos et s'affiche dans la carte ouverte.
     Réglages › Îlot › Musique dans l'îlot (paroles : comme les widgets de musique par défaut).
   - **L'îlot devient une barre** (Réglages › Îlot › Affichage : Barre) : une bande de verre sur
