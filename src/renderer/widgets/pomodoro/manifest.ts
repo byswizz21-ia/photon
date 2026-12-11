@@ -3,6 +3,7 @@
 import TimerIcon from 'phosphor-svelte/lib/TimerIcon'
 import type { WidgetManifest } from '../types'
 import Pomodoro from './Pomodoro.svelte'
+import BarPomodoro from './BarPomodoro.svelte'
 
 export type PomodoroSettings = { focus: number; pause: number } // minutes
 
@@ -13,7 +14,8 @@ const manifest: WidgetManifest<PomodoroSettings> = {
   icon: TimerIcon,
   size: { w: 3, h: 2, minW: 2, minH: 2 },
   defaults: { focus: 25, pause: 5 },
-  component: Pomodoro
+  component: Pomodoro,
+  bar: { width: 130, component: BarPomodoro } // capsule de la barre
 }
 
 export default manifest

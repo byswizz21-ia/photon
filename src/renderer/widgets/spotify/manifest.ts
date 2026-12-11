@@ -5,6 +5,7 @@ import SpotifyLogoIcon from 'phosphor-svelte/lib/SpotifyLogoIcon'
 import { MUSIC_DEFAULTS, musicMinSize, type MusicSettings } from '../../lib/MusicPlayer.svelte'
 import type { WidgetManifest } from '../types'
 import Spotify from './Spotify.svelte'
+import BarSpotify from './BarSpotify.svelte'
 
 const manifest: WidgetManifest<MusicSettings> = {
   name: 'Spotify',
@@ -14,7 +15,8 @@ const manifest: WidgetManifest<MusicSettings> = {
   size: { w: 4, h: 2, minW: 2, minH: 2 },
   defaults: MUSIC_DEFAULTS,
   minSize: musicMinSize,
-  component: Spotify
+  component: Spotify,
+  bar: { width: 230, component: BarSpotify } // capsule de la barre
 }
 
 export default manifest

@@ -2,6 +2,7 @@
 import CpuIcon from 'phosphor-svelte/lib/CpuIcon'
 import type { WidgetManifest } from '../types'
 import System from './System.svelte'
+import BarSystem from './BarSystem.svelte'
 
 export type SystemSettings = Record<string, never>
 
@@ -12,7 +13,8 @@ const manifest: WidgetManifest<SystemSettings> = {
   icon: CpuIcon,
   size: { w: 3, h: 2, minW: 2, minH: 1 },
   defaults: {},
-  component: System
+  component: System,
+  bar: { width: 200, component: BarSystem } // capsule de la barre
 }
 
 export default manifest
