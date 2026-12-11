@@ -185,6 +185,7 @@
   :global(.stage:has(> .wave.on) > .pill) {
     background: transparent;
     border-color: transparent;
+    box-shadow: none; /* sinon l'ombre et la lueur (teinte de la pochette) redessinent la pilule */
   }
 
   /* Carte ouverte : le calque part avec la pilule. */
