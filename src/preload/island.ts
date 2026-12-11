@@ -1,5 +1,5 @@
 // Pont de la fenêtre de l'îlot (src/main/island.ts) : window.island, rien d'autre.
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { IslandApi } from '../shared/island'
 
 function listen<T>(channel: string) {
@@ -17,7 +17,12 @@ const island: IslandApi = {
   open: () => ipcRenderer.send('island:open'),
   music: (command) => ipcRenderer.send('island:music', command),
   // --- wave ---
-  onWave: listen('island:wave')
+  onWave: listen('island:wave'),
+  // --- actions ---
+  wheel: (steps) => ipcRenderer.send('island:wheel', steps),
+  pathForFile: (file) => webUtils.getPathForFile(file),
+  drop: (paths) => ipcRenderer.send('island:drop', paths),
+  detach: () => ipcRenderer.send('island:detach')
 }
 
 contextBridge.exposeInMainWorld('island', island)

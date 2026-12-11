@@ -13,15 +13,23 @@
   import SpeakerSlashIcon from 'phosphor-svelte/lib/SpeakerSlashIcon'
   import SunIcon from 'phosphor-svelte/lib/SunIcon'
   import HourglassIcon from 'phosphor-svelte/lib/HourglassIcon'
+  import MonitorArrowUpIcon from 'phosphor-svelte/lib/MonitorArrowUpIcon'
   import MusicNotesIcon from 'phosphor-svelte/lib/MusicNotesIcon'
   import PauseIcon from 'phosphor-svelte/lib/PauseIcon'
   import PlayIcon from 'phosphor-svelte/lib/PlayIcon'
   import SkipBackIcon from 'phosphor-svelte/lib/SkipBackIcon'
   import SkipForwardIcon from 'phosphor-svelte/lib/SkipForwardIcon'
   import TimerIcon from 'phosphor-svelte/lib/TimerIcon'
+  import TrayArrowDownIcon from 'phosphor-svelte/lib/TrayArrowDownIcon'
   import type { IslandMusicCommand, IslandView } from '../../shared/island'
   import { fontStack } from '../theme/apply.svelte'
   import IslandWave from './IslandWave.svelte' // --- wave ---
+  // --- actions ---
+  import CardActivity from './CardActivity.svelte'
+  import DetachPlayer from './DetachPlayer.svelte'
+  import DropZone from './DropZone.svelte'
+  import IslandImage from './IslandImage.svelte'
+  import WheelVolume from './WheelVolume.svelte'
 
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
 
@@ -35,7 +43,9 @@
     battery: BatteryMediumIcon,
     'battery-low': BatteryWarningIcon,
     caps: ArrowFatLinesUpIcon,
-    num: NumpadIcon
+    num: NumpadIcon,
+    shelf: TrayArrowDownIcon, // fichiers déposés sur l'îlot
+    desk: MonitorArrowUpIcon // lecteur posé sur le bureau
   }
 
   let view = $state<IslandView | null>(null)
@@ -43,6 +53,7 @@
   let open = $state(false)
   let inside = false // souris sur la pilule ou la carte : la fenêtre capte les clics
   let closeTimer: ReturnType<typeof setTimeout> | undefined
+  let dragging = $state(false) // fichiers glissés au-dessus : zone de dépôt à la place de la carte
 
   window.island.onView((next) => (view = next))
   window.island.onLook((look) => {
@@ -129,12 +140,13 @@
   onmouseleave={() => setInside(false)}
   onvisibilitychange={reset}
 />
+<WheelVolume />
 
 {#if view}
   <div
     class="stage"
     class:notch={view.shape === 'notch'}
-    class:open
+    class:open={open && !dragging}
     class:still={view.still}
     data-mode={view.mode}
   >
@@ -164,6 +176,7 @@
             <span class="bar" style:transform="scaleX({a.progress})" aria-hidden="true"></span>
           {/if}
         {:else}
+          {#if view.image}<IslandImage src={view.image} still={view.still} />{/if}
           {#if showClock}<span class="time">{time.format(now)}</span>{/if}
           {#if showMusic && music}
             <span class="seg">
@@ -186,6 +199,7 @@
         {/if}
       </button>
     {/if}
+    <DropZone bind:dragging onhover={setInside} />
 
     <!-- Carte du survol : toujours dans la page (pas de chargement), invisible fermée. -->
     <div class="card" class:hit={open} aria-hidden={!open} onclick={window.island.open}>
@@ -193,12 +207,7 @@
         <span class="big">{time.format(now)}</span>
         <span class="muted">{day.format(now)}</span>
       </div>
-      {#if view.activity}
-        <div class="row">
-          <span class="title">{view.activity.title}</span>
-          {#if view.activity.body}<span class="muted">{view.activity.body}</span>{/if}
-        </div>
-      {/if}
+      {#if view.activity}<CardActivity activity={view.activity} />{/if}
       {#if music}
         <div class="row music">
           <span class="text">
@@ -235,6 +244,7 @@
               <SkipForwardIcon size={16} weight="fill" />
             </button>
           </span>
+          <DetachPlayer />
         </div>
       {/if}
       {#if pomodoro}

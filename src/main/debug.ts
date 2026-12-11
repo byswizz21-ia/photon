@@ -8,6 +8,7 @@ import { onHook } from './agents'
 import { announce, withdraw } from './announce'
 import { toggleGameBar } from './gamebar'
 import { hideIslandActivity, showIslandActivity } from './island'
+import { detachPlayer } from './islandActions'
 import { notifyTest } from './notify'
 import { simulateWave } from './wave' // --- wave ---
 
@@ -78,7 +79,14 @@ export function debugMenu(): MenuItemConstructorOptions[] {
             { label: 'Retirer la collante', click: () => hideIslandActivity('debug-sticky') },
             // --- wave ---
             { label: 'Onde : simuler la musique (10 s)', click: () => simulateWave() },
-            { label: 'Onde : son réel du PC (10 s)', click: () => simulateWave(false) }
+            { label: 'Onde : son réel du PC (10 s)', click: () => simulateWave(false) },
+            // --- actions ---
+            // Sans musique en cours : ce que fait le bouton « Poser sur le bureau » de la carte.
+            {
+              label: 'Poser le lecteur Spotify sur le bureau',
+              click: () => detachPlayer('spotify')
+            },
+            { label: 'Poser le lecteur Deezer sur le bureau', click: () => detachPlayer('deezer') }
           ]
         },
         {

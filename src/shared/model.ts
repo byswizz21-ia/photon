@@ -62,6 +62,8 @@ export interface IslandSettings {
   hud: HudSettings // pop-ups système affichés dans l'îlot (src/main/hud.ts)
   // --- wave ---
   wave: { enabled: boolean; strength: number } // onde musicale sur la pilule (src/main/wave.ts)
+  // --- actions ---
+  image: string // image ou GIF de la pilule : copie dans images/ (photon://images/<nom>), '' : aucune
 }
 
 export const defaultIsland = (): IslandSettings => ({
@@ -74,7 +76,9 @@ export const defaultIsland = (): IslandSettings => ({
   apps: {},
   hud: defaultHud(),
   // --- wave ---
-  wave: { enabled: true, strength: WAVE_STRENGTH.default }
+  wave: { enabled: true, strength: WAVE_STRENGTH.default },
+  // --- actions ---
+  image: ''
 })
 
 const ISLAND_RULES = ['show', 'dot', 'hide'] as const
@@ -104,7 +108,9 @@ function parseIsland(v: unknown): IslandSettings {
     apps: Object.fromEntries(apps),
     hud: parseHud(v.hud),
     // --- wave ---
-    wave: parseWave(v.wave)
+    wave: parseWave(v.wave),
+    // --- actions ---
+    image: typeof v.image === 'string' && ISLAND_IMAGE.test(v.image) ? v.image : d.image
   }
 }
 
@@ -115,6 +121,9 @@ function parseWave(v: unknown): IslandSettings['wave'] {
   const { min, max, default: d } = WAVE_STRENGTH
   return { enabled: wave.enabled !== false, strength: num(wave.strength, min, max, d) }
 }
+
+// Nom d'une copie faite par importFile (src/main/background.ts) : jamais un chemin.
+const ISLAND_IMAGE = /^[\w-]{1,64}\.(jpg|jpeg|png|webp|gif|avif|bmp)$/
 
 // Pop-ups système : chacun actif sauf s'il est explicitement coupé (false).
 function parseHud(v: unknown): HudSettings {

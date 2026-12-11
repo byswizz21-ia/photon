@@ -38,9 +38,9 @@
     type: string,
     cell: Cell | null = null,
     init?: { settings: Record<string, unknown>; w: number; h: number }
-  ): void {
+  ): string | null {
     const manifest = Object.hasOwn(widgets, type) ? widgets[type] : undefined
-    if (!manifest) return
+    if (!manifest) return null
     const instance = createInstance(
       type,
       manifest,
@@ -54,6 +54,7 @@
     } else placing.add(instance.id)
     app.profile.widgets.push(instance)
     play('add')
+    return instance.id
   }
 </script>
 

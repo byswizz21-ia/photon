@@ -216,12 +216,23 @@ export function startDesks(): void {
 // w, h : taille actuelle de la carte en px.
 export function deskPin(id: unknown, w: unknown, h: unknown): void {
   if (typeof id !== 'string' || !id || id.length > 200) return
+  const desk = placeFor(w, h)
+  if (desk) patch({ id, desk })
+}
+
+// Îlot › lecteur détaché : widget de ce type (déjà dans le profil ou ajouté par l'interface).
+export function deskAdd(type: string, w: number, h: number): void {
+  const desk = placeFor(w, h)
+  if (desk) patch({ id: '', add: type, desk })
+}
+
+function placeFor(w: unknown, h: unknown): Bounds | null {
   const size = (v: unknown, fallback: number): number =>
     typeof v === 'number' && Number.isFinite(v) ? v : fallback
   const rank = data.profile.widgets.filter((widget) => widget.desk).length
-  if (rank >= MAX_DESK) return
+  if (rank >= MAX_DESK) return null
   const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
-  patch({ id, desk: pinBounds(area, size(w, 300), size(h, 200), rank) })
+  return pinBounds(area, size(w, 300), size(h, 200), rank)
 }
 
 // --- Appels d'une fenêtre de widget épinglé (le widget est celui de l'expéditeur) ---

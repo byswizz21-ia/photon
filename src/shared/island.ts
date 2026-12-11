@@ -34,6 +34,8 @@ export interface IslandView {
   countdown: { title: string; days: number } | null // widget Compte à rebours, ≤ 7 jours
   next: { title: string; start: number; allDay: boolean } | null // agenda, 24 h au plus
   activity: IslandShown | null
+  // --- actions ---
+  image: string // photon://images/<nom> : image ou GIF de la pilule, '' : aucune
 }
 
 export type IslandMusicCommand = Extract<MusicCommand, 'toggle' | 'next' | 'previous'>
@@ -46,6 +48,11 @@ export interface IslandApi {
   music(command: IslandMusicCommand): void
   // --- wave ---
   onWave(callback: (wave: IslandWave | null) => void): () => void // niveaux de l'onde musicale
+  // --- actions ---
+  wheel(steps: number): void // crans de molette (+ = plus fort) : volume
+  pathForFile(file: File): string // fichier glissé depuis l'Explorateur → son chemin
+  drop(paths: string[]): void // fichiers déposés sur l'îlot → Étagère (validés côté Windows)
+  detach(): void // lecteur affiché → widget épinglé sur le bureau
 }
 
 declare global {
