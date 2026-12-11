@@ -55,7 +55,7 @@ export function refreshTray(shortcut: string | null): void {
         click: (item) => actions.update({ alwaysOnTop: item.checked })
       },
       { type: 'separator' },
-      ...debugMenu(),
+      ...debugMenu(actions.update),
       { label: 'Quitter', click: actions.quit }
     ])
   )
