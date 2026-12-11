@@ -19,10 +19,12 @@
   import SkipBackIcon from 'phosphor-svelte/lib/SkipBackIcon'
   import SkipForwardIcon from 'phosphor-svelte/lib/SkipForwardIcon'
   import TimerIcon from 'phosphor-svelte/lib/TimerIcon'
+  import TrayArrowDownIcon from 'phosphor-svelte/lib/TrayArrowDownIcon'
   import type { IslandMusicCommand, IslandView } from '../../shared/island'
   import { fontStack } from '../theme/apply.svelte'
   // --- actions ---
   import CardActivity from './CardActivity.svelte'
+  import DropZone from './DropZone.svelte'
   import WheelVolume from './WheelVolume.svelte'
 
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
@@ -37,7 +39,8 @@
     battery: BatteryMediumIcon,
     'battery-low': BatteryWarningIcon,
     caps: ArrowFatLinesUpIcon,
-    num: NumpadIcon
+    num: NumpadIcon,
+    shelf: TrayArrowDownIcon // fichiers déposés sur l'îlot
   }
 
   let view = $state<IslandView | null>(null)
@@ -45,6 +48,7 @@
   let open = $state(false)
   let inside = false // souris sur la pilule ou la carte : la fenêtre capte les clics
   let closeTimer: ReturnType<typeof setTimeout> | undefined
+  let dragging = $state(false) // fichiers glissés au-dessus : zone de dépôt à la place de la carte
 
   window.island.onView((next) => (view = next))
   window.island.onLook((look) => {
@@ -137,7 +141,7 @@
   <div
     class="stage"
     class:notch={view.shape === 'notch'}
-    class:open
+    class:open={open && !dragging}
     class:still={view.still}
     data-mode={view.mode}
   >
@@ -188,6 +192,7 @@
         {/if}
       </button>
     {/if}
+    <DropZone bind:dragging onhover={setInside} />
 
     <!-- Carte du survol : toujours dans la page (pas de chargement), invisible fermée. -->
     <div class="card" class:hit={open} aria-hidden={!open} onclick={window.island.open}>

@@ -1,5 +1,5 @@
-// Îlot interactif (src/main/islandActions.ts) : molette = volume. Logique pure, testée sans
-// Windows.
+// Îlot interactif (src/main/islandActions.ts) : molette = volume, fichiers déposés sur l'Étagère.
+// Logique pure, testée sans Windows.
 import type { IslandActivity } from './island'
 
 // Molette : 100 px par cran (souris Windows), un cran = 2 %, 10 crans au plus par envoi groupé.
@@ -34,3 +34,18 @@ export const volumeActivity = (label: string, level: number): IslandActivity => 
   progress: level / 100,
   durationMs: 1500
 })
+
+// Fichiers déposés sur l'îlot : combien sont arrivés sur l'Étagère.
+export function dropActivity(added: number, dropped: number): IslandActivity {
+  const base = { id: 'island-drop', kind: 'shelf', durationMs: 2500 }
+  if (added > 0)
+    return {
+      ...base,
+      title: added === 1 ? "1 fichier sur l'Étagère" : `${added} fichiers sur l'Étagère`
+    }
+  return {
+    ...base,
+    title: "Rien d'ajouté",
+    body: dropped > 0 ? "Déjà sur l'Étagère, ou dossier" : undefined
+  }
+}

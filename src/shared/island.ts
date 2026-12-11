@@ -45,6 +45,8 @@ export interface IslandApi {
   music(command: IslandMusicCommand): void
   // --- actions ---
   wheel(steps: number): void // crans de molette (+ = plus fort) : volume
+  pathForFile(file: File): string // fichier glissé depuis l'Explorateur → son chemin
+  drop(paths: string[]): void // fichiers déposés sur l'îlot → Étagère (validés côté Windows)
 }
 
 declare global {

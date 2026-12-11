@@ -1,12 +1,14 @@
 // Îlot interactif (src/main/island.ts) : ce que l'on fait AVEC la pilule, pas ce qu'elle montre.
 // Molette : volume du lecteur affiché s'il joue, sinon volume de Windows. Les crans arrivent un
 // par un et sont regroupés : un seul aller-retour natif à la fois, puis une courte pause.
+// Fichiers déposés sur l'îlot : ajoutés à l'Étagère (chemins validés par shelfAdd).
 import { ipcMain, type IpcMainEvent } from 'electron'
 import { MUSIC_SERVICES, type MusicService } from '../shared/api'
-import { nextVolume, volumeActivity, WHEEL } from '../shared/islandActions'
+import { dropActivity, nextVolume, volumeActivity, WHEEL } from '../shared/islandActions'
 import { audio, audioVolume } from './audio'
 import { isIslandSender, islandMusic, showIslandActivity } from './island'
 import { musicState, musicVolume } from './music'
+import { shelfAdd } from './shelf'
 
 const GROUP_MS = 80 // crans arrivés pendant ce temps : envoyés ensemble
 const KNOWN_MS = 2000 // volume gardé en mémoire d'un envoi à l'autre (pas relu à chaque cran)
@@ -63,6 +65,14 @@ function wheel(event: IpcMainEvent, steps: unknown): void {
   if (!flushing) void flush()
 }
 
+// Fichiers seulement, disques locaux, 50 au plus : contrôlés par shelfAdd.
+async function drop(event: IpcMainEvent, paths: unknown): Promise<void> {
+  if (!isIslandSender(event.sender) || !Array.isArray(paths)) return
+  const added = await shelfAdd(paths).catch(() => 0)
+  showIslandActivity(dropActivity(added, paths.length))
+}
+
 export function startIslandActions(): void {
   ipcMain.on('island:wheel', wheel)
+  ipcMain.on('island:drop', (event, paths) => void drop(event, paths))
 }

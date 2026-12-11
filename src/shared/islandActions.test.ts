@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextVolume, wheelSteps } from './islandActions'
+import { dropActivity, nextVolume, wheelSteps } from './islandActions'
 
 describe('wheelSteps', () => {
   it('un cran de souris vers le haut = +1', () => {
@@ -32,5 +32,13 @@ describe('nextVolume', () => {
   it('jamais plus de 10 crans par envoi', () => {
     expect(nextVolume(0, 500)).toBe(20)
     expect(nextVolume(100, -500)).toBe(80)
+  })
+})
+
+describe('dropActivity', () => {
+  it('dit combien de fichiers sont arrivés', () => {
+    expect(dropActivity(1, 1).title).toBe("1 fichier sur l'Étagère")
+    expect(dropActivity(3, 4).title).toBe("3 fichiers sur l'Étagère")
+    expect(dropActivity(0, 2).title).toBe("Rien d'ajouté")
   })
 })

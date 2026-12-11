@@ -17,6 +17,8 @@
     Chacun se coupe dans Réglages › Îlot.
   - **Molette sur l'îlot = volume** du lecteur en cours (Spotify, Deezer, YT Music, SoundCloud),
     ou de Windows si rien ne joue : 2 % par cran, affiché aussitôt dans l'îlot.
+  - **Dépose des fichiers sur l'îlot** depuis l'Explorateur : ils vont sur l'Étagère (l'îlot
+    s'élargit en zone de dépôt, puis dit combien de fichiers sont arrivés).
 - **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur
   127.0.0.1, avec un jeton. `POST /notify` affiche une notification, `POST /tile` remplit le
   nouveau widget **Tuiles**. Exemple PowerShell prêt à copier.
