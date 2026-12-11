@@ -85,7 +85,7 @@
   <div class="now">
     <div class="media">
       <div class="disc-box" class:shown={mode === 'disc'} aria-hidden={mode !== 'disc'}>
-        <span class="ring" style:--turn="{progress}turn"></span>
+        <span class="ring-glow"><span class="ring" style:--turn="{progress}turn"></span></span>
         <div class="disc">
           <span class="label-art">{@render art(18)}</span>
           <span class="hole"></span>
@@ -360,14 +360,22 @@
     transform: none;
   }
 
-  /* Anneau de progression autour du disque. */
+  /* Anneau de progression autour du disque. La lueur est sur le conteneur : un masque
+     s'applique après le filtre et la rognerait au carré de l'anneau. */
+  .ring-glow,
   .ring {
     position: absolute;
     inset: 0;
+  }
+
+  .ring-glow {
+    filter: drop-shadow(0 0 6px var(--brand-ytmusic));
+  }
+
+  .ring {
     border-radius: 50%;
     background: conic-gradient(var(--brand-ytmusic) var(--turn), var(--white-8) 0);
     mask-image: radial-gradient(circle, transparent calc(50% - 4px), #000 calc(50% - 3px));
-    filter: drop-shadow(0 0 6px var(--brand-ytmusic));
   }
 
   .disc {

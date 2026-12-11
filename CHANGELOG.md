@@ -79,6 +79,8 @@
 
 ### Corrigé
 
+- **Lueurs** : la lueur des anneaux (Pomodoro, Cerveau, disque de YT Music) n'est plus coupée en
+  carré autour de l'anneau.
 - **Sorties** : un widget ajouté ou réglé à nouveau affiche ses données en quelques secondes,
   au lieu de rester sur « Lecture… » jusqu'à une minute.
 - **Réglages** : les réglages à plusieurs options (Îlot, notifications par source, point d'entrée

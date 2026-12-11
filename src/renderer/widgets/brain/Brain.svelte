@@ -142,6 +142,7 @@
   .ring svg {
     position: absolute;
     inset: 0;
+    overflow: visible; /* la lueur de l'anneau dépasse du viewBox */
     transform: rotate(-90deg);
   }
 
