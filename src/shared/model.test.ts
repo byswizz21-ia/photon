@@ -266,3 +266,28 @@ test("parseSettings : image de l'îlot, nom de copie seulement", () => {
   expect(parseSettings({ island: { image: 'C:\\x.png' } }).island.image).toBe('')
   expect(parseSettings({ island: { image: 'video.mp4' } }).island.image).toBe('')
 })
+
+// --- bar ---
+test('îlot en barre : îlot seul par défaut, bord et hauteur bornés', () => {
+  const old = parseSettings({ island: { enabled: true } }).island
+  expect([old.layout, old.edge, old.height]).toEqual(['island', 'bottom', 56])
+  const bar = parseSettings({ island: { layout: 'bar', edge: 'top', height: 500 } }).island
+  expect([bar.layout, bar.edge, bar.height]).toEqual(['bar', 'top', 80])
+  expect(parseSettings({ island: { layout: 'dock', edge: 'left' } }).island).toMatchObject({
+    layout: 'island',
+    edge: 'bottom'
+  })
+})
+
+test('widget dans la barre : champ gardé et borné, abîmé → retiré', () => {
+  const widget = (bar: unknown): unknown =>
+    parseProfile({
+      widgets: [{ id: 'a', type: 'image', x: 0, y: 0, w: 3, h: 2, settings: {}, bar }]
+    }).widgets[0]
+  expect(widget(undefined)).not.toHaveProperty('bar')
+  expect(widget('oui')).not.toHaveProperty('bar')
+  expect(widget({ order: 1, width: 180 })).toMatchObject({ bar: { order: 1, width: 180 } })
+  const profile = parseProfile({ widgets: [widget({ order: 0, width: 5000 })] })
+  expect(profile.widgets[0]).toMatchObject({ bar: { order: 0, width: 640 } })
+  expect(parseProfile(JSON.parse(JSON.stringify(profile)))).toEqual(profile)
+})
