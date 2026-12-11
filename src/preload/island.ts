@@ -22,7 +22,14 @@ const island: IslandApi = {
   wheel: (steps) => ipcRenderer.send('island:wheel', steps),
   pathForFile: (file) => webUtils.getPathForFile(file),
   drop: (paths) => ipcRenderer.send('island:drop', paths),
-  detach: () => ipcRenderer.send('island:detach')
+  detach: () => ipcRenderer.send('island:detach'),
+  // --- taskbar ---
+  taskbar: () => ipcRenderer.invoke('island:taskbar'),
+  onTaskbar: listen('island:taskbar'),
+  taskbarClick: (id, middle) => ipcRenderer.send('island:tb-click', id, middle),
+  taskbarWindow: (hwnd) => ipcRenderer.send('island:tb-window', hwnd),
+  taskbarStart: () => ipcRenderer.send('island:tb-start'),
+  taskbarMenu: () => ipcRenderer.send('island:tb-menu')
 }
 
 contextBridge.exposeInMainWorld('island', island)

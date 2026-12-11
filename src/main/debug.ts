@@ -12,6 +12,7 @@ import { detachPlayer } from './islandActions'
 import { simulateIslandMusic, stopIslandMusicSimulation } from './islandMusic'
 import { notifyTest } from './notify'
 import { simulateWave } from './wave' // --- wave ---
+import { debugHideBar, debugPreview, debugShowBar } from './taskbar' // --- taskbar ---
 
 export const debugEnabled = (): boolean =>
   !app.isPackaged || process.argv.includes('--photon-debug')
@@ -94,6 +95,18 @@ export function debugMenu(): MenuItemConstructorOptions[] {
               click: simulateIslandMusic
             },
             { label: 'Musique : arrêter la simulation', click: stopIslandMusicSimulation }
+          ]
+        },
+        // --- taskbar ---
+        {
+          label: 'Barre des tâches',
+          submenu: [
+            { label: 'Barre Windows : cacher 5 s puis rétablir', click: () => debugHideBar(5000) },
+            { label: 'Barre Windows : rétablir maintenant', click: debugShowBar },
+            {
+              label: "Apps dans l'îlot sans cacher la barre Windows (bascule)",
+              click: debugPreview
+            }
           ]
         },
         {

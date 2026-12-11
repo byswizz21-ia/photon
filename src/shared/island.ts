@@ -3,6 +3,7 @@ import type { MusicCommand, PomodoroState, ToastLook } from './api'
 import type { IslandLyrics } from './islandLyrics'
 import type { IslandRule, IslandSettings } from './model'
 import type { IslandWave } from './wave' // --- wave ---
+import type { TaskbarApp } from './taskbar' // --- taskbar ---
 
 // Activité affichée un moment dans l'îlot par une autre fonction de Photon (HUD, alertes…).
 export interface IslandActivity {
@@ -57,6 +58,13 @@ export interface IslandApi {
   pathForFile(file: File): string // fichier glissé depuis l'Explorateur → son chemin
   drop(paths: string[]): void // fichiers déposés sur l'îlot → Étagère (validés côté Windows)
   detach(): void // lecteur affiché → widget épinglé sur le bureau
+  // --- taskbar ---
+  taskbar(): Promise<TaskbarApp[] | null> // apps de la barre des tâches ; null : pas de barre
+  onTaskbar(callback: (apps: TaskbarApp[] | null) => void): () => void
+  taskbarClick(id: string, middle: boolean): void // lancer, activer, réduire ; milieu : nouvelle instance
+  taskbarWindow(hwnd: number): void // une fenêtre précise (liste au survol)
+  taskbarStart(): void // menu Démarrer de Windows
+  taskbarMenu(): void // clic droit sur Démarrer : menu de Photon
 }
 
 declare global {

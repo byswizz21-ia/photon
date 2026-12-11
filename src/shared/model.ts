@@ -11,6 +11,7 @@ import {
   type GameBarSettings
 } from './gamebar'
 import { WAVE_STRENGTH } from './wave' // --- wave ---
+import { defaultTaskbar, parseTaskbar, type TaskbarSettings } from './taskbar' // --- taskbar ---
 
 export type WindowMode = 'fullscreen' | 'window'
 
@@ -67,6 +68,8 @@ export interface IslandSettings {
   // --- music ---
   cover: boolean // îlot teinté par la pochette du morceau en cours
   lyrics: 'auto' | 'on' | 'off' // paroles en direct ; auto : comme les widgets de musique
+  // --- taskbar ---
+  taskbar: TaskbarSettings // remplacer la barre des tâches de Windows (src/main/taskbar.ts)
 }
 
 export const defaultIsland = (): IslandSettings => ({
@@ -84,7 +87,9 @@ export const defaultIsland = (): IslandSettings => ({
   image: '',
   // --- music ---
   cover: true,
-  lyrics: 'auto'
+  lyrics: 'auto',
+  // --- taskbar ---
+  taskbar: defaultTaskbar()
 })
 
 const ISLAND_RULES = ['show', 'dot', 'hide'] as const
@@ -119,7 +124,9 @@ function parseIsland(v: unknown): IslandSettings {
     image: typeof v.image === 'string' && ISLAND_IMAGE.test(v.image) ? v.image : d.image,
     // --- music ---
     cover: v.cover !== false,
-    lyrics: oneOf(v.lyrics, ['auto', 'on', 'off'], d.lyrics)
+    lyrics: oneOf(v.lyrics, ['auto', 'on', 'off'], d.lyrics),
+    // --- taskbar ---
+    taskbar: parseTaskbar(v.taskbar)
   }
 }
 

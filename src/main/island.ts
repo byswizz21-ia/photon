@@ -377,3 +377,9 @@ export const isIslandSender = (sender: WebContents): boolean =>
 
 export const islandPlayer = (): { service: MusicService; playing: boolean } | null =>
   musicService && base?.music ? { service: musicService, playing: base.music.playing } : null
+
+// --- taskbar ---
+// Pour src/main/taskbar.ts : apps de la barre des tâches envoyées à chaque îlot.
+export function sendIslands(channel: string, payload: unknown): void {
+  for (const slot of slots) if (!slot.win.isDestroyed()) slot.win.webContents.send(channel, payload)
+}

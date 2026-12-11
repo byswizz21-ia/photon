@@ -71,9 +71,11 @@
     const offSwitch = window.photon.onSwitchTo(switchProfile) // bascule auto
     const offPlace = window.photon.onPlace((next) => (place = next))
     const offDesk = window.photon.onDeskPatch(applyDeskPatch) // widgets sur le bureau
+    const offOpenSettings = window.photon.onOpenSettings(() => (settingsOpen = true)) // --- taskbar ---
     const offShared = syncShared()
     window.photon.ready()
     return () => {
+      offOpenSettings()
       offDesk()
       offShared()
       offShow()

@@ -25,6 +25,7 @@
   import { importedFamily, importedFontName, resolvedAccent } from './apply.svelte'
   import BridgeSettings from './BridgeSettings.svelte'
   import IslandImageSetting from './IslandImageSetting.svelte' // --- actions ---
+  import TaskbarSettings from './TaskbarSettings.svelte' // --- taskbar ---
   import {
     GAMEBAR_ITEMS,
     GAMEBAR_SHORTCUTS,
@@ -886,6 +887,8 @@
       </div>
     {/if}
   </section>
+  <!-- --- taskbar --- -->
+  <TaskbarSettings />
   <!-- Point d'entrée local et micro -->
   <BridgeSettings />
   <!-- --- Notifications Windows --- -->

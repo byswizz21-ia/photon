@@ -33,6 +33,10 @@
   // --- music ---
   import IslandLyric from './IslandLyric.svelte'
   import { islandMusic } from './music.svelte'
+  // --- taskbar ---
+  import type { TaskbarApp } from '../../shared/taskbar'
+  import AppsStrip from './AppsStrip.svelte'
+  import StartButton from './StartButton.svelte'
 
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
 
@@ -59,6 +63,10 @@
   let dragging = $state(false) // fichiers glissés au-dessus : zone de dépôt à la place de la carte
 
   window.island.onView((next) => (view = next))
+  // --- taskbar --- : null tant que la barre des tâches de Photon est coupée
+  let taskbarApps = $state<TaskbarApp[] | null>(null)
+  window.island.onTaskbar((apps) => (taskbarApps = apps))
+  void window.island.taskbar().then((apps) => (taskbarApps ??= apps))
   const live = islandMusic(() => view) // --- music --- teinte de la pochette, paroles
   window.island.onLook((look) => {
     const style = document.documentElement.style
@@ -109,16 +117,23 @@
   }
 
   // Zones vides de la fenêtre : la souris passe au travers (mouvements transmis par Electron).
+  // --- taskbar --- : bande des apps (.tb) : la fenêtre capte les clics sans ouvrir la carte.
   function track(event: MouseEvent): void {
-    setInside(event.target instanceof Element && event.target.closest('.hit') !== null)
+    const target = event.target instanceof Element ? event.target : null
+    const strip = target?.closest('.tb') != null
+    setInside(strip || target?.closest('.hit') != null, strip)
   }
 
-  function setInside(over: boolean): void {
-    if (over) {
+  function setInside(over: boolean, quiet = false): void {
+    if (over && !quiet) {
       clearTimeout(closeTimer)
+      closeTimer = undefined
       open = true
-    } else if (inside) {
-      closeTimer = setTimeout(() => (open = false), CLOSE_DELAY)
+    } else if (inside && open && closeTimer === undefined) {
+      closeTimer = setTimeout(() => {
+        open = false
+        closeTimer = undefined
+      }, CLOSE_DELAY)
     }
     if (over === inside) return
     inside = over
@@ -129,6 +144,7 @@
   function reset(): void {
     if (document.visibilityState !== 'hidden') return
     clearTimeout(closeTimer)
+    closeTimer = undefined
     open = false
     inside = false
   }
@@ -207,6 +223,11 @@
       </button>
     {/if}
     <DropZone bind:dragging onhover={setInside} />
+
+    <!-- taskbar : ici (la fusion la déplace dans la barre de la branche island-bar) -->
+    {#if taskbarApps}
+      <div class="taskbar"><StartButton /><AppsStrip apps={taskbarApps} /></div>
+    {/if}
 
     <!-- Carte du survol : toujours dans la page (pas de chargement), invisible fermée. -->
     <div class="card" class:hit={open} aria-hidden={!open} onclick={window.island.open}>
@@ -539,6 +560,15 @@
 
   .controls button:active {
     transform: scale(var(--press-scale));
+  }
+
+  /* --- taskbar --- Bande des apps posée sous la carte, en attendant la barre (island-bar). */
+  .taskbar {
+    position: absolute;
+    bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .controls .main {

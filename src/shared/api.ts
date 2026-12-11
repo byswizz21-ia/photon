@@ -593,6 +593,9 @@ export interface PhotonApi {
   fileIcon(path: string): Promise<string | null> // data URL PNG 32 px, null si introuvable
   launch(path: string): Promise<boolean> // ouvre puis cache Photon ; false si Windows échoue
   pickApps(): Promise<string[]> // boîte de dialogue ; [] si annulée
+  // --- taskbar ---
+  windowsPinned(): Promise<string[]> // raccourcis épinglés à la barre de Windows (import)
+  onOpenSettings(callback: () => void): () => void // menu du bouton Démarrer › Réglages
   pickAutoApps(): Promise<string[]> // idem, noms d'exécutables (règles de bascule auto)
   pathForFile(file: File): string // chemin d'un fichier glissé-déposé ; '' si inconnu
   // Agenda : cache seulement, aucun appel réseau ; null si l'adresse n'est pas en https/webcal
