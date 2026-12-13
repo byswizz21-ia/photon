@@ -2,14 +2,17 @@
 // Endormi, Caché. Pur : ni DOM ni window, le calque (Companion.svelte) appelle step puis figure.
 // Coordonnées globales (pixels Electron de l'écran virtuel), position = point de contact.
 
-import type {
-  BodyMove,
-  BodySnapshot,
-  BodyState,
-  CompanionBody,
-  CompanionWorld,
-  Platform
+import {
+  COMPANION_EMOTIONS,
+  type BodyMove,
+  type BodySnapshot,
+  type BodyState,
+  type CompanionBody,
+  type CompanionGesture,
+  type CompanionWorld,
+  type Platform
 } from '../../shared/api'
+import type { Bounds } from '../../shared/model'
 import { EMOTION_LOOPS, emotionPose, type Emotion } from './emotions'
 import {
   anchorStep,
@@ -119,6 +122,7 @@ export interface Body {
   stay: boolean // lancé à la main : reste où il atterrit jusqu'au prochain changement de fenêtre active
   appearScale: boolean // le fondu d'entrée fait aussi grossir (pas pour un corps repris en mouvement)
   listening: boolean // bulle ouverte : ne suit plus la fenêtre active et ne s'endort pas
+  look: { x: number; y: number; until: number } | null // geste « montrer » : regarde ce point
 }
 
 export interface Tick {
@@ -236,18 +240,19 @@ export function choosePlatform(
 }
 
 // Raccourci « lui parler » : plateforme visible la plus proche du curseur, sols compris, hors
-// écrans en plein écran. null : rien de libre.
+// écrans en plein écran ; screen donné : sur cet écran seulement. null : rien de libre.
 export function nearestPlatform(
   world: CompanionWorld,
   x: number,
   y: number,
-  diameter: number
+  diameter: number,
+  screen: number | null = null
 ): Platform | null {
   const busy = new Set(world.screens.filter((s) => s.busy).map((s) => s.id))
   let best: Platform | null = null
   let bd = Infinity
   for (const p of world.platforms) {
-    if (busy.has(p.screen)) continue
+    if (busy.has(p.screen) || (screen !== null && p.screen !== screen)) continue
     const d = Math.hypot(pointOn(p, x, diameter) - x, p.y - y)
     if (d < bd) {
       bd = d
@@ -303,7 +308,8 @@ function blank(world: CompanionWorld, diameter: number, now: number, reduced: bo
     reduced,
     stay: false,
     appearScale: true,
-    listening: false
+    listening: false,
+    look: null
   }
 }
 
@@ -674,20 +680,89 @@ export function listen(body: Body, on: boolean, now: number): void {
 // Raccourci : vient sur la plateforme la plus proche du curseur (même caché) ; rien de libre ou
 // tenu à la souris : reste où il est.
 export function summon(body: Body, x: number, y: number, now: number): void {
-  if (body.state === 'grabbed') return
+  comeTo(body, x, y, now, null)
+}
+
+// Va sur la plateforme libre la plus proche de (x, y) : vole, saute, ou apparaît s'il était caché.
+// false : tenu à la souris ou rien de libre.
+function comeTo(body: Body, x: number, y: number, now: number, screen: number | null): boolean {
+  if (body.state === 'grabbed') return false
   const d = body.diameter
-  const p = nearestPlatform(body.world, x, y, d)
-  if (!p) return
+  const p = nearestPlatform(body.world, x, y, d, screen)
+  if (!p) return false
   const tx = pointOn(p, x, d)
   body.pointerT = now
   body.wantSleep = false
   if (body.state === 'hidden') {
     appear(body, p, tx, now)
-    return
+    return true
   }
   if (body.state === 'asleep') wake(body, now)
-  if (body.state === 'perched' && samePlace(p, body.platform) && Math.abs(tx - body.x) < d) return
+  if (body.state === 'perched' && samePlace(p, body.platform) && Math.abs(tx - body.x) < d)
+    return true
   startMove(body, p, tx, now, body.reduced, body.state === 'perched')
+  return true
+}
+
+/* ---------- Gestes de Claude (V2) ---------- */
+
+// Geste demandé par Claude, coordonnées globales (celles du corps). screen : écran du calque, le
+// seul où il va (SPEC › V2, limite assumée). false : ignoré (tenu à la souris).
+export function gesture(
+  body: Body,
+  g: CompanionGesture,
+  now: number,
+  screen: number | null
+): boolean {
+  if (body.state === 'grabbed') return false
+  switch (g.kind) {
+    case 'goto':
+      if (Number.isFinite(g.x) && Number.isFinite(g.y)) settleAt(body, g.x, g.y, now, screen)
+      return true
+    case 'point': {
+      const c = centerOf(g.rect)
+      if (!c) return true
+      settleAt(body, c.x, c.y, now, screen)
+      body.look = { x: c.x, y: c.y, until: now + T.gesture.lookMs }
+      return true
+    }
+    case 'emotion':
+      if (!COMPANION_EMOTIONS.includes(g.emotion)) return true // inconnue : sans effet
+      if (body.state === 'asleep') wake(body, now)
+      setEmotion(body, g.emotion, now)
+      return true
+  }
+}
+
+// Envoyé par Claude : il reste où il arrive jusqu'au prochain changement de fenêtre active.
+function settleAt(body: Body, x: number, y: number, now: number, screen: number | null): void {
+  if (!comeTo(body, x, y, now, screen)) return
+  body.stay = true
+  body.active = body.world.active
+}
+
+function centerOf(r: Bounds): Point | null {
+  const ok = [r.x, r.y, r.width, r.height].every(Number.isFinite) && r.width >= 0 && r.height >= 0
+  return ok ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null
+}
+
+// Halo du geste « montrer » en coordonnées du calque, un peu plus grand que la zone. null : la
+// zone ne touche pas l'écran du calque (ou n'est pas valide).
+export function haloBox(rect: Bounds, area: Bounds): Bounds | null {
+  if (!centerOf(rect)) return null
+  const touches =
+    rect.x < area.x + area.width &&
+    rect.x + rect.width > area.x &&
+    rect.y < area.y + area.height &&
+    rect.y + rect.height > area.y
+  if (!touches) return null
+  const pad = T.gesture.haloPad
+  return {
+    x: rect.x - area.x - pad,
+    y: rect.y - area.y - pad,
+    width: rect.width + 2 * pad,
+    height: rect.height + 2 * pad
+  }
 }
 
 /* ---------- Pas de simulation ---------- */
@@ -1044,11 +1119,17 @@ function stepEmotion(body: Body, now: number, reduced: boolean): void {
     body.emotionGaze = false
     return
   }
-  body.emotionGaze = e.pose.gx !== undefined || e.pose.gy !== undefined
+  body.emotionGaze = !looking(body, now) && (e.pose.gx !== undefined || e.pose.gy !== undefined)
   if (body.emotionGaze) {
     body.gaze.x = spring(e.pose.gx ?? 0)
     body.gaze.y = spring(e.pose.gy ?? 0)
   }
+}
+
+// Geste « montrer » en cours : il regarde la zone (posé, ou en l'air sans élan).
+function looking(body: Body, now: number): boolean {
+  if (body.look && now >= body.look.until) body.look = null
+  return body.look !== null && body.state !== 'grabbed' && body.state !== 'hidden'
 }
 
 function stepEyes(body: Body, dt: number, now: number): void {
@@ -1074,6 +1155,13 @@ function stepEyes(body: Body, dt: number, now: number): void {
   } else if ((body.state === 'falling' || body.state === 'moving') && speed > T.speed.lookMin) {
     tx = body.vx / speed
     ty = body.vy / speed
+  } else if (body.look && looking(body, now)) {
+    const dx = body.look.x - body.x
+    const dy = body.look.y - (body.y - r)
+    const dist = Math.hypot(dx, dy) || 1
+    const k = Math.min(1, dist / T.gaze.reach)
+    tx = (dx / dist) * k
+    ty = (dy / dist) * k
   } else if (body.state === 'perched' && Math.abs(body.windowSpeed) > 1) {
     tx = clamp(body.windowSpeed * T.anchor.gazePerSpeed, -1, 1)
     ty = -0.2

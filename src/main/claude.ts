@@ -3,6 +3,8 @@
 // demandée à l'utilisateur (Claude Code envoie can_use_tool, Photon répond) ; Bypass = agit sans
 // demander, activé exprès et rendu au mode Question dès que Photon se cache.
 // Réglages perso de Claude Code ignorés (hooks, MCP) : réponses neutres et ~1 s de démarrage en moins.
+// Compagnon : outils de Photon en plus, servis par le serveur MCP local (mcp.ts) ; jamais demandés à
+// Claude Code, c'est l'outil qui demande l'accord (requestApproval) quand il le faut.
 // Deux sources (barre de Photon, bulle du compagnon) : une conversation courante et un mode chacune,
 // un historique commun, une seule réponse à la fois pour tout Photon.
 import { app } from 'electron'
@@ -21,6 +23,7 @@ import type {
   Conversation
 } from '../shared/api'
 import { notify } from './notify'
+import { agentOnlyTools, MCP_SERVER, mcpConfig } from './mcp'
 import { describeAction } from './permission'
 import { readJson, writeJson } from './store'
 import { isVisible, send } from './window'
@@ -45,11 +48,22 @@ const MODE_PROMPTS: Record<ClaudeMode, string> = {
 const COMPANION_PROMPT =
   'Tu es le compagnon de Photon, un petit personnage de lumière posé sur les fenêtres du bureau. ' +
   "Tes réponses s'affichent dans une petite bulle : 3 phrases au plus, sans titres ni tableaux."
+// Seulement si le serveur MCP tourne : sinon ces outils n'existent pas.
+const COMPANION_TOOLS_PROMPT =
+  `Préfère tes outils ${MCP_SERVER} (mcp__${MCP_SERVER}__…) à PowerShell : plus sûrs et plus rapides. ` +
+  "Quand tu parles d'une fenêtre ou d'un endroit de l'écran, appelle fenetres puis va vers lui " +
+  '(aller_vers) ou montre-le (montrer). Prends une émotion (emotion) quand ça colle à ce que tu ' +
+  "dis. Ces outils te sont permis même quand tu ne lances rien d'autre. Même après avoir agi, " +
+  'toujours 3 phrases au plus.'
 const MODES: readonly string[] = ['question', 'agent', 'bypass']
 const MAX_CONVERSATIONS = 30
 const MAX_FILES = 10
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const PUSH_MS = 50 // envoi de l'état à l'interface au plus toutes les 50 ms pendant une réponse
+// Un appel MCP attend au plus 10 min (MCP_TOOL_TIMEOUT, sinon 60 s pour un serveur HTTP) ; la carte
+// d'accord expire un peu avant : une action acceptée trop tard ne partirait plus sans Claude.
+const MCP_TOOL_MS = 10 * 60_000
+const APPROVAL_MS = MCP_TOOL_MS - 30_000
 
 const folder = (): string => join(app.getPath('userData'), 'claude')
 const historyFile = (): string => join(folder(), 'conversations.json')
@@ -75,11 +89,14 @@ const current: Record<ClaudeSource, Conversation> = {
 const modes: Record<ClaudeSource, ClaudeMode> = { photon: 'question', companion: 'question' }
 let child: ChildProcess | null = null
 let running: ClaudeSource | null = null // source de la réponse en cours
+let runningMode: ClaudeMode | null = null // mode de la réponse en cours (fixé au lancement)
+let answering: ClaudeMessage | null = null // message de Claude en train de s'écrire
 let pushTimer: NodeJS.Timeout | null = null
 let stop = (): void => {} // interrompt la réponse en cours
 // Actions en attente d'accord (Claude peut en demander plusieurs à la fois), la première affichée.
 let approvals: ClaudeApproval[] = []
-let reply: (id: string, allow: boolean) => void = () => {}
+let reply: (id: string, allow: boolean) => void = () => {} // control_request de Claude Code
+const waiting = new Map<string, (allow: boolean) => void>() // accords demandés par nos outils MCP
 const listeners = new Set<() => void>()
 
 // État de la barre de Photon : occupée par toute réponse, accord seulement pour les siennes.
@@ -204,8 +221,37 @@ export function validFiles(raw: unknown): string[] {
     .slice(0, MAX_FILES)
 }
 
+const PHOTON_TOOL = `mcp__${MCP_SERVER}__`
+
+// Outils du compagnon (mcp.ts) : ce qu'il dit faire dans la bulle.
+function photonActivity(name: string, input: Record<string, unknown>): string {
+  switch (name) {
+    case 'fenetres':
+      return 'Je regarde tes fenêtres…'
+    case 'aller_vers':
+      return 'J’arrive…'
+    case 'montrer':
+      return 'Regarde ici…'
+    case 'commande':
+      return 'Commande en cours…'
+    case 'ouvrir':
+      return typeof input.cible === 'string' && input.cible.trim()
+        ? `J’ouvre ${input.cible.trim().slice(0, 40)}…`
+        : 'J’ouvre…'
+    case 'musique':
+      return 'Je m’occupe de la musique…'
+    case 'pomodoro':
+      return 'Je règle le pomodoro…'
+    case 'profil':
+      return typeof input.nom === 'string' ? 'Je change de profil…' : 'Je regarde tes profils…'
+    default:
+      return 'Réflexion…' // emotion et outils à venir : rien à annoncer
+  }
+}
+
 // Ce que fait Claude pendant qu'il n'écrit pas encore.
-function activity(tool: string, input: Record<string, unknown>): string {
+export function activity(tool: string, input: Record<string, unknown>): string {
+  if (tool.startsWith(PHOTON_TOOL)) return photonActivity(tool.slice(PHOTON_TOOL.length), input)
   const file = typeof input.file_path === 'string' ? basename(input.file_path) : ''
   if (tool === 'Read') return file ? `Lecture de ${file}…` : 'Lecture…'
   if (tool === 'Edit' || tool === 'Write') return file ? `Écriture de ${file}…` : 'Écriture…'
@@ -214,10 +260,14 @@ function activity(tool: string, input: Record<string, unknown>): string {
   return 'Recherche dans les fichiers…'
 }
 
-// Consignes données à Claude Code : base, mode, puis celle du compagnon s'il pose la question.
-export function systemPrompt(mode: ClaudeMode, source: ClaudeSource): string {
+// Consignes données à Claude Code : base, mode, puis celle du compagnon s'il pose la question
+// (et celle de ses outils s'il les a).
+export function systemPrompt(mode: ClaudeMode, source: ClaudeSource, tools = false): string {
   const prompt = BASE_PROMPT + MODE_PROMPTS[mode]
-  return source === 'companion' ? `${prompt} ${COMPANION_PROMPT}` : prompt
+  if (source !== 'companion') return prompt
+  return tools
+    ? `${prompt} ${COMPANION_PROMPT} ${COMPANION_TOOLS_PROMPT}`
+    : `${prompt} ${COMPANION_PROMPT}`
 }
 
 export interface ClaudeArgsOptions {
@@ -225,10 +275,14 @@ export interface ClaudeArgsOptions {
   prompt: string // consigne système (systemPrompt)
   resume: boolean // session déjà créée par Claude Code
   id: string // id de la conversation = id de session
+  // Outils de Photon (compagnon) : config JSON du serveur MCP, outils masqués (mode Question).
+  mcp?: { config: string; disallowed: string[] }
 }
 
 // Arguments de claude.exe ; la question passe par l'entrée standard.
-export function claudeArgs({ mode, prompt, resume, id }: ClaudeArgsOptions): string[] {
+// --mcp-config, --allowedTools et --disallowedTools prennent plusieurs valeurs : chacun est suivi
+// d'une autre option, jamais d'une valeur libre.
+export function claudeArgs({ mode, prompt, resume, id, mcp }: ClaudeArgsOptions): string[] {
   return [
     '-p',
     '--input-format',
@@ -237,13 +291,16 @@ export function claudeArgs({ mode, prompt, resume, id }: ClaudeArgsOptions): str
     'stream-json',
     '--verbose',
     '--include-partial-messages',
-    '--strict-mcp-config',
+    '--strict-mcp-config', // seul notre serveur, s'il est donné
+    ...(mcp ? ['--mcp-config', mcp.config] : []),
     '--setting-sources',
     '',
     '--tools',
     mode === 'question' ? READ_TOOLS : AGENT_TOOLS,
     '--allowedTools',
-    READ_TOOLS,
+    // Nos outils ne sont jamais demandés à Claude Code : l'outil demande lui-même (requestApproval).
+    mcp ? `${READ_TOOLS},${PHOTON_TOOL}*` : READ_TOOLS,
+    ...(mcp?.disallowed.length ? ['--disallowedTools', mcp.disallowed.join(',')] : []),
     // stdio : Claude Code demande chaque autre action à Photon (control_request can_use_tool).
     ...(mode === 'bypass'
       ? ['--permission-mode', 'bypassPermissions']
@@ -269,8 +326,52 @@ export function leaveBypass(): void {
   push(true)
 }
 
+// Statut du message pendant les accords.
+function approvalStatus(): void {
+  if (answering)
+    answering.status = approvals.length ? 'En attente de ton accord…' : 'Action en cours…'
+  push(true)
+}
+
 export function answerApproval(id: unknown, allow: unknown): void {
-  if (typeof id === 'string' && approvals.some((a) => a.id === id)) reply(id, allow === true)
+  if (typeof id !== 'string' || !approvals.some((a) => a.id === id)) return
+  if (waiting.has(id)) settleApproval(id, allow === true)
+  else reply(id, allow === true)
+}
+
+function settleApproval(id: string, allow: boolean): void {
+  const resolve = waiting.get(id)
+  if (!resolve) return
+  waiting.delete(id)
+  approvals = approvals.filter((a) => a.id !== id)
+  approvalStatus()
+  resolve(allow)
+}
+
+// Accord demandé par un outil du compagnon (mcp.ts) : carte dans la bulle, comme celles de Claude
+// Code. Refusé hors d'une réponse du compagnon ou en mode Question ; Bypass : accepté sans carte.
+// Réponse finie, interrompue, ou carte restée sans réponse (APPROVAL_MS) : refusé.
+export function requestApproval(action: { title: string; detail: string }): Promise<boolean> {
+  if (running !== 'companion' || runningMode === null || runningMode === 'question') {
+    return Promise.resolve(false)
+  }
+  if (runningMode === 'bypass') return Promise.resolve(true)
+  const id = randomUUID()
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => settleApproval(id, false), APPROVAL_MS)
+    waiting.set(id, (allow) => {
+      clearTimeout(timer)
+      resolve(allow)
+    })
+    approvals = [...approvals, { id, title: action.title, detail: action.detail }]
+    approvalStatus()
+  })
+}
+
+// Garde du serveur MCP : outils seulement pendant une réponse du compagnon, ceux d'action
+// (agentOnly) jamais en mode Question (Claude Code les masque déjà ; double sécurité).
+export function companionCanUse(tool: { agentOnly: boolean }): boolean {
+  return running === 'companion' && (runningMode !== 'question' || !tool.agentOnly)
 }
 
 export function ask(text: string, files: string[], source: ClaudeSource = 'photon'): boolean {
@@ -287,20 +388,30 @@ export function ask(text: string, files: string[], source: ClaudeSource = 'photo
   const prompt = files.length
     ? `${text}\n\nFichiers joints :\n${files.map((f) => `- ${f}`).join('\n')}`
     : text
+  // Compagnon : outils de Photon si le serveur tourne, sans ceux d'action en mode Question.
+  const config = from === 'companion' ? mcpConfig() : null
+  const mcp = config
+    ? { config, disallowed: runMode === 'question' ? agentOnlyTools() : [] }
+    : undefined
   const args = claudeArgs({
     mode: runMode,
-    prompt: systemPrompt(runMode, from),
+    prompt: systemPrompt(runMode, from, mcp !== undefined),
     resume: conversation.started,
-    id: conversation.id
+    id: conversation.id,
+    mcp
   })
 
   let stopped = false
   let stderr = ''
   // Question : dossier de Photon ; Agent et Bypass travaillent depuis le dossier de l'utilisateur.
   const cwd = runMode === 'question' ? app.getPath('userData') : homedir()
-  const proc = spawn(EXE, args, { cwd, windowsHide: true })
+  // Délai des outils MCP relevé : une carte d'accord peut attendre plusieurs minutes.
+  const env = mcp ? { ...process.env, MCP_TOOL_TIMEOUT: String(MCP_TOOL_MS) } : process.env
+  const proc = spawn(EXE, args, { cwd, env, windowsHide: true })
   child = proc
   running = from
+  runningMode = runMode
+  answering = answer
   const write = (message: unknown): void => void proc.stdin.write(`${JSON.stringify(message)}\n`)
   proc.stdin.on('error', () => {}) // processus déjà fini : rien à répondre
   // Par l'entrée standard : pas de limite de longueur ni de souci de guillemets.
@@ -315,8 +426,7 @@ export function ask(text: string, files: string[], source: ClaudeSource = 'photo
       ? { behavior: 'allow', updatedInput: pending ?? {} }
       : { behavior: 'deny', message: "L'utilisateur a refusé cette action." }
     write({ type: 'control_response', response: { subtype: 'success', request_id: id, response } })
-    answer.status = approvals.length ? 'En attente de ton accord…' : 'Action en cours…'
-    push(true)
+    approvalStatus()
   }
 
   createInterface({ input: proc.stdout }).on('line', (line) => {
@@ -353,8 +463,14 @@ export function ask(text: string, files: string[], source: ClaudeSource = 'photo
   proc.on('close', (code) => {
     child = null
     running = null
+    runningMode = null
+    answering = null
     approvals = []
     reply = () => {}
+    // Accords demandés par nos outils encore en attente : refusés.
+    const pending = [...waiting.values()]
+    waiting.clear()
+    for (const resolve of pending) resolve(false)
     delete answer.status
     if (stopped) answer.error = 'Réponse interrompue'
     else if (code !== 0 && !answer.error) {

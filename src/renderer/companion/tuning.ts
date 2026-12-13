@@ -181,6 +181,11 @@ export const TUNING = {
     blendLoopMs: 300,
     blendOnceMs: 120
   },
+  // Gestes de Claude (V2) : montrer une zone
+  gesture: {
+    lookMs: 4000, // il regarde la zone, le halo reste autant
+    haloPad: 6 // px : le halo déborde un peu de la zone
+  },
   // Mouvement réduit : échelles bornées
   reduced: {
     scale: 0.03 // 0,97 à 1,03

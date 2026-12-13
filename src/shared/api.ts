@@ -796,6 +796,24 @@ export interface CompanionBubble {
   conversation: string // id de sa conversation courante
 }
 
+// V2 · émotions que Claude peut lui donner (outil emotion) : celles du Personnage, sans le sommeil.
+export const COMPANION_EMOTIONS = [
+  'neutral',
+  'happy',
+  'thinking',
+  'surprised',
+  'worried',
+  'error'
+] as const
+export type CompanionEmotion = (typeof COMPANION_EMOTIONS)[number]
+
+// V2 · geste demandé par Claude (companion:gesture), au seul calque du corps. Coordonnées en
+// pixels Electron (DIP) de l'écran virtuel, comme WinInfo ; le calque les ramène aux siennes.
+export type CompanionGesture =
+  | { kind: 'goto'; x: number; y: number } // vole jusqu'à la plateforme la plus proche du point
+  | { kind: 'point'; rect: Bounds } // désigne une zone : halo autour, il la regarde
+  | { kind: 'emotion'; emotion: CompanionEmotion }
+
 // Pont d'un calque du compagnon (src/preload/companion.ts) : window.companion, rien d'autre.
 export interface CompanionApi {
   onLayer(callback: (layer: CompanionLayer) => void): () => void
@@ -817,6 +835,8 @@ export interface CompanionApi {
   approve(id: string, allow: boolean): void
   mode(mode: CompanionMode): void
   stop(): void // interrompt la réponse du compagnon
+  // V2 · gestes
+  onGesture(callback: (gesture: CompanionGesture) => void): () => void
 }
 
 declare global {

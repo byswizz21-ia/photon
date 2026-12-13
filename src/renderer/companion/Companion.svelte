@@ -7,16 +7,19 @@
   import type {
     BodySnapshot,
     CompanionBubble,
+    CompanionGesture,
     CompanionLayer,
     CompanionWorld
   } from '../../shared/api'
-  import { COMPANION_SIZES } from '../../shared/model'
+  import { COMPANION_SIZES, type Bounds } from '../../shared/model'
   import {
     createBody,
     drag,
     figure,
     frameRate,
+    gesture,
     grab,
+    haloBox,
     hide,
     hitTest,
     listen,
@@ -32,8 +35,10 @@
   import Bubble from './Bubble.svelte'
   import { bubbleEmotion, bubbleLimits, placeBubble, type BubbleSide } from './bubble'
   import { drawFigure } from './draw'
+  import Halo from './Halo.svelte'
   import Menu, { type MenuAction } from './Menu.svelte'
   import type { Figure, Palette } from './pose'
+  import { TUNING } from './tuning'
 
   const START_SPAN = 5 // côté du canvas au départ, en diamètres
   const GROW = 64 // le canvas grandit par paliers (px), jamais rétréci d'une image à l'autre
@@ -79,6 +84,7 @@
   let dragging = $state<number | null>(null) // pointerId du geste en cours (appui ou glisser)
   let press: { id: number; x: number; y: number } | null = null // appui pas encore glissé
   let menu = $state<{ x: number; y: number } | null>(null)
+  let halo = $state<{ box: Bounds; id: number } | null>(null) // geste « montrer » en cours
 
   // Bulle : état du processus principal, montrée ici seulement si ce calque a le corps.
   let bubble = $state.raw<CompanionBubble | null>(null)
@@ -154,7 +160,8 @@
         if (document.hasFocus()) bubbleView?.focusField() // bulle déjà ouverte : on écrit
         sync()
         kick()
-      })
+      }),
+      api.onGesture(act)
     ]
     const timer = setInterval(logFrames, LOG_MS)
     return () => {
@@ -504,6 +511,18 @@
     kick()
   }
 
+  // Geste demandé par Claude (V2) : seul le calque du corps agit ; halo si la zone touche cet écran.
+  function act(g: CompanionGesture): void {
+    if (!body || !layer) return
+    if (!gesture(body, g, clock(), layer.screen)) return // tenu à la souris
+    if (g.kind === 'point') {
+      const box = haloBox(g.rect, layer.area)
+      if (box) halo = { box, id: (halo?.id ?? 0) + 1 }
+    }
+    sync()
+    kick()
+  }
+
   // Émotion qui suit la conversation (réfléchit, inquiet, content, erreur).
   function feel(prev: CompanionBubble | null, next: CompanionBubble): void {
     if (!body || body.state === 'asleep' || body.state === 'hidden') return
@@ -567,6 +586,16 @@
   onlostpointercapture={endDrag}
   oncontextmenu={onContextMenu}
 >
+  {#if halo}
+    {#key halo.id}
+      <Halo
+        box={halo.box}
+        life={TUNING.gesture.lookMs}
+        still={reduced()}
+        onend={() => (halo = null)}
+      />
+    {/key}
+  {/if}
   <canvas bind:this={canvas}></canvas>
   {#if shown && bubble}
     <Bubble bind:this={bubbleView} bind:draft {bubble} {limits} onresize={placeHere} />

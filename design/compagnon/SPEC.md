@@ -221,10 +221,10 @@ Chaque étape se termine avec `npm run typecheck`, `npm run lint` et `npm test` 
 
 **V2 · Il agit**
 
-- [ ] `mcp.ts` : serveur local, jeton, refus sans jeton (test)
-- [ ] Outils `fenetres`, `commande`, `ouvrir`, `musique`, `pomodoro`, `profil`
-- [ ] Gestes `aller_vers`, `montrer`, `emotion`
-- [ ] Consigne propre au compagnon
+- [x] `mcp.ts` : serveur local, jeton, refus sans jeton (test)
+- [x] Outils `fenetres`, `commande`, `ouvrir`, `musique`, `pomodoro`, `profil`
+- [x] Gestes `aller_vers`, `montrer`, `emotion`
+- [x] Consigne propre au compagnon
 
 **V3 · Il prévient**
 

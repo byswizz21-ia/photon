@@ -6,13 +6,16 @@ import {
   drag,
   figure,
   frameRate,
+  gesture,
   grab,
+  haloBox,
   hitTest,
   hide,
   listen,
   nearestPlatform,
   sleep,
   release,
+  setEmotion,
   snapshot,
   step,
   summon,
@@ -659,5 +662,138 @@ describe('bulle', () => {
     listen(s.body, true, s.now)
     expect(s.body.state).toBe('perched')
     expect(s.body.emotion).toBe('surprised')
+  })
+})
+
+describe('gestes de Claude', () => {
+  const A = win('A', 100, 500, 400)
+  const B = win('B', 900, 300, 600)
+  const LOOK = TUNING.gesture.lookMs
+
+  test('goto : vole vers la plateforme la plus proche du point et y reste', () => {
+    const s = sim(world([A, B], { active: 'A' }))
+    run(s, 0.5)
+    expect(gesture(s.body, { kind: 'goto', x: 1200, y: 280 }, s.now, 1)).toBe(true)
+    expect(s.body.state).toBe('moving')
+    expect(s.body.target).toBe('B')
+    expect(s.body.listening).toBe(false) // la bulle n'est pas ouverte pour autant
+    run(s, 3, (b) => b.state === 'perched')
+    expect(s.body.perch).toBe('B')
+    expect(s.body.x).toBeCloseTo(1200, 0)
+    run(s, 2) // la fenêtre active (A) ne le rappelle pas
+    expect(s.body.perch).toBe('B')
+    setWorld(s, [A, B], { active: 'B' })
+    run(s, DT)
+    setWorld(s, [A, B], { active: 'A' })
+    run(s, 3, (b) => b.state === 'perched' && b.perch === 'A')
+    expect(s.body.perch).toBe('A') // nouvelle fenêtre active : il la suit de nouveau
+  })
+
+  test('goto : point sur un autre écran, il reste sur celui du calque', () => {
+    const C = win('C', 2200, 300, 500, 2)
+    const w = world([A, B, C], { screens: [screen(1, 0), screen(2, 1920)], active: 'A' })
+    const s = sim(w)
+    run(s, 0.5)
+    gesture(s.body, { kind: 'goto', x: 2400, y: 280 }, s.now, 1)
+    const target = w.platforms.find((p) => p.id === s.body.target)
+    expect(target?.screen).toBe(1)
+    const t = sim(w)
+    run(t, 0.5)
+    gesture(t.body, { kind: 'goto', x: 2400, y: 280 }, t.now, null)
+    expect(t.body.target).toBe('C') // sans écran imposé : partout
+  })
+
+  test('tenu à la souris : geste ignoré', () => {
+    const s = sim(world([A, B], { active: 'A' }))
+    run(s, 0.5)
+    grab(s.body, s.body.x, s.body.y - D / 2, s.now)
+    expect(gesture(s.body, { kind: 'goto', x: 1200, y: 280 }, s.now, 1)).toBe(false)
+    const rect = { x: 900, y: 300, width: 600, height: 400 }
+    expect(gesture(s.body, { kind: 'point', rect }, s.now, 1)).toBe(false)
+    expect(gesture(s.body, { kind: 'emotion', emotion: 'happy' }, s.now, 1)).toBe(false)
+    expect(s.body.state).toBe('grabbed')
+    expect(s.body.look).toBeNull()
+    expect(s.body.emotion).toBe('surprised')
+  })
+
+  test('goto : caché, il apparaît ; endormi, il se réveille', () => {
+    const s = sim(world([A, B], { active: 'A' }))
+    run(s, 0.5)
+    hide(s.body, s.now + 3_600_000, s.now)
+    run(s, 1)
+    gesture(s.body, { kind: 'goto', x: 1200, y: 280 }, s.now, 1)
+    expect(s.body.state).toBe('perched')
+    expect(s.body.perch).toBe('B')
+    expect(s.body.hiddenUntil).toBeNull()
+    sleep(s.body, s.now)
+    expect(s.body.state).toBe('asleep')
+    gesture(s.body, { kind: 'goto', x: 300, y: 480 }, s.now, 1)
+    expect(s.body.state).toBe('moving')
+    expect(s.body.target).toBe('A')
+  })
+
+  test('point : va près de la zone et la regarde le temps du geste', () => {
+    const s = sim(world([A, B], { active: 'A' }))
+    run(s, 0.5)
+    setEmotion(s.body, 'thinking', s.now) // son regard d'émotion cède la place
+    const rect = { x: 900, y: 300, width: 600, height: 400 } // la fenêtre B
+    const t0 = s.now
+    expect(gesture(s.body, { kind: 'point', rect }, s.now, 1)).toBe(true)
+    expect(s.body.target).toBe('B')
+    expect(s.body.look).toEqual({ x: 1200, y: 500, until: t0 + LOOK })
+    run(s, 3, (b) => b.state === 'perched')
+    expect(s.body.perch).toBe('B')
+    s.pointer = { x: 0, y: 0 } // le curseur, en haut à gauche, ne le distrait pas
+    run(s, 0.5)
+    const fig = figure(s.body, s.now, D, false)
+    expect(fig.pose.gy).toBeGreaterThan(0.8) // le centre de la zone est juste en dessous
+    expect(Math.abs(fig.pose.gx)).toBeLessThan(0.2)
+    run(s, (t0 + LOOK - s.now) / 1000 + 0.1)
+    expect(s.body.look).toBeNull()
+  })
+
+  test('point : zone invalide, rien ne bouge', () => {
+    const s = sim(world([A, B], { active: 'A' }))
+    run(s, 0.5)
+    const rect = { x: Number.NaN, y: 0, width: 10, height: 10 }
+    expect(gesture(s.body, { kind: 'point', rect }, s.now, 1)).toBe(true)
+    expect(s.body.state).toBe('perched')
+    expect(s.body.look).toBeNull()
+  })
+
+  test('emotion : prise tout de suite, réveille ; inconnue sans effet', () => {
+    const s = sim(world([A], { active: 'A' }))
+    run(s, 0.5)
+    gesture(s.body, { kind: 'emotion', emotion: 'worried' }, s.now, 1)
+    expect(s.body.emotion).toBe('worried')
+    sleep(s.body, s.now)
+    gesture(s.body, { kind: 'emotion', emotion: 'happy' }, s.now, 1)
+    expect(s.body.state).toBe('perched')
+    expect(s.body.emotion).toBe('happy')
+    const bad = { kind: 'emotion', emotion: 'asleep' } as unknown as Parameters<typeof gesture>[1]
+    gesture(s.body, bad, s.now, 1)
+    expect(s.body.emotion).toBe('happy')
+  })
+})
+
+describe('haloBox', () => {
+  const area = { x: 1920, y: 0, width: 1920, height: 1040 }
+  const pad = TUNING.gesture.haloPad
+
+  test('zone sur l’écran : coordonnées du calque, un peu plus grande', () => {
+    expect(haloBox({ x: 2000, y: 100, width: 300, height: 200 }, area)).toEqual({
+      x: 80 - pad,
+      y: 100 - pad,
+      width: 300 + 2 * pad,
+      height: 200 + 2 * pad
+    })
+  })
+
+  test('zone à cheval : dessinée ; hors de l’écran ou invalide : null', () => {
+    expect(haloBox({ x: 1800, y: 100, width: 300, height: 200 }, area)?.x).toBe(-120 - pad)
+    expect(haloBox({ x: 100, y: 100, width: 300, height: 200 }, area)).toBeNull()
+    expect(haloBox({ x: 2000, y: 1100, width: 300, height: 200 }, area)).toBeNull()
+    expect(haloBox({ x: 2000, y: 100, width: -5, height: 200 }, area)).toBeNull()
+    expect(haloBox({ x: Infinity, y: 100, width: 5, height: 5 }, area)).toBeNull()
   })
 })

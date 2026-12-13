@@ -3,7 +3,7 @@ import { app, globalShortcut } from 'electron'
 import { BAR_SHORTCUTS, SHORTCUTS, type Settings } from '../shared/model'
 import { registerBackgroundScheme, serveBackgrounds } from './background'
 import { startCalendars } from './calendar'
-import { leaveBypass, loadClaude } from './claude'
+import { companionCanUse, leaveBypass, loadClaude, requestApproval } from './claude'
 import { data, loadAll, saveSettings } from './data'
 import { allWrites } from './store'
 import { registerIpc } from './ipc'
@@ -37,6 +37,8 @@ import { stopScripts } from './scripts'
 import { createToasts } from './toast'
 import { applyCompanion, startCompanion } from './companion/window'
 import { applyBrain, startBrain } from './companion/brain'
+import { COMPANION_TOOLS } from './companion/tools'
+import { startMcp, stopMcp } from './mcp'
 
 // Argument passé par le lancement au démarrage de Windows : rester caché dans la zone de notif.
 const HIDDEN_ARG = '--hidden'
@@ -106,7 +108,10 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('before-quit', beforeQuit)
-  app.on('will-quit', () => globalShortcut.unregisterAll())
+  app.on('will-quit', () => {
+    globalShortcut.unregisterAll()
+    void stopMcp()
+  })
   registerBackgroundScheme() // doit précéder app.whenReady()
 
   void app.whenReady().then(async () => {
@@ -139,5 +144,12 @@ if (!app.requestSingleInstanceLock()) {
     startFeeds()
     startCompanion() // calques 5 s après le lancement
     startBrain() // bulle, conversation et raccourci du compagnon
+    // Outils de Photon pour Claude Code quand le compagnon répond (127.0.0.1, jeton par lancement).
+    void startMcp({
+      tools: COMPANION_TOOLS,
+      canCall: companionCanUse,
+      approve: requestApproval,
+      version: app.getVersion()
+    })
   })
 }

@@ -3,9 +3,9 @@
 // Préfixes : « ? » Claude, « > » commandes, « / » fichiers. L'interface ne reçoit que des
 // identifiants : ouvrir un résultat = retrouver ici l'action de la dernière recherche.
 import { app, clipboard, shell } from 'electron'
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, isAbsolute, join } from 'node:path'
 import type { SearchResult } from '../../shared/api'
 import { data } from '../data'
 import { readJson, writeJson } from '../store'
@@ -19,6 +19,7 @@ import { looksLikeSite, matchScore, usageBoost, type Usage } from './rank'
 const MAX_RESULTS = 8
 const MAX_QUERY = 200
 const MAX_USAGE = 2_000
+const MIN_TARGET_SCORE = 45 // ouvrir : au moins le nom contenu (pas de lettres éparpillées)
 
 interface Candidate extends SearchResult {
   key: string // clé des habitudes : même app = même clé d'une recherche à l'autre
@@ -296,4 +297,59 @@ export async function resultIcon(id: unknown): Promise<string | null> {
     icons.set(path, await fileIcon(path))
   }
   return icons.get(path) ?? null
+}
+
+// --- Compagnon (outil ouvrir) ---
+
+export interface OpenTarget {
+  kind: 'app' | 'file' | 'folder' | 'site'
+  title: string
+  path: string | null // fichier, dossier ou raccourci du menu Démarrer ; null : app du Store, site
+  open: () => Promise<boolean>
+}
+
+const target = (c: Candidate, kind: OpenTarget['kind']): OpenTarget => ({
+  kind,
+  title: c.title,
+  path: c.path,
+  open: async () => await c.run(false)
+})
+
+// Chemin complet d'un fichier ou dossier qui existe (pas de chemin réseau : il gèlerait Photon).
+function pathTarget(text: string): OpenTarget | null {
+  if (!isAbsolute(text) || text.startsWith('\\\\') || text.startsWith('//')) return null
+  try {
+    const folder = statSync(text).isDirectory()
+    const hit = { path: text, name: basename(text) || text, folder, score: 0 }
+    return target(fileCandidate(hit), folder ? 'folder' : 'file')
+  } catch {
+    return null
+  }
+}
+
+// Meilleure cible pour un texte : chemin complet, site, sinon app du menu Démarrer ou fichier du
+// dossier utilisateur au nom le plus proche (habitudes comprises). Ne touche ni à la liste de la
+// barre (current) ni aux habitudes. null : rien d'assez proche.
+export function findTarget(raw: string): OpenTarget | null {
+  const text = raw.trim().slice(0, MAX_QUERY)
+  if (!text) return null
+  const path = pathTarget(text)
+  if (path) return path
+  const site = siteCandidate(text)
+  if (site) return target(site, 'site')
+  const now = Date.now()
+  let best: Candidate | null = null
+  const consider = (c: Candidate, base: number): void => {
+    if (base < MIN_TARGET_SCORE) return
+    const score = c.score + usageBoost(usage[c.key], now)
+    if (!best || score > best.score) best = { ...c, score }
+  }
+  for (const entry of listApps()) {
+    const score = matchScore(entry.name, text)
+    consider(appCandidate(entry, score), score)
+  }
+  for (const hit of findFiles(text, 20)) consider(fileCandidate(hit), hit.score)
+  const found = best as Candidate | null
+  if (!found) return null
+  return target(found, found.kind === 'app' ? 'app' : found.kind === 'folder' ? 'folder' : 'file')
 }

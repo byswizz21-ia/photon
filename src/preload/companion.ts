@@ -28,7 +28,9 @@ const companion: CompanionApi = {
   ask: (text) => ipcRenderer.send('companion:ask', text),
   approve: (id, allow) => ipcRenderer.send('companion:approve', id, allow),
   mode: (mode) => ipcRenderer.send('companion:mode', mode),
-  stop: () => ipcRenderer.send('companion:stop')
+  stop: () => ipcRenderer.send('companion:stop'),
+  // V2 · gestes demandés par Claude (outils aller_vers, montrer, emotion)
+  onGesture: listen('companion:gesture')
 }
 
 contextBridge.exposeInMainWorld('companion', companion)
