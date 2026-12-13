@@ -3,6 +3,7 @@
   import XIcon from 'phosphor-svelte/lib/XIcon'
   import {
     BAR_SHORTCUTS,
+    COMPANION_SHORTCUTS,
     COMPANION_SIZES,
     DEFAULT_TINT,
     NOTIFY_SOURCES,
@@ -205,6 +206,10 @@
   // Compagnon : clés inconnues gardées (réglages d'une version plus récente).
   const companion = $derived(app.settings.companion)
   const companionSizes = Object.entries(COMPANION_SIZES).map(([id, [name]]) => [id, name] as const)
+  const companionModes = [
+    ['question', 'Question'],
+    ['agent', 'Agent']
+  ] as const
 
   function patchCompanion(patch: Partial<CompanionSettings>): void {
     void setting({ companion: { ...app.settings.companion, ...patch } })
@@ -566,6 +571,32 @@
           companion.size,
           (id) => patchCompanion({ size: id === 'small' || id === 'large' ? id : 'medium' })
         )}
+      </div>
+      <label class="field">
+        <span class="line">Raccourci pour lui parler</span>
+        <select
+          value={companion.shortcut}
+          onchange={(event) => {
+            const value = event.currentTarget.value
+            const shortcut = COMPANION_SHORTCUTS.find((s) => s === value)
+            if (shortcut !== undefined) patchCompanion({ shortcut })
+          }}
+        >
+          {#each COMPANION_SHORTCUTS as shortcut (shortcut)}
+            <option value={shortcut}>{shortcut ? shortcutLabel(shortcut) : 'Aucun'}</option>
+          {/each}
+        </select>
+      </label>
+      <div class="field">
+        <span class="line" aria-hidden="true">Mode</span>
+        {@render segmented(
+          'Mode du compagnon',
+          'companionMode',
+          companionModes,
+          companion.mode,
+          (id) => patchCompanion({ mode: id === 'agent' ? 'agent' : 'question' })
+        )}
+        <small>Mode de la bulle à chaque lancement.</small>
       </div>
     {/if}
   </section>

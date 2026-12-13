@@ -113,7 +113,7 @@ Le compagnon parle dans une bulle de verre accrochée à lui. Elle sert à la fo
 
 **Validations.** Une action à valider remplace le contenu de la bulle par la carte de `describeAction` : titre, détail complet, Accepter, Refuser. Le compagnon prend l'émotion Inquiet. Plusieurs actions en attente s'affichent une par une, comme dans la barre.
 
-**Modes.** Un petit sélecteur Question / Agent dans la bulle. Le mode Bypass n'est pas proposé depuis le compagnon : un personnage qui agit sans rien demander est trop facile à oublier à l'écran.
+**Modes.** Un petit sélecteur Question / Agent / Bypass dans la bulle. Bypass demande une confirmation, met un halo rouge sur la bulle et ne dure que la session : au lancement suivant, le compagnon reprend le mode des réglages (Question ou Agent, jamais Bypass).
 
 ## Actions
 
@@ -214,10 +214,10 @@ Chaque étape se termine avec `npm run typecheck`, `npm run lint` et `npm test` 
 
 **V1 · Il répond**
 
-- [ ] `claude.ts` : options de `ask`, une conversation courante par source
-- [ ] Bulle : saisie, focus, réponse mot par mot, fermeture
-- [ ] Cartes de validation dans la bulle
-- [ ] Raccourci et réglage Mode
+- [x] `claude.ts` : options de `ask`, une conversation courante par source
+- [x] Bulle : saisie, focus, réponse mot par mot, fermeture
+- [x] Cartes de validation dans la bulle
+- [x] Raccourci et réglage Mode
 
 **V2 · Il agit**
 

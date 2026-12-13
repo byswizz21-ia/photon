@@ -3,6 +3,8 @@
 // demandée à l'utilisateur (Claude Code envoie can_use_tool, Photon répond) ; Bypass = agit sans
 // demander, activé exprès et rendu au mode Question dès que Photon se cache.
 // Réglages perso de Claude Code ignorés (hooks, MCP) : réponses neutres et ~1 s de démarrage en moins.
+// Deux sources (barre de Photon, bulle du compagnon) : une conversation courante et un mode chacune,
+// un historique commun, une seule réponse à la fois pour tout Photon.
 import { app } from 'electron'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -14,6 +16,7 @@ import type {
   ClaudeApproval,
   ClaudeMessage,
   ClaudeMode,
+  ClaudeSource,
   ClaudeState,
   Conversation
 } from '../shared/api'
@@ -38,6 +41,10 @@ const MODE_PROMPTS: Record<ClaudeMode, string> = {
     'Tu peux agir sur le PC (fichiers, commandes PowerShell) sans confirmation. Sois prudent : rien ' +
     "d'irréversible (suppression, formatage, désinstallation) sans demande explicite."
 }
+// Consigne en plus pour la bulle du compagnon.
+const COMPANION_PROMPT =
+  'Tu es le compagnon de Photon, un petit personnage de lumière posé sur les fenêtres du bureau. ' +
+  "Tes réponses s'affichent dans une petite bulle : 3 phrases au plus, sans titres ni tableaux."
 const MODES: readonly string[] = ['question', 'agent', 'bypass']
 const MAX_CONVERSATIONS = 30
 const MAX_FILES = 10
@@ -47,33 +54,69 @@ const PUSH_MS = 50 // envoi de l'état à l'interface au plus toutes les 50 ms p
 const folder = (): string => join(app.getPath('userData'), 'claude')
 const historyFile = (): string => join(folder(), 'conversations.json')
 
-const blank = (): Conversation => ({
+const blank = (source: ClaudeSource): Conversation => ({
   id: randomUUID(),
   title: '',
   updatedAt: Date.now(),
   started: false,
-  messages: []
+  messages: [],
+  source
 })
 
+// Appels venus de l'IPC : toute valeur inconnue vaut la barre de Photon.
+const sourceOf = (v: unknown): ClaudeSource => (v === 'companion' ? 'companion' : 'photon')
+
 let history: Conversation[] = [] // conversations avec au moins une question, récentes d'abord
-let current = blank()
+const current: Record<ClaudeSource, Conversation> = {
+  photon: blank('photon'),
+  companion: blank('companion')
+}
+// Jamais enregistrés : Photon redémarre en mode Question (le compagnon reçoit son réglage de brain.ts).
+const modes: Record<ClaudeSource, ClaudeMode> = { photon: 'question', companion: 'question' }
 let child: ChildProcess | null = null
+let running: ClaudeSource | null = null // source de la réponse en cours
 let pushTimer: NodeJS.Timeout | null = null
 let stop = (): void => {} // interrompt la réponse en cours
-let mode: ClaudeMode = 'question' // jamais enregistré : Photon redémarre en mode Question
 // Actions en attente d'accord (Claude peut en demander plusieurs à la fois), la première affichée.
 let approvals: ClaudeApproval[] = []
 let reply: (id: string, allow: boolean) => void = () => {}
+const listeners = new Set<() => void>()
 
+// État de la barre de Photon : occupée par toute réponse, accord seulement pour les siennes.
 export function claudeState(): ClaudeState {
   return {
     available: existsSync(EXE),
     busy: child !== null,
-    mode,
-    approval: approvals[0] ?? null,
-    current,
+    mode: modes.photon,
+    approval: running === 'photon' ? (approvals[0] ?? null) : null,
+    current: current.photon,
     history: history.map(({ id, title, updatedAt }) => ({ id, title, updatedAt }))
   }
+}
+
+export interface ClaudeSnapshot {
+  available: boolean
+  running: ClaudeSource | null // source de la réponse en cours, null si aucune
+  mode: ClaudeMode
+  approval: ClaudeApproval | null // seulement si la réponse en cours vient de cette source
+  current: Conversation
+}
+
+export function claudeSnapshot(source: ClaudeSource): ClaudeSnapshot {
+  const from = sourceOf(source)
+  return {
+    available: existsSync(EXE),
+    running,
+    mode: modes[from],
+    approval: running === from ? (approvals[0] ?? null) : null,
+    current: current[from]
+  }
+}
+
+// Appelé à chaque envoi d'état (au plus toutes les 50 ms pendant une réponse).
+export function onClaudeChange(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
 }
 
 // Pendant une réponse, plusieurs morceaux par envoi ; `now` pour les changements d'état.
@@ -82,6 +125,7 @@ function push(now = false): void {
     if (pushTimer) clearTimeout(pushTimer)
     pushTimer = null
     send('photon:claude', claudeState())
+    for (const listener of listeners) listener()
     return
   }
   pushTimer ??= setTimeout(() => push(true), PUSH_MS)
@@ -101,18 +145,20 @@ function parseMessage(v: unknown): ClaudeMessage | null {
   return message
 }
 
-function parseConversation(v: unknown): Conversation | null {
+// Source gardée seulement si valide ; absente = barre de Photon.
+export function parseConversation(v: unknown): Conversation | null {
   if (!isObject(v) || typeof v.id !== 'string' || !Array.isArray(v.messages)) return null
   return {
     id: v.id,
     title: str(v.title),
     updatedAt: typeof v.updatedAt === 'number' ? v.updatedAt : 0,
     started: v.started === true,
-    messages: v.messages.map(parseMessage).filter((m) => m !== null)
+    messages: v.messages.map(parseMessage).filter((m) => m !== null),
+    ...(v.source === 'photon' || v.source === 'companion' ? { source: v.source } : {})
   }
 }
 
-function parseHistory(raw: unknown): Conversation[] {
+export function parseHistory(raw: unknown): Conversation[] {
   if (!Array.isArray(raw)) throw new Error('JSON invalide : liste attendue')
   return raw.map(parseConversation).filter((c) => c !== null)
 }
@@ -122,21 +168,28 @@ export async function loadClaude(): Promise<void> {
   app.on('will-quit', () => child?.kill())
 }
 
-function save(): void {
-  history = [current, ...history.filter((c) => c.id !== current.id)].slice(0, MAX_CONVERSATIONS)
+function save(conversation: Conversation): void {
+  history = [conversation, ...history.filter((c) => c.id !== conversation.id)].slice(
+    0,
+    MAX_CONVERSATIONS
+  )
   void writeJson(historyFile(), history, parseHistory)
 }
 
-export function newConversation(): void {
-  if (child) return
-  current = blank()
+// Bloqué seulement pendant une réponse de cette source (sa conversation est en train de s'écrire).
+export function newConversation(source: ClaudeSource = 'photon'): void {
+  const from = sourceOf(source)
+  if (running === from) return
+  current[from] = blank(from)
   push(true)
 }
 
-export function openConversation(id: unknown): void {
+// Reprend une conversation de l'historique, quelle que soit la source qui l'a commencée.
+export function openConversation(id: unknown, source: ClaudeSource = 'photon'): void {
+  const from = sourceOf(source)
   const found = history.find((c) => c.id === id)
-  if (child || !found) return
-  current = found
+  if (running === from || !found) return
+  current[from] = found
   push(true)
 }
 
@@ -161,37 +214,22 @@ function activity(tool: string, input: Record<string, unknown>): string {
   return 'Recherche dans les fichiers…'
 }
 
-export function setMode(raw: unknown): void {
-  if (typeof raw !== 'string' || !MODES.includes(raw)) return
-  mode = raw as ClaudeMode
-  push(true)
+// Consignes données à Claude Code : base, mode, puis celle du compagnon s'il pose la question.
+export function systemPrompt(mode: ClaudeMode, source: ClaudeSource): string {
+  const prompt = BASE_PROMPT + MODE_PROMPTS[mode]
+  return source === 'companion' ? `${prompt} ${COMPANION_PROMPT}` : prompt
 }
 
-// Photon caché : le mode Bypass ne survit pas (une réponse déjà lancée garde ses droits).
-export function leaveBypass(): void {
-  if (mode !== 'bypass') return
-  mode = 'question'
-  push(true)
+export interface ClaudeArgsOptions {
+  mode: ClaudeMode
+  prompt: string // consigne système (systemPrompt)
+  resume: boolean // session déjà créée par Claude Code
+  id: string // id de la conversation = id de session
 }
 
-export function answerApproval(id: unknown, allow: unknown): void {
-  if (typeof id === 'string' && approvals.some((a) => a.id === id)) reply(id, allow === true)
-}
-
-export function ask(text: string, files: string[]): boolean {
-  if (child || !existsSync(EXE) || !text.trim()) return false
-  const conversation = current
-  const runMode = mode
-  const answer: ClaudeMessage = { role: 'assistant', text: '', status: 'Réflexion…' }
-  conversation.messages.push({ role: 'user', text, ...(files.length ? { files } : {}) }, answer)
-  conversation.title ||= text.trim().replace(/\s+/g, ' ').slice(0, 60)
-  conversation.updatedAt = Date.now()
-  save()
-
-  const prompt = files.length
-    ? `${text}\n\nFichiers joints :\n${files.map((f) => `- ${f}`).join('\n')}`
-    : text
-  const args = [
+// Arguments de claude.exe ; la question passe par l'entrée standard.
+export function claudeArgs({ mode, prompt, resume, id }: ClaudeArgsOptions): string[] {
+  return [
     '-p',
     '--input-format',
     'stream-json',
@@ -203,17 +241,58 @@ export function ask(text: string, files: string[]): boolean {
     '--setting-sources',
     '',
     '--tools',
-    runMode === 'question' ? READ_TOOLS : AGENT_TOOLS,
+    mode === 'question' ? READ_TOOLS : AGENT_TOOLS,
     '--allowedTools',
     READ_TOOLS,
     // stdio : Claude Code demande chaque autre action à Photon (control_request can_use_tool).
-    ...(runMode === 'bypass'
+    ...(mode === 'bypass'
       ? ['--permission-mode', 'bypassPermissions']
       : ['--permission-prompt-tool', 'stdio']),
     '--append-system-prompt',
-    BASE_PROMPT + MODE_PROMPTS[runMode],
-    ...(conversation.started ? ['--resume', conversation.id] : ['--session-id', conversation.id])
+    prompt,
+    ...(resume ? ['--resume', id] : ['--session-id', id])
   ]
+}
+
+// Compagnon : Question ou Agent seulement.
+export function setMode(raw: unknown, source: ClaudeSource = 'photon'): void {
+  const from = sourceOf(source)
+  if (typeof raw !== 'string' || !MODES.includes(raw)) return
+  modes[from] = raw as ClaudeMode
+  push(true)
+}
+
+// Photon caché : le mode Bypass ne survit pas (une réponse déjà lancée garde ses droits).
+export function leaveBypass(): void {
+  if (modes.photon !== 'bypass') return
+  modes.photon = 'question'
+  push(true)
+}
+
+export function answerApproval(id: unknown, allow: unknown): void {
+  if (typeof id === 'string' && approvals.some((a) => a.id === id)) reply(id, allow === true)
+}
+
+export function ask(text: string, files: string[], source: ClaudeSource = 'photon'): boolean {
+  if (child || !existsSync(EXE) || !text.trim()) return false
+  const from = sourceOf(source)
+  const conversation = current[from]
+  const runMode = modes[from]
+  const answer: ClaudeMessage = { role: 'assistant', text: '', status: 'Réflexion…' }
+  conversation.messages.push({ role: 'user', text, ...(files.length ? { files } : {}) }, answer)
+  conversation.title ||= text.trim().replace(/\s+/g, ' ').slice(0, 60)
+  conversation.updatedAt = Date.now()
+  save(conversation)
+
+  const prompt = files.length
+    ? `${text}\n\nFichiers joints :\n${files.map((f) => `- ${f}`).join('\n')}`
+    : text
+  const args = claudeArgs({
+    mode: runMode,
+    prompt: systemPrompt(runMode, from),
+    resume: conversation.started,
+    id: conversation.id
+  })
 
   let stopped = false
   let stderr = ''
@@ -221,6 +300,7 @@ export function ask(text: string, files: string[]): boolean {
   const cwd = runMode === 'question' ? app.getPath('userData') : homedir()
   const proc = spawn(EXE, args, { cwd, windowsHide: true })
   child = proc
+  running = from
   const write = (message: unknown): void => void proc.stdin.write(`${JSON.stringify(message)}\n`)
   proc.stdin.on('error', () => {}) // processus déjà fini : rien à répondre
   // Par l'entrée standard : pas de limite de longueur ni de souci de guillemets.
@@ -263,7 +343,7 @@ export function ask(text: string, files: string[]): boolean {
       approvals = [...approvals, { id, ...describeAction(str(event.request.tool_name), input) }]
       answer.status = 'En attente de ton accord…'
       push(true)
-      notifyApproval()
+      if (from === 'photon') notifyApproval() // le compagnon montre sa carte dans la bulle
       return
     }
     onEvent(conversation, answer, event)
@@ -272,6 +352,7 @@ export function ask(text: string, files: string[]): boolean {
   proc.on('error', (error) => (answer.error = `Claude Code introuvable (${error.message})`))
   proc.on('close', (code) => {
     child = null
+    running = null
     approvals = []
     reply = () => {}
     delete answer.status
@@ -280,7 +361,7 @@ export function ask(text: string, files: string[]): boolean {
       answer.error = stderr.trim().split('\n').at(-1) || `Claude Code arrêté (code ${code})`
     }
     conversation.updatedAt = Date.now()
-    save()
+    save(conversation)
     push(true)
   })
   stop = () => {
@@ -297,8 +378,9 @@ function notifyApproval(): void {
   notify('claude', { title: 'Claude attend ton accord', body: approvals[0]?.title ?? '' })
 }
 
-export function stopAnswer(): void {
-  if (child) stop()
+// Sans source : toute réponse ; avec : seulement si elle vient de là.
+export function stopAnswer(source?: ClaudeSource): void {
+  if (child && (source === undefined || source === running)) stop()
 }
 
 function onEvent(

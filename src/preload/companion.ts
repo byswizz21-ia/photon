@@ -19,7 +19,16 @@ const companion: CompanionApi = {
   hover: (inside) => ipcRenderer.send('companion:hover', inside),
   body: (body) => ipcRenderer.send('companion:body', body),
   handoff: (body) => ipcRenderer.send('companion:handoff', body),
-  menu: (action) => ipcRenderer.send('companion:menu', action)
+  menu: (action) => ipcRenderer.send('companion:menu', action),
+  // V1 · bulle : le processus principal valide chaque argument.
+  onBubble: listen('companion:bubble'),
+  onSummon: listen<void>('companion:summon'),
+  open: (open) => ipcRenderer.send('companion:open', open),
+  focus: (want) => ipcRenderer.send('companion:focus', want),
+  ask: (text) => ipcRenderer.send('companion:ask', text),
+  approve: (id, allow) => ipcRenderer.send('companion:approve', id, allow),
+  mode: (mode) => ipcRenderer.send('companion:mode', mode),
+  stop: () => ipcRenderer.send('companion:stop')
 }
 
 contextBridge.exposeInMainWorld('companion', companion)

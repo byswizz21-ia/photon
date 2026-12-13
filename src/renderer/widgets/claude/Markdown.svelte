@@ -1,17 +1,21 @@
 <script lang="ts">
   // Réponse de Claude mise en forme. Tout passe par du texte Svelte (échappé) : aucun HTML injecté.
+  // oncopy : le calque du compagnon n'a pas window.photon.
   import CheckIcon from 'phosphor-svelte/lib/CheckIcon'
   import CopyIcon from 'phosphor-svelte/lib/CopyIcon'
   import { parseMarkdown, type Inline } from './markdown'
 
-  let { text }: { text: string } = $props()
+  let {
+    text,
+    oncopy = (code) => window.photon.copyText(code)
+  }: { text: string; oncopy?: (code: string) => void } = $props()
 
   const blocks = $derived(parseMarkdown(text))
 
   // Bloc de code copié : coche pendant 1,5 s.
   let copied = $state(-1)
   function copy(index: number, code: string): void {
-    window.photon.copyText(code)
+    oncopy(code)
     copied = index
     setTimeout(() => copied === index && (copied = -1), 1500)
   }

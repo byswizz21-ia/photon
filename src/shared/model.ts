@@ -39,9 +39,15 @@ export const COMPANION_SIZES = {
 } as const
 export type CompanionSize = keyof typeof COMPANION_SIZES
 
+// Raccourci pour lui parler : liste fermée ; '' = aucun.
+export const COMPANION_SHORTCUTS = ['Super+Alt+C', 'Ctrl+Alt+C', ''] as const
+export type CompanionShortcut = (typeof COMPANION_SHORTCUTS)[number]
+
 export interface CompanionSettings {
   enabled: boolean
   size: CompanionSize
+  shortcut: CompanionShortcut // champ V1, optionnel dans le fichier
+  mode: 'question' | 'agent' // mode de la bulle à chaque lancement (jamais Bypass), champ V1
 }
 
 // Notifications de Photon, par source : [nom, quand elle arrive]. L'avertissement du
@@ -188,7 +194,12 @@ export const defaultSettings = (): Settings => ({
   companion: defaultCompanion()
 })
 
-export const defaultCompanion = (): CompanionSettings => ({ enabled: true, size: 'medium' })
+export const defaultCompanion = (): CompanionSettings => ({
+  enabled: true,
+  size: 'medium',
+  shortcut: 'Super+Alt+C',
+  mode: 'question'
+})
 
 export const defaultSound = (): SoundSettings => ({
   enabled: true,
@@ -311,7 +322,11 @@ function parseCompanion(v: unknown): CompanionSettings {
     size:
       typeof v.size === 'string' && Object.hasOwn(COMPANION_SIZES, v.size)
         ? (v.size as CompanionSize)
-        : d.size
+        : d.size,
+    shortcut: COMPANION_SHORTCUTS.includes(v.shortcut as CompanionShortcut)
+      ? (v.shortcut as CompanionShortcut)
+      : d.shortcut,
+    mode: v.mode === 'agent' ? 'agent' : d.mode
   }
 }
 

@@ -118,6 +118,7 @@ export interface Body {
   reduced: boolean // mouvement réduit du dernier pas
   stay: boolean // lancé à la main : reste où il atterrit jusqu'au prochain changement de fenêtre active
   appearScale: boolean // le fondu d'entrée fait aussi grossir (pas pour un corps repris en mouvement)
+  listening: boolean // bulle ouverte : ne suit plus la fenêtre active et ne s'endort pas
 }
 
 export interface Tick {
@@ -234,6 +235,28 @@ export function choosePlatform(
   return nearest(own.length ? own : floors)
 }
 
+// Raccourci « lui parler » : plateforme visible la plus proche du curseur, sols compris, hors
+// écrans en plein écran. null : rien de libre.
+export function nearestPlatform(
+  world: CompanionWorld,
+  x: number,
+  y: number,
+  diameter: number
+): Platform | null {
+  const busy = new Set(world.screens.filter((s) => s.busy).map((s) => s.id))
+  let best: Platform | null = null
+  let bd = Infinity
+  for (const p of world.platforms) {
+    if (busy.has(p.screen)) continue
+    const d = Math.hypot(pointOn(p, x, diameter) - x, p.y - y)
+    if (d < bd) {
+      bd = d
+      best = p
+    }
+  }
+  return best
+}
+
 /* ---------- Création, instantané ---------- */
 
 function blank(world: CompanionWorld, diameter: number, now: number, reduced: boolean): Body {
@@ -279,7 +302,8 @@ function blank(world: CompanionWorld, diameter: number, now: number, reduced: bo
     hist: [],
     reduced,
     stay: false,
-    appearScale: true
+    appearScale: true,
+    listening: false
   }
 }
 
@@ -637,6 +661,35 @@ export function hide(body: Body, until: number, now: number): void {
   if (body.state !== 'hidden') enterHidden(body, now)
 }
 
+// Bulle ouverte ou fermée. Ouverte : réveillé, reste où il est tant qu'on lui parle.
+export function listen(body: Body, on: boolean, now: number): void {
+  if (on === body.listening) return
+  body.listening = on
+  body.pointerT = now
+  if (!on) return
+  body.wantSleep = false
+  if (body.state === 'asleep') wake(body, now)
+}
+
+// Raccourci : vient sur la plateforme la plus proche du curseur (même caché) ; rien de libre ou
+// tenu à la souris : reste où il est.
+export function summon(body: Body, x: number, y: number, now: number): void {
+  if (body.state === 'grabbed') return
+  const d = body.diameter
+  const p = nearestPlatform(body.world, x, y, d)
+  if (!p) return
+  const tx = pointOn(p, x, d)
+  body.pointerT = now
+  body.wantSleep = false
+  if (body.state === 'hidden') {
+    appear(body, p, tx, now)
+    return
+  }
+  if (body.state === 'asleep') wake(body, now)
+  if (body.state === 'perched' && samePlace(p, body.platform) && Math.abs(tx - body.x) < d) return
+  startMove(body, p, tx, now, body.reduced, body.state === 'perched')
+}
+
 /* ---------- Pas de simulation ---------- */
 
 export function step(body: Body, tick: Tick): void {
@@ -757,6 +810,7 @@ function stepPerched(body: Body, dt: number, now: number, reduced: boolean, fres
   if (
     body.state === 'perched' &&
     body.slide === 0 &&
+    !body.listening &&
     (body.wantSleep || now - body.pointerT >= T.sleep.afterMs)
   )
     enterSleep(body, now, body.wantSleep)
@@ -765,6 +819,7 @@ function stepPerched(body: Body, dt: number, now: number, reduced: boolean, fres
 // Nouvelle fenêtre active, ou posé au sol alors que la fenêtre active est visible (sauf lancé).
 function wantsActive(body: Body): boolean {
   const w = body.world
+  if (body.listening) return false
   if (w.active !== body.active) return true
   if (body.stay) return false
   return (
@@ -796,7 +851,7 @@ function stepMoving(body: Body, dt: number, now: number, reduced: boolean, fresh
     m.prep = 0
   }
   if (fresh) {
-    if (world.active !== body.active) {
+    if (world.active !== body.active && !body.listening) {
       body.active = world.active
       body.stay = false
       const cp = choosePlatform(world, body.x, body.y, d)

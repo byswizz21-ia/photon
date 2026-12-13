@@ -95,7 +95,12 @@ export interface Conversation {
   updatedAt: number
   started: boolean // Claude Code a créé la session : les questions suivantes la reprennent
   messages: ClaudeMessage[]
+  source?: ClaudeSource // qui l'a commencée ; absent = 'photon' (conversations d'avant le compagnon)
 }
+
+// D'où part une question : la barre et le widget Claude de Photon, ou la bulle du compagnon.
+// Chaque source a sa conversation courante et son mode ; une seule réponse à la fois en tout.
+export type ClaudeSource = 'photon' | 'companion'
 
 // Question : lecture seule ; Agent : agit sur le PC après accord ; Bypass : agit sans demander.
 export type ClaudeMode = 'question' | 'agent' | 'bypass'
@@ -773,7 +778,23 @@ export interface CompanionLayer {
 }
 
 // Choix du menu du clic droit traités par le processus principal (les autres restent au calque).
-export type CompanionMenuAction = 'settings'
+// talk : ouvre la bulle ; new : nouvelle conversation ; photon : la reprend dans la barre Claude.
+export type CompanionMenuAction = 'settings' | 'talk' | 'new' | 'photon'
+
+// Modes proposés au compagnon : les trois, Bypass seulement pour la session (jamais au lancement).
+export type CompanionMode = ClaudeMode
+
+// État de la bulle (companion:bubble), envoyé à tous les calques ; seul celui du corps l'affiche.
+export interface CompanionBubble {
+  open: boolean
+  available: boolean // claude.exe trouvé côté Windows
+  busy: boolean // le compagnon attend ou écrit une réponse
+  elsewhere: boolean // Claude répond déjà dans Photon : « Je réponds déjà dans Photon »
+  mode: CompanionMode // mode de la session, revient au réglage à chaque lancement
+  approval: ClaudeApproval | null // action en attente d'accord : la bulle montre la carte
+  messages: ClaudeMessage[] // derniers messages de sa conversation (4 au plus), le dernier en cours
+  conversation: string // id de sa conversation courante
+}
 
 // Pont d'un calque du compagnon (src/preload/companion.ts) : window.companion, rien d'autre.
 export interface CompanionApi {
@@ -787,6 +808,15 @@ export interface CompanionApi {
   body(body: CompanionBody): void // à chaque changement d'état ou de plateforme
   handoff(body: BodySnapshot): void // il sort de l'écran de ce calque
   menu(action: CompanionMenuAction): void
+  // V1 · bulle
+  onBubble(callback: (bubble: CompanionBubble) => void): () => void
+  onSummon(callback: () => void): () => void // raccourci : il vient près du curseur (bulle déjà ouverte)
+  open(open: boolean): void // clic sur le corps, Échap, fermeture au bout de 8 s
+  focus(want: boolean): void // clic dans la bulle : le calque prend le clavier (false : le rend)
+  ask(text: string): void // refusé sans bruit si occupé : l'état de la bulle le dit
+  approve(id: string, allow: boolean): void
+  mode(mode: CompanionMode): void
+  stop(): void // interrompt la réponse du compagnon
 }
 
 declare global {

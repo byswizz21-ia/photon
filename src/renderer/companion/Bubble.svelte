@@ -1,0 +1,580 @@
+<script lang="ts">
+  // Bulle du compagnon (SPEC › Parole) : verre des menus de Photon, pointe vers le corps, derniers
+  // messages, saisie, mode Question / Agent / Bypass, carte de validation. Le calque la place à chaque
+  // image (place) ; le processus principal décide si elle est ouverte et tient la conversation.
+  import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon'
+  import ArrowUpIcon from 'phosphor-svelte/lib/ArrowUpIcon'
+  import StopIcon from 'phosphor-svelte/lib/StopIcon'
+  import type { CompanionBubble, CompanionMode } from '../../shared/api'
+  import Approval from '../widgets/claude/Approval.svelte'
+  import Markdown from '../widgets/claude/Markdown.svelte'
+  import type { BubblePlacement, BubbleSide } from './bubble'
+
+  let {
+    bubble,
+    limits,
+    draft = $bindable(''),
+    onresize
+  }: {
+    bubble: CompanionBubble
+    limits: { width: number; height: number } // taille au plus (bubbleLimits)
+    draft?: string // gardé par le calque : survit à la fermeture
+    onresize: () => void // taille changée : le calque la replace
+  } = $props()
+
+  const MODES: { id: CompanionMode; label: string; hint: string }[] = [
+    { id: 'question', label: 'Question', hint: 'Lit les fichiers, ne modifie et ne lance rien' },
+    { id: 'agent', label: 'Agent', hint: 'Agit sur le PC, chaque action te sera demandée' },
+    { id: 'bypass', label: 'Bypass', hint: 'Agit sur le PC sans rien demander' }
+  ]
+  let confirmBypass = $state(false)
+
+  // Bypass demande une confirmation, comme dans la barre Claude de Photon.
+  function choose(next: CompanionMode): void {
+    confirmBypass = next === 'bypass' && bubble.mode !== 'bypass'
+    if (!confirmBypass) window.companion.mode(next)
+  }
+
+  let root: HTMLDivElement
+  let field = $state<HTMLTextAreaElement>()
+  let thread = $state<HTMLElement>()
+  let width = $state(0)
+  let height = $state(0)
+  let side = $state<BubbleSide>('top')
+  let placed = $state(false)
+
+  const messages = $derived(bubble.messages)
+  const blocked = $derived(bubble.busy || bubble.elsewhere)
+
+  // Posée par le calque, image par image : transform seulement.
+  export function place(at: BubblePlacement): void {
+    root.style.transform = `translate3d(${at.x}px, ${at.y}px, 0)`
+    root.style.setProperty('--tail', `${at.tail}px`)
+    side = at.side
+    placed = true
+  }
+
+  export function size(): { width: number; height: number } {
+    return { width, height }
+  }
+
+  export function focusField(): void {
+    field?.focus()
+  }
+
+  $effect(() => {
+    void width
+    void height
+    onresize()
+  })
+
+  // Ouverte avec le clavier déjà donné (raccourci) : on écrit tout de suite.
+  $effect(() => {
+    if (document.hasFocus()) field?.focus()
+  })
+
+  // Clic dans la bulle alors que le calque n'a pas le clavier : il le demande.
+  function claimFocus(): void {
+    if (!document.hasFocus()) window.companion.focus(true)
+  }
+
+  function send(): void {
+    const text = draft.trim()
+    if (!text || blocked || !bubble.available) return
+    window.companion.ask(text)
+    draft = ''
+    stick = true
+  }
+
+  function onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault()
+      send()
+    }
+  }
+
+  // Défilement : suit la réponse tant que l'utilisateur est en bas du fil.
+  let stick = true
+
+  function onScroll(): void {
+    if (thread) stick = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 40
+  }
+
+  $effect(() => {
+    void messages
+    if (stick && thread) thread.scrollTop = thread.scrollHeight
+  })
+
+  // Copie d'un bloc de code : presse-papier du navigateur (pas de window.photon dans le calque).
+  function copy(code: string): void {
+    void navigator.clipboard.writeText(code).catch(() => undefined)
+  }
+</script>
+
+<svelte:window onfocus={() => document.activeElement === document.body && field?.focus()} />
+
+<div
+  class="bubble"
+  class:placed
+  data-side={side}
+  data-bypass={bubble.mode === 'bypass' || undefined}
+  role="dialog"
+  aria-label="Compagnon"
+  tabindex="-1"
+  style:width="{limits.width}px"
+  bind:this={root}
+  bind:offsetWidth={width}
+  bind:offsetHeight={height}
+  onpointerdown={claimFocus}
+>
+  <div class="card" style:max-height="{limits.height}px">
+    <span class="tail" aria-hidden="true"></span>
+    {#if bubble.approval}
+      <Approval
+        approval={bubble.approval}
+        onanswer={(id, allow) => window.companion.approve(id, allow)}
+      />
+    {:else if !bubble.available}
+      <p class="hint">Claude Code est introuvable sur ce PC.</p>
+    {:else}
+      <header>
+        <div class="modes" role="radiogroup" aria-label="Mode du compagnon">
+          {#each MODES as item (item.id)}
+            <button
+              type="button"
+              role="radio"
+              class:bypass={item.id === 'bypass'}
+              aria-checked={bubble.mode === item.id}
+              title={item.hint}
+              disabled={bubble.busy}
+              onclick={() => choose(item.id)}
+            >
+              {item.label}
+            </button>
+          {/each}
+        </div>
+        {#if messages.length > 0}
+          <button
+            type="button"
+            class="icon"
+            aria-label="Ouvrir dans Photon"
+            title="Ouvrir dans Photon"
+            onclick={() => window.companion.menu('photon')}
+          >
+            <ArrowSquareOutIcon size={15} />
+          </button>
+        {/if}
+      </header>
+
+      {#if confirmBypass}
+        <div class="confirm" role="alertdialog" aria-label="Activer le mode Bypass">
+          <p>
+            <strong>Bypass</strong> : j'agis sur ton PC (fichiers, commandes) sans rien te demander. Je
+            reviens au mode des réglages au prochain lancement de Photon.
+          </p>
+          <div class="row">
+            <button type="button" class="chip" onclick={() => (confirmBypass = false)}
+              >Annuler</button
+            >
+            <button
+              type="button"
+              class="chip danger"
+              onclick={() => {
+                confirmBypass = false
+                window.companion.mode('bypass')
+              }}
+            >
+              Activer
+            </button>
+          </div>
+        </div>
+      {/if}
+
+      {#if messages.length > 0}
+        <div class="thread" bind:this={thread} onscroll={onScroll}>
+          {#each messages as message, index (index)}
+            {#if message.role === 'user'}
+              <p class="user">{message.text}</p>
+            {:else}
+              <div class="assistant">
+                {#if message.text}<Markdown text={message.text} oncopy={copy} />{/if}
+                {#if message.status}
+                  <p class="status">
+                    <span class="pulse" aria-hidden="true"></span>{message.status}
+                  </p>
+                {:else if !message.text && !message.error && bubble.busy && index === messages.length - 1}
+                  <p class="status"><span class="pulse" aria-hidden="true"></span>Je réfléchis…</p>
+                {/if}
+                {#if message.error}<p class="error">{message.error}</p>{/if}
+              </div>
+            {/if}
+          {/each}
+        </div>
+      {/if}
+
+      {#if bubble.elsewhere}<p class="notice">Je réponds déjà dans Photon.</p>{/if}
+
+      <div class="composer">
+        <textarea
+          rows="1"
+          placeholder="Demande-moi quelque chose…"
+          aria-label="Question pour le compagnon"
+          bind:this={field}
+          bind:value={draft}
+          onkeydown={onKeydown}></textarea>
+        {#if bubble.busy}
+          <button
+            type="button"
+            class="send"
+            aria-label="Arrêter"
+            title="Arrêter"
+            onclick={() => window.companion.stop()}
+          >
+            <StopIcon size={16} weight="fill" />
+          </button>
+        {:else}
+          <button
+            type="button"
+            class="send"
+            aria-label="Envoyer"
+            title="Envoyer (Entrée)"
+            disabled={!draft.trim() || blocked}
+            onclick={send}
+          >
+            <ArrowUpIcon size={16} weight="bold" />
+          </button>
+        {/if}
+      </div>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .bubble {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden; /* jusqu'à la première place : pas d'éclair en haut à gauche */
+    will-change: transform;
+    outline: none;
+  }
+
+  .bubble.placed {
+    visibility: visible;
+  }
+
+  /* Ouverture : grandit depuis la pointe. */
+  .card {
+    --origin: var(--tail) 100%;
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-bubble);
+    background: var(--glass-sheen), var(--popover-bg);
+    backdrop-filter: var(--glass-filter-menu);
+    box-shadow: var(--shadow-menu);
+    font-size: var(--text-13);
+    transform-origin: var(--origin);
+    animation:
+      grow var(--dur-spring) var(--ease-spring),
+      appear var(--dur-reveal) var(--ease-out);
+  }
+
+  [data-side='bottom'] .card {
+    --origin: var(--tail) 0;
+  }
+
+  [data-side='left'] .card {
+    --origin: 100% var(--tail);
+  }
+
+  [data-side='right'] .card {
+    --origin: 0 var(--tail);
+  }
+
+  @keyframes grow {
+    from {
+      transform: scale(0.85);
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Pointe : triangle collé au bord tourné vers le corps. */
+  .tail {
+    position: absolute;
+    width: 16px;
+    height: 8px;
+    background: var(--popover-bg);
+  }
+
+  [data-side='top'] .tail {
+    top: 100%;
+    left: calc(var(--tail) - 8px);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  [data-side='bottom'] .tail {
+    bottom: 100%;
+    left: calc(var(--tail) - 8px);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+
+  [data-side='left'] .tail,
+  [data-side='right'] .tail {
+    width: 8px;
+    height: 16px;
+    top: calc(var(--tail) - 8px);
+  }
+
+  [data-side='left'] .tail {
+    left: 100%;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  [data-side='right'] .tail {
+    right: 100%;
+    clip-path: polygon(100% 0, 100% 100%, 0 50%);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  .modes {
+    display: flex;
+    padding: 2px;
+    border-radius: var(--radius-pill);
+    background: var(--black-22);
+  }
+
+  .modes button {
+    padding: 2px 9px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    font-size: var(--text-11);
+    color: var(--text-faint);
+  }
+
+  .modes button:not(:disabled):hover {
+    color: var(--text);
+  }
+
+  .modes [aria-checked='true'] {
+    color: var(--accent);
+    background: var(--surface-accent-soft);
+  }
+
+  .modes .bypass[aria-checked='true'] {
+    color: var(--danger-text-strong);
+    background: var(--danger-surface-strong);
+  }
+
+  /* Bypass actif : halo rouge sur la bulle tant qu'il dure. */
+  [data-bypass] .card {
+    box-shadow: var(--shadow-menu), var(--halo-bypass-card);
+  }
+
+  .confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--danger-border-soft);
+    border-radius: var(--radius-menu);
+    background: var(--danger-surface-soft);
+    font-size: var(--text-12);
+  }
+
+  .confirm p {
+    margin: 0;
+  }
+
+  .row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .chip {
+    min-height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--white-4);
+    font-size: var(--text-12);
+    color: var(--text-muted);
+  }
+
+  .chip:hover {
+    color: var(--text);
+    background: var(--white-8);
+  }
+
+  .chip.danger {
+    border-color: transparent;
+    background: var(--danger);
+    color: var(--white);
+  }
+
+  .icon {
+    width: 26px;
+    height: 26px;
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-icon);
+    background: none;
+    color: var(--text-faint);
+  }
+
+  .icon:hover {
+    border-color: var(--line);
+    background: var(--white-6);
+    color: var(--text);
+  }
+
+  .hint,
+  .notice {
+    margin: 0;
+    font-size: var(--text-13);
+    color: var(--text-muted);
+  }
+
+  /* Le fil défile au-delà de la hauteur maximale de la bulle. */
+  .thread {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    user-select: text;
+  }
+
+  .user {
+    align-self: flex-end;
+    max-width: 85%;
+    margin: 0;
+    padding: 6px 10px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-bubble) var(--radius-bubble) var(--radius-bar) var(--radius-bubble);
+    background: var(--white-7);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    /* Long texte collé : 4 lignes. */
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .assistant {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .status {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+  }
+
+  .pulse {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: var(--glow-dot);
+    animation: pulse var(--dur-pulse) var(--ease-out) infinite alternate;
+  }
+
+  @keyframes pulse {
+    from {
+      opacity: 0.35;
+      transform: scale(0.8);
+    }
+  }
+
+  .error {
+    margin: 0;
+    color: var(--danger-text);
+  }
+
+  .composer {
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 4px 4px 4px 10px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-tile);
+    background: var(--black-22);
+  }
+
+  .composer:focus-within {
+    border-color: var(--border-focus);
+  }
+
+  /* Grandit avec le texte jusqu'à 5 lignes. */
+  textarea {
+    flex: 1;
+    min-height: 22px;
+    max-height: 110px;
+    field-sizing: content;
+    margin: 4px 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    resize: none;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-13);
+    line-height: 22px;
+    user-select: text;
+  }
+
+  textarea::placeholder {
+    color: var(--text-faint);
+  }
+
+  .send {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-input);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+</style>

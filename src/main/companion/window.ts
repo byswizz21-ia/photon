@@ -1,6 +1,8 @@
 // Calques du compagnon : une fenêtre transparente par écran, sur sa zone de travail, toujours
 // devant, jamais active. La souris passe au travers sauf sur le corps (companion:hover). Le corps
 // vit dans un seul calque à la fois (le « propriétaire ») et passe au voisin par companion:handoff.
+// Clavier : seulement bulle ouverte à la demande de l'utilisateur, le calque du corps devient
+// activable le temps de la saisie, puis rend le focus à la fenêtre d'avant.
 import { app, BrowserWindow, ipcMain, screen, type IpcMainEvent, type WebContents } from 'electron'
 import { join } from 'node:path'
 import type {
@@ -8,6 +10,7 @@ import type {
   BodySnapshot,
   BodyState,
   CompanionBody,
+  CompanionBubble,
   CompanionLayer,
   CompanionLook,
   CompanionWorld
@@ -15,8 +18,7 @@ import type {
 import { COMPANION_SIZES, type Bounds, type Settings } from '../../shared/model'
 import { data } from '../data'
 import { toastLook } from '../toast'
-import { send as sendPhoton, showWindow } from '../window'
-import { armClick, startWindows } from '../windows'
+import { activate, armClick, startWindows } from '../windows'
 import { startWorld, type WorldLoop } from './world'
 
 const START_DELAY_MS = 8000 // après l'outil des écrans (5 s) : pas de pic au lancement
@@ -29,6 +31,7 @@ const MAX_MOVE_KEYS = 16 // déplacement en cours (move) : petit objet plat
 const MAX_MOVE_TEXT = 16
 const CRASH_LIMIT = 3 // rechargements après plantage, au plus, par minute
 const CRASH_WINDOW_MS = 60_000
+const FOCUS_CHECK_MS = 150 // focus refusé par Windows : le calque redevient inactivable
 
 interface Layer {
   win: BrowserWindow
@@ -57,6 +60,9 @@ let booted = false // délai de démarrage passé
 let windowsStarted = false
 let displaysTimer: ReturnType<typeof setTimeout> | undefined
 let metricsTimer: ReturnType<typeof setInterval> | undefined
+let bubble: CompanionBubble | null = null // dernier état de la bulle, pour un calque qui se charge
+let keyboard: Layer | null = null // calque activable qui a le clavier
+let restoreTo: string | null = null // fenêtre active avant la prise du clavier
 
 export function startCompanion(): void {
   registerChannels()
@@ -135,6 +141,8 @@ function createLayers(): void {
 }
 
 function destroyLayers(): void {
+  keyboard = null
+  restoreTo = null
   for (const layer of layers) if (!layer.win.isDestroyed()) layer.win.destroy()
   layers = []
 }
@@ -183,6 +191,7 @@ function createLayer(id: number, area: Bounds): Layer {
   win.setAlwaysOnTop(true, 'screen-saver') // au-dessus d'une fenêtre plein écran
   win.setIgnoreMouseEvents(true, { forward: true })
   win.webContents.on('will-navigate', (event) => event.preventDefault())
+  win.on('blur', () => setTimeout(() => lostFocus(layer), 0))
   // Dev : la console du calque (relevé des images perdues, erreurs) recopiée dans le terminal.
   if (!app.isPackaged) {
     win.webContents.on('console-message', ({ level, message }) => {
@@ -194,6 +203,7 @@ function createLayer(id: number, area: Bounds): Layer {
     if (reason === 'clean-exit' || win.isDestroyed()) return
     layer.ready = false
     win.setIgnoreMouseEvents(true, { forward: true })
+    if (keyboard === layer) releaseFocus(false)
     const now = Date.now()
     layer.crashes = [...layer.crashes.filter((at) => now - at < CRASH_WINDOW_MS), now]
     if (layer.crashes.length > CRASH_LIMIT) {
@@ -211,6 +221,7 @@ function createLayer(id: number, area: Bounds): Layer {
     win.webContents.send('companion:layer', info)
     win.webContents.send('companion:look', look())
     if (lastWorld) win.webContents.send('companion:world', lastWorld)
+    if (bubble) win.webContents.send('companion:bubble', bubble)
     if (!layer.busy && !win.isVisible()) win.showInactive()
     // Calque rechargé alors qu'il avait le corps : celui-ci est perdu, il réapparaît.
     if (owner?.screen === id && owner.sent) owner = { screen: id, snapshot: null, sent: false }
@@ -281,6 +292,7 @@ function handoff(from: Layer, snapshot: BodySnapshot): void {
   for (const layer of layers)
     if (layer !== target && layer.ready) layer.win.webContents.send('companion:leave')
   deliver()
+  if (keyboard === from && target !== from) takeKeyboard(target) // la bulle suit le corps
 }
 
 function registerChannels(): void {
@@ -302,14 +314,101 @@ function registerChannels(): void {
     const snapshot = parseSnapshot(raw)
     if (snapshot) handoff(layer, snapshot)
   })
-  on('companion:menu', (_layer, action) => {
-    if (action === 'settings') void openSettings()
+  // Clic dans la bulle d'un calque qui n'a pas le clavier ; false : il le rend.
+  on('companion:focus', (layer, want) => {
+    if (want === true && isBodyLayer(layer)) takeKeyboard(layer)
+    else if (want === false && keyboard === layer) releaseFocus(true)
   })
 }
 
-async function openSettings(): Promise<void> {
-  await showWindow()
-  sendPhoton('photon:openSettings')
+const isBodyLayer = (layer: Layer): boolean => owner?.sent === true && owner.screen === layer.screen
+
+// Canal du cerveau (brain.ts) : seulement depuis le calque qui porte le corps et sa bulle.
+export function onBodyLayer(channel: string, run: (...args: unknown[]) => void): void {
+  ipcMain.on(channel, (event: IpcMainEvent, ...args: unknown[]) => {
+    const layer = senderLayer(event.sender)
+    if (layer && isBodyLayer(layer)) run(...args)
+  })
+}
+
+// État de la bulle : à tous les calques prêts (seul celui du corps l'affiche), gardé pour un
+// calque qui se charge plus tard.
+export function showBubble(state: CompanionBubble): void {
+  bubble = state
+  broadcast('companion:bubble', state)
+}
+
+// Message au seul calque du corps (companion:summon). false : pas de corps affiché.
+export function sendBodyLayer(channel: string, payload?: unknown): boolean {
+  const layer = bodyLayer()
+  if (!layer) return false
+  layer.win.webContents.send(channel, payload)
+  return true
+}
+
+function bodyLayer(): Layer | undefined {
+  const layer = owner?.sent ? layerOf(owner.screen) : undefined
+  return layer?.ready && !layer.busy && !layer.win.isDestroyed() ? layer : undefined
+}
+
+// --- Clavier ---
+
+// Le calque du corps prend le clavier (raccourci, clic sur le corps, menu Parler). Possible parce
+// que Photon vient de recevoir l'action de l'utilisateur. false : pas de corps affiché.
+export function focusBodyLayer(): boolean {
+  const layer = bodyLayer()
+  if (!layer) return false
+  takeKeyboard(layer)
+  return true
+}
+
+export const hasKeyboard = (): boolean => keyboard !== null
+
+// Electron (setFocusable sous Windows) remet aussi la fenêtre dans la barre des tâches et donne
+// le premier plan à la fenêtre du dessous : on retire le bouton, puis le calque prend le focus.
+function takeKeyboard(layer: Layer): void {
+  if (layer.win.isDestroyed()) return
+  if (!keyboard) restoreTo = foreignActive()
+  else if (keyboard !== layer && !keyboard.win.isDestroyed()) keyboard.win.setFocusable(false)
+  keyboard = layer
+  if (!layer.win.isFocusable()) {
+    layer.win.setFocusable(true)
+    layer.win.setSkipTaskbar(true)
+  }
+  layer.win.focus()
+  setTimeout(() => {
+    if (keyboard === layer && !layer.win.isDestroyed() && !layer.win.isFocused()) lostFocus(layer)
+  }, FOCUS_CHECK_MS)
+}
+
+// Fenêtre active d'avant, si ce n'est pas un calque.
+function foreignActive(): string | null {
+  const active = lastWorld?.active ?? null
+  return active && !layers.some((l) => l.handle === active) ? active : null
+}
+
+// Bulle fermée : le calque redevient inactivable ; restore : le focus revient à la fenêtre d'avant
+// (si le calque l'avait encore). Après setFocusable, qui donne le premier plan à la fenêtre du
+// dessous : sinon celle-ci le reprendrait.
+export function releaseFocus(restore: boolean): void {
+  const layer = keyboard
+  const target = restoreTo
+  keyboard = null
+  restoreTo = null
+  if (!layer || layer.win.isDestroyed()) return
+  const focused = layer.win.isFocused()
+  layer.win.setFocusable(false)
+  if (restore && focused && target) void activate(target)
+}
+
+// L'utilisateur a cliqué ailleurs : inactivable, rien à rendre. Si c'est une fenêtre de Photon,
+// elle reprend le focus que setFocusable vient de donner à la fenêtre du dessous.
+function lostFocus(layer: Layer): void {
+  if (keyboard !== layer || layer.win.isDestroyed() || layer.win.isFocused()) return
+  const other = BrowserWindow.getFocusedWindow()
+  releaseFocus(false)
+  if (other && other !== layer.win && !other.isDestroyed() && !layers.some((l) => l.win === other))
+    other.focus()
 }
 
 function senderLayer(sender: WebContents): Layer | undefined {

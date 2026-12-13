@@ -36,6 +36,7 @@ import { startFeeds } from './feeds'
 import { stopScripts } from './scripts'
 import { createToasts } from './toast'
 import { applyCompanion, startCompanion } from './companion/window'
+import { applyBrain, startBrain } from './companion/brain'
 
 // Argument passé par le lancement au démarrage de Windows : rester caché dans la zone de notif.
 const HIDDEN_ARG = '--hidden'
@@ -89,6 +90,7 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   // Favoris, sons, notifications… : la fenêtre ne bouge pas (applyMode la replacerait).
   if (WINDOW_KEYS.some((key) => key in patch)) applyMode()
   if ('companion' in patch || 'reduceMotion' in patch) applyCompanion(settings)
+  if ('companion' in patch) applyBrain(settings) // mode, raccourci pour lui parler
   refreshTray(activeShortcut)
   send('photon:settings', settings)
   return settings
@@ -136,5 +138,6 @@ if (!app.requestSingleInstanceLock()) {
     startReminders()
     startFeeds()
     startCompanion() // calques 5 s après le lancement
+    startBrain() // bulle, conversation et raccourci du compagnon
   })
 }

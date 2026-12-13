@@ -1,4 +1,4 @@
-// Raccourcis globaux (Photon, barre de commande) : le raccourci choisi, sinon le premier repli
+// Raccourcis globaux (Photon, barre de commande, compagnon) : le raccourci choisi, sinon le premier repli
 // que Windows laisse libre et que l'autre raccourci de Photon n'occupe pas.
 import { globalShortcut } from 'electron'
 
@@ -14,9 +14,7 @@ export function registerShortcut(
   fallbacks: readonly string[],
   onPress: () => void
 ): string | null {
-  const previous = active.get(role)
-  if (previous) globalShortcut.unregister(previous)
-  active.delete(role)
+  unregisterShortcut(role)
   const taken = new Set(active.values())
   let lastPress = 0
   const press = (): void => {
@@ -38,4 +36,11 @@ export function registerShortcut(
     console.warn(`[photon] raccourci indisponible : ${accelerator}`)
   }
   return null
+}
+
+// Raccourci « aucun » ou compagnon désactivé : la combinaison est rendue à Windows.
+export function unregisterShortcut(role: string): void {
+  const previous = active.get(role)
+  if (previous) globalShortcut.unregister(previous)
+  active.delete(role)
 }

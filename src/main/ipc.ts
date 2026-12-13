@@ -185,10 +185,11 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:claudeAsk', (text, files) =>
     typeof text === 'string' && text.length <= MAX_TEXT ? ask(text, validFiles(files)) : false
   )
-  on('photon:claudeStop', stopAnswer)
-  on('photon:claudeNew', newConversation)
-  on('photon:claudeOpen', openConversation)
-  on('photon:claudeMode', setMode) // validés dans claude.ts
+  // Source toujours 'photon' ici : la barre ne choisit pas la conversation du compagnon.
+  on('photon:claudeStop', () => stopAnswer())
+  on('photon:claudeNew', () => newConversation())
+  on('photon:claudeOpen', (id) => openConversation(id))
+  on('photon:claudeMode', (mode) => setMode(mode)) // validés dans claude.ts
   on('photon:claudeApprove', answerApproval)
   handle('photon:claudeImage', saveImage) // PNG vérifié, 10 Mo au plus
   handle('photon:clipboardText', async () => (await clipboard.readText()).slice(0, MAX_TEXT))

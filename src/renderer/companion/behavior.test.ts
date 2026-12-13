@@ -9,10 +9,13 @@ import {
   grab,
   hitTest,
   hide,
+  listen,
+  nearestPlatform,
   sleep,
   release,
   snapshot,
   step,
+  summon,
   type Body
 } from './behavior'
 import { TUNING } from './tuning'
@@ -556,5 +559,105 @@ describe('passage d’un calque à l’autre', () => {
     }
     expect(t.body.state).toBe('perched')
     expect(halo).toBeLessThanOrEqual(0.6 + 1e-9)
+  })
+})
+
+describe('nearestPlatform', () => {
+  const A = win('A', 100, 400, 500)
+  const B = win('B', 900, 300, 600)
+
+  test('la plateforme la plus proche du curseur, active ou non', () => {
+    expect(nearestPlatform(world([A, B], { active: 'A' }), 1200, 280, D)?.id).toBe('B')
+    expect(nearestPlatform(world([A, B], { active: 'B' }), 300, 420, D)?.id).toBe('A')
+  })
+
+  test('curseur près du bas : le sol', () => {
+    expect(nearestPlatform(world([A, B]), 300, 1000, D)?.id).toBe('sol:1')
+  })
+
+  test('mesurée au point le plus proche du segment', () => {
+    // Curseur à droite de A, à sa hauteur : A (bord droit) est plus proche que B, plus haut.
+    expect(nearestPlatform(world([A, B]), 700, 400, D)?.id).toBe('A')
+  })
+
+  test('écran en plein écran exclu ; rien de libre : null', () => {
+    const screens = [screen(1, 0, true), screen(2, 1920)]
+    const w: CompanionWorld = world([], { screens })
+    w.platforms.unshift(A)
+    expect(nearestPlatform(w, 300, 400, D)?.id).toBe('sol:2')
+    expect(nearestPlatform(world([], { screens: [screen(1, 0, true)] }), 0, 0, D)).toBeNull()
+  })
+})
+
+describe('bulle', () => {
+  const A = win('A', 100, 500, 400)
+  const B = win('B', 900, 300, 600)
+
+  test('raccourci : vient sur la plateforme près du curseur et s’y pose', () => {
+    const s = sim(world([A, B], { active: 'A' }))
+    run(s, 0.5)
+    summon(s.body, 1200, 280, s.now)
+    expect(s.body.state).toBe('moving')
+    expect(s.body.target).toBe('B')
+    run(s, 3, (b) => b.state === 'perched')
+    expect(s.body.perch).toBe('B')
+    expect(s.body.x).toBeCloseTo(1200, 0)
+  })
+
+  test('raccourci : déjà là, ne bouge pas ; rien de libre, reste où il est', () => {
+    const s = sim(world([A], { active: 'A' }))
+    run(s, 0.5)
+    const x = s.body.x
+    summon(s.body, x + 5, 480, s.now)
+    expect(s.body.state).toBe('perched')
+    s.world = world([], { screens: [screen(1, 0, true)] })
+    run(s, DT) // son écran passe en plein écran : caché
+    const before = s.body.x
+    summon(s.body, 1500, 900, s.now)
+    expect(s.body.x).toBe(before)
+    expect(s.body.state).not.toBe('moving')
+  })
+
+  test('raccourci : endormi, il se réveille ; caché, il réapparaît', () => {
+    const s = sim(world([A, B], { active: 'A' }))
+    run(s, 0.5)
+    sleep(s.body, s.now)
+    expect(s.body.state).toBe('asleep')
+    summon(s.body, 1200, 280, s.now)
+    expect(s.body.state).toBe('moving')
+    run(s, 3, (b) => b.state === 'perched')
+    hide(s.body, s.now + 3_600_000, s.now)
+    run(s, 1)
+    summon(s.body, 300, 480, s.now)
+    expect(s.body.state).toBe('perched')
+    expect(s.body.perch).toBe('A')
+    expect(s.body.hiddenUntil).toBeNull()
+  })
+
+  test('bulle ouverte : ne suit plus la fenêtre active et ne s’endort pas', () => {
+    const s = sim(world([A, B], { active: 'A' }))
+    run(s, 0.5)
+    listen(s.body, true, s.now)
+    setWorld(s, [A, B], { active: 'B' })
+    run(s, 1)
+    expect(s.body.perch).toBe('A')
+    s.pointer = { x: 10, y: 10 }
+    run(s, 130)
+    expect(s.body.state).toBe('perched')
+    listen(s.body, false, s.now)
+    setWorld(s, [A, B], { active: 'C' }) // la fenêtre d'avant reprend la main : il repart
+    run(s, DT)
+    setWorld(s, [A, B], { active: 'B' })
+    run(s, 3, (b) => b.state === 'perched' && b.perch === 'B')
+    expect(s.body.perch).toBe('B')
+  })
+
+  test('bulle ouverte sur un corps endormi : réveillé', () => {
+    const s = sim(world([A], { active: 'A' }))
+    run(s, 0.5)
+    sleep(s.body, s.now)
+    listen(s.body, true, s.now)
+    expect(s.body.state).toBe('perched')
+    expect(s.body.emotion).toBe('surprised')
   })
 })

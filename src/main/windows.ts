@@ -106,6 +106,13 @@ export function armClick(handle: string): void {
   if (/^\d+$/.test(handle)) void tool.send(`arm ${handle}`)
 }
 
+// Rend le premier plan à une fenêtre (windows.cs › Activate). false : fermée, cachée, réduite,
+// refusée par Windows ou outil indisponible.
+export async function activate(handle: string): Promise<boolean> {
+  if (!/^\d+$/.test(handle)) return false
+  return (await tool.send(`activate ${handle}`, 1000)) === 'true'
+}
+
 export function startWindows(): void {
   setTimeout(tool.start, WARM_UP_MS)
 }

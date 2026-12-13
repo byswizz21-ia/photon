@@ -1,9 +1,15 @@
 <script lang="ts">
   // Calque du compagnon sur un écran : petit canvas qui suit le corps (translate3d), boucle
-  // d'images cadencée par frameRate, souris captée seulement sur le corps et le menu. Seul le
-  // calque propriétaire du corps anime ; il le passe au voisin quand il sort de son écran.
+  // d'images cadencée par frameRate, souris captée seulement sur le corps, le menu et la bulle.
+  // Seul le calque propriétaire du corps anime et montre la bulle ; il passe le corps au voisin
+  // quand il sort de son écran.
   import { prefersReducedMotion } from 'svelte/motion'
-  import type { BodySnapshot, CompanionLayer, CompanionWorld } from '../../shared/api'
+  import type {
+    BodySnapshot,
+    CompanionBubble,
+    CompanionLayer,
+    CompanionWorld
+  } from '../../shared/api'
   import { COMPANION_SIZES } from '../../shared/model'
   import {
     createBody,
@@ -13,13 +19,18 @@
     grab,
     hide,
     hitTest,
+    listen,
     release,
     report,
+    setEmotion,
     sleep,
     snapshot,
     step,
+    summon,
     type Body
   } from './behavior'
+  import Bubble from './Bubble.svelte'
+  import { bubbleEmotion, bubbleLimits, placeBubble, type BubbleSide } from './bubble'
   import { drawFigure } from './draw'
   import Menu, { type MenuAction } from './Menu.svelte'
   import type { Figure, Palette } from './pose'
@@ -34,12 +45,15 @@
   const GATE = 0.75 // part de l'intervalle visé : 30 → une image sur deux à 60 Hz
   const SLOW = 1.5 // image perdue : écart > 1,5 × l'intervalle à 60 images/s
   const LOG_MS = 10_000
+  const CLICK_PX = 4 // appui sur le corps : au-delà, c'est un glisser
+  const CLOSE_MS = 8000 // bulle fermée seule après une réponse (SPEC › Parole › Fermeture)
+  const AUTO_OPEN_MS = 1500 // ouverture juste après la fin d'une réponse : celle du main (Discrétion)
 
   let canvas: HTMLCanvasElement
   let stage: HTMLDivElement
   let ctx: CanvasRenderingContext2D | null = null
 
-  let layer: CompanionLayer | null = null
+  let layer = $state.raw<CompanionLayer | null>(null)
   let world: CompanionWorld | null = null
   let size: number = COMPANION_SIZES.medium[1]
   let lookReduce = $state(false)
@@ -60,8 +74,24 @@
 
   let mouse: { x: number; y: number; at: number } | null = null // curseur global, Date.now()
   let hovering = $state(false) // le calque capte les clics
-  let dragging = $state<number | null>(null) // pointerId du geste en cours
+  let overBody = $state(false) // curseur sur le corps (main ouverte)
+  let overBubble = $state(false) // curseur sur la bulle (elle ne se ferme pas seule)
+  let dragging = $state<number | null>(null) // pointerId du geste en cours (appui ou glisser)
+  let press: { id: number; x: number; y: number } | null = null // appui pas encore glissé
   let menu = $state<{ x: number; y: number } | null>(null)
+
+  // Bulle : état du processus principal, montrée ici seulement si ce calque a le corps.
+  let bubble = $state.raw<CompanionBubble | null>(null)
+  let shown = $state(false)
+  let bubbleView = $state<ReturnType<typeof Bubble>>()
+  let bubbleBox: { x: number; y: number; width: number; height: number } | null = null
+  let side: BubbleSide | null = null
+  let draft = $state('') // gardé quand la bulle se ferme
+  let closing = $state(false) // réponse finie : fermeture dans 8 s si rien ne la retient
+  let endedAt = 0
+  const limits = $derived(
+    bubbleLimits(layer?.area ?? { width: window.innerWidth, height: window.innerHeight })
+  )
 
   let frames = 0 // métrique : images à 60/s et images perdues
   let lost = 0
@@ -72,6 +102,16 @@
 
   $effect(() => {
     document.documentElement.toggleAttribute('data-reduce-motion', reduced())
+  })
+
+  // Fermeture seule : 8 s après la fin d'une réponse, souris hors de la bulle et champ vide.
+  $effect(() => {
+    if (!closing || !shown || overBubble || draft.trim() || bubble?.busy || bubble?.approval) return
+    const timer = setTimeout(() => {
+      closing = false
+      window.companion.open(false)
+    }, CLOSE_MS)
+    return () => clearTimeout(timer)
   })
 
   $effect(() => {
@@ -105,7 +145,16 @@
         incoming = snap
         adopt()
       }),
-      api.onLeave(stop)
+      api.onLeave(stop),
+      api.onBubble(receiveBubble),
+      api.onSummon(() => {
+        const at = pointer()
+        if (!body || !at) return
+        summon(body, at.x, at.y, clock())
+        if (document.hasFocus()) bubbleView?.focusField() // bulle déjà ouverte : on écrit
+        sync()
+        kick()
+      })
     ]
     const timer = setInterval(logFrames, LOG_MS)
     return () => {
@@ -152,6 +201,11 @@
     last = 0
     rate = 60
     dirty = true
+    if (bubble) {
+      listen(body, bubble.open, clock())
+      feel(null, bubble)
+    }
+    refreshBubble()
     sync()
     kick()
   }
@@ -167,7 +221,10 @@
     ctx?.setTransform(1, 0, 0, 1, 0, 0)
     ctx?.clearRect(0, 0, canvas.width, canvas.height)
     dragging = null
+    press = null
     menu = null
+    refreshBubble()
+    overBody = false
     setHover(false)
   }
 
@@ -196,9 +253,11 @@
     sync()
     if (leaves()) return
     if (menu && body.state === 'hidden') closeMenu()
+    refreshBubble()
+    if (shown) placeHere()
     // Survol à jour même si c'est le corps qui part sous un curseur immobile.
     const at = pointer()
-    if (!menu && dragging === null && at) setHover(hitTest(body, at.x, at.y, size))
+    if (!menu && dragging === null && at) hoverAt(at)
     // Endormi ou caché sans changement : calcul seul, aucune image.
     if (rate > 0 || body.state !== before || dirty) paint(now)
     dirty = false
@@ -297,6 +356,21 @@
     if (hovering) window.companion.hover(true)
   }
 
+  // Corps ou bulle sous le curseur (coordonnées globales).
+  function hoverAt(at: { x: number; y: number }): void {
+    overBody = body !== null && hitTest(body, at.x, at.y, size)
+    overBubble = inBubble(at)
+    setHover(overBody || overBubble)
+  }
+
+  function inBubble(at: { x: number; y: number }): boolean {
+    const b = bubbleBox
+    if (!b || !layer) return false
+    const x = at.x - layer.area.x
+    const y = at.y - layer.area.y
+    return x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height
+  }
+
   function setHover(inside: boolean): void {
     if (inside === hovering) return
     hovering = inside
@@ -313,13 +387,14 @@
     const at = globalOf(event)
     mouse = { ...at, at: Date.now() }
     if (menu || dragging !== null) return
-    setHover(body !== null && hitTest(body, at.x, at.y, size))
+    hoverAt(at)
     if (body && body.state !== 'hidden') kick()
   }
 
   // Souris sortie du calque (autre écran, barre des tâches) : position et menu oubliés.
   function onMouseLeave(): void {
     mouse = null
+    overBubble = false
     if (menu) closeMenu()
   }
 
@@ -329,14 +404,14 @@
       if (!(event.target instanceof Element && event.target.closest('.menu'))) closeMenu()
       return
     }
+    if (event.target instanceof Element && event.target.closest('.bubble')) return // ses clics
     if (event.button !== 0 || !body) return
     const at = globalOf(event)
     if (!hitTest(body, at.x, at.y, size)) return
-    grab(body, at.x, at.y, clock())
+    // Attrapé seulement s'il glisse : un simple clic ouvre ou ferme la bulle.
+    press = { id: event.pointerId, x: at.x, y: at.y }
     dragging = event.pointerId
     stage.setPointerCapture(event.pointerId)
-    sync()
-    kick()
   }
 
   function onPointerMove(event: PointerEvent): void {
@@ -344,6 +419,12 @@
     if (event.buttons === 0) return endDrag(event) // relâché sans pointerup
     const at = globalOf(event)
     mouse = { ...at, at: Date.now() }
+    if (press) {
+      if (Math.hypot(at.x - press.x, at.y - press.y) < CLICK_PX) return
+      grab(body, press.x, press.y, clock())
+      press = null
+      sync()
+    }
     drag(body, at.x, at.y, clock())
     // Porté hors de l'écran : lâché, il tombe puis passe au voisin par le chemin normal.
     if (!contains(layer.area, body.x, body.y - size / 2)) return endDrag(event)
@@ -352,14 +433,18 @@
 
   function onPointerUp(event: PointerEvent): void {
     rearm()
+    const click = press !== null && press.id === event.pointerId
     endDrag(event)
+    if (click) window.companion.open(!bubble?.open)
   }
 
   function endDrag(event: PointerEvent): void {
     if (dragging !== event.pointerId) return
     dragging = null
+    const pressed = press !== null
+    press = null
     if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId)
-    if (body) release(body, clock())
+    if (body && !pressed) release(body, clock())
     sync()
     kick()
     track(event)
@@ -381,12 +466,80 @@
 
   function pick(action: MenuAction): void {
     const now = clock()
-    if (action === 'sleep' && body) sleep(body, now)
-    else if (action === 'hide' && body) hide(body, now + HIDE_MS, now)
-    else if (action === 'settings') window.companion.menu('settings')
+    if (action === 'sleep' || action === 'hide') {
+      if (bubble?.open) window.companion.open(false) // il ne parle pas en dormant ni caché
+      if (body && action === 'sleep') sleep(body, now)
+      else if (body) hide(body, now + HIDE_MS, now)
+    } else window.companion.menu(action)
     closeMenu()
     sync()
     kick()
+  }
+
+  // Échap : ferme le menu, sinon la bulle.
+  function onKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') return
+    if (menu) closeMenu()
+    else if (shown) window.companion.open(false)
+  }
+
+  // Nouvel état de la bulle (tous les calques le reçoivent ; seul celui du corps l'affiche).
+  function receiveBubble(next: CompanionBubble): void {
+    const prev = bubble
+    bubble = next
+    const now = Date.now()
+    if (prev?.busy && !next.busy) {
+      closing = true
+      endedAt = now
+    }
+    // Rouverte bien après la fin (clic, raccourci) : elle reste ouverte.
+    if (next.busy || (prev?.open && !next.open)) closing = false
+    else if (!prev?.open && next.open && now - endedAt > AUTO_OPEN_MS) closing = false
+    if (body) {
+      listen(body, next.open, clock())
+      feel(prev, next)
+    }
+    refreshBubble()
+    sync()
+    kick()
+  }
+
+  // Émotion qui suit la conversation (réfléchit, inquiet, content, erreur).
+  function feel(prev: CompanionBubble | null, next: CompanionBubble): void {
+    if (!body || body.state === 'asleep' || body.state === 'hidden') return
+    const emotion = bubbleEmotion(prev, next)
+    if (emotion) setEmotion(body, emotion, clock())
+  }
+
+  // Bulle montrée : ouverte, corps ici et visible.
+  function refreshBubble(): void {
+    shown = !!bubble?.open && body !== null && body.state !== 'hidden'
+    if (shown) return
+    bubbleBox = null
+    side = null
+    overBubble = false
+  }
+
+  // Place la bulle près du corps, calée sur les pixels de l'écran.
+  function placeHere(): void {
+    if (!shown || !bubbleView || !body || !layer) return
+    const { width, height } = bubbleView.size()
+    if (width === 0 || height === 0) return
+    const r = size / 2
+    const at = placeBubble({
+      cx: body.x - layer.area.x,
+      cy: body.y - r - layer.area.y,
+      r,
+      width,
+      height,
+      area: layer.area,
+      prev: side
+    })
+    at.x = Math.round(at.x * dpr) / dpr
+    at.y = Math.round(at.y * dpr) / dpr
+    side = at.side
+    bubbleBox = { x: at.x, y: at.y, width, height }
+    bubbleView.place(at)
   }
 
   // Mesure du budget (SPEC › Mesure du processeur et des images perdues), en dev seulement.
@@ -399,10 +552,11 @@
 </script>
 
 <svelte:document onmousemove={track} onmouseleave={onMouseLeave} />
+<svelte:window onkeydown={onKeydown} />
 
 <div
   class="stage"
-  class:grab={hovering && !menu}
+  class:grab={overBody && !menu}
   class:grabbing={dragging !== null}
   bind:this={stage}
   role="presentation"
@@ -414,7 +568,12 @@
   oncontextmenu={onContextMenu}
 >
   <canvas bind:this={canvas}></canvas>
-  {#if menu}<Menu x={menu.x} y={menu.y} onpick={pick} onclose={closeMenu} />{/if}
+  {#if shown && bubble}
+    <Bubble bind:this={bubbleView} bind:draft {bubble} {limits} onresize={placeHere} />
+  {/if}
+  {#if menu}
+    <Menu x={menu.x} y={menu.y} photon={(bubble?.messages.length ?? 0) > 0} onpick={pick} />
+  {/if}
 </div>
 
 <style>

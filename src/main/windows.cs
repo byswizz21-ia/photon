@@ -5,6 +5,7 @@
 //     "monitor":{…},"work":{…}}]}, de la plus haute à la plus basse (ordre de EnumWindows)
 //   foreground → "<handle>" (null si aucune)
 //   arm <handle> → true : le prochain clic sur ce calque arrive entier (voir Arm)
+//   activate <handle> → true si la fenêtre repasse au premier plan (voir Activate)
 // Coordonnées en pixels physiques (processus « per-monitor DPI aware »). Rectangle visible : sans
 // l'ombre invisible des fenêtres de Windows 10/11. Mêmes filtres que screens.cs.
 using System;
@@ -30,6 +31,10 @@ namespace Photon {
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr hwnd, int index);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool attach);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SetProp(IntPtr hwnd, string name, IntPtr value);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
@@ -57,6 +62,7 @@ namespace Photon {
         if (parts[0] == "list" && parts.Length >= 2) return List(uint.Parse(parts[1]));
         if (parts[0] == "foreground") return Handle(GetForegroundWindow());
         if (parts[0] == "arm" && parts.Length >= 2) return Arm(long.Parse(parts[1], CultureInfo.InvariantCulture));
+        if (parts[0] == "activate" && parts.Length >= 2) return Activate(long.Parse(parts[1], CultureInfo.InvariantCulture));
         return "{\"error\":\"commande inconnue\"}";
       } catch (Exception e) {
         return "{\"error\":" + Quote(e.Message) + "}";
@@ -98,6 +104,25 @@ namespace Photon {
     // « ne pas activer » sans rien avaler. Elle sert une seule fois : Chromium la retire.
     static string Arm(long hwnd) {
       return Bool(SetProp(new IntPtr(hwnd), "Chrome.IgnoreMouseActivate", new IntPtr(1)));
+    }
+
+    // Bulle du compagnon fermée : le clavier revient à la fenêtre d'avant. Cet outil n'est pas au
+    // premier plan, Windows refuserait : il se joint un instant à l'entrée de la fenêtre active.
+    // Fenêtre fermée, cachée ou réduite : rien (on ne la rouvre pas).
+    static string Activate(long handle) {
+      var hwnd = new IntPtr(handle);
+      if (!IsWindow(hwnd) || !IsWindowVisible(hwnd) || IsIconic(hwnd)) return "false";
+      IntPtr foreground = GetForegroundWindow();
+      if (foreground == hwnd) return "true";
+      uint pid;
+      uint other = foreground == IntPtr.Zero ? 0 : GetWindowThreadProcessId(foreground, out pid);
+      uint me = GetCurrentThreadId();
+      bool attached = other != 0 && other != me && AttachThreadInput(me, other, true);
+      try {
+        return Bool(SetForegroundWindow(hwnd));
+      } finally {
+        if (attached) AttachThreadInput(me, other, false);
+      }
     }
 
     // Handle en texte décimal (dépasse la précision des nombres de JavaScript en 64 bits).

@@ -206,13 +206,22 @@ test('parseSettings : style des notifications, Photon sauf « windows » explici
   expect(style(undefined)).toBe('photon')
 })
 
-test('compagnon : absent (réglages d’avant) → activé, moyen ; clés inconnues gardées', () => {
-  expect(parseSettings({}).companion).toEqual({ enabled: true, size: 'medium' })
-  expect(parseSettings({ companion: { enabled: 'non', size: 'géant' } }).companion).toEqual({
-    enabled: true,
-    size: 'medium'
+test('compagnon : absent (réglages d’avant) → activé, moyen, Super+Alt+C, Question', () => {
+  const d = { enabled: true, size: 'medium', shortcut: 'Super+Alt+C', mode: 'question' }
+  expect(parseSettings({}).companion).toEqual(d)
+  expect(parseSettings({ companion: { enabled: false, size: 'large' } }).companion).toEqual({
+    ...d,
+    enabled: false,
+    size: 'large'
   })
   expect(
-    parseSettings({ companion: { enabled: false, size: 'large', mode: 'agent' } }).companion
-  ).toEqual({ enabled: false, size: 'large', mode: 'agent' })
+    parseSettings({ companion: { enabled: 'non', size: 'géant', shortcut: 'F1', mode: 'bypass' } })
+      .companion
+  ).toEqual(d)
+})
+
+test('compagnon : raccourci aucun, mode Agent, clés inconnues gardées', () => {
+  expect(
+    parseSettings({ companion: { shortcut: '', mode: 'agent', voix: 'douce' } }).companion
+  ).toEqual({ enabled: true, size: 'medium', shortcut: '', mode: 'agent', voix: 'douce' })
 })
