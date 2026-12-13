@@ -375,6 +375,9 @@ export function focusBodyLayer(): boolean {
 
 export const hasKeyboard = (): boolean => keyboard !== null
 
+// Fenêtre active avant que la bulle prenne le clavier (outil capture) ; null : bulle sans clavier.
+export const windowBeforeBubble = (): string | null => restoreTo
+
 // Electron (setFocusable sous Windows) remet aussi la fenêtre dans la barre des tâches et donne
 // le premier plan à la fenêtre du dessous : on retire le bouton, puis le calque prend le focus.
 function takeKeyboard(layer: Layer): void {

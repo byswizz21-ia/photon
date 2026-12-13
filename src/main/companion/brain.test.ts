@@ -39,7 +39,9 @@ vi.mock('./window', () => ({
 const {
   announce,
   applyBrain,
+  bubbleOpen,
   bubbleState,
+  openQuietly,
   parseMode,
   parseText,
   shouldAnnounce,
@@ -252,5 +254,16 @@ describe('announce', () => {
     vi.mocked(isVisible).mockReturnValue(true)
     expect(await announce('pomodoro', { title: 'Pause' }, vi.fn())).toBe(false)
     expect(layer.showBubble).not.toHaveBeenCalled()
+  })
+})
+
+describe('openQuietly', () => {
+  it('ouvre la bulle sans prendre le clavier (brief du matin)', () => {
+    vi.mocked(layer.focusBodyLayer).mockClear()
+    expect(bubbleOpen()).toBe(false)
+    openQuietly()
+    expect(bubbleOpen()).toBe(true)
+    expect(vi.mocked(layer.showBubble).mock.lastCall?.[0]).toMatchObject({ open: true })
+    expect(layer.focusBodyLayer).not.toHaveBeenCalled()
   })
 })

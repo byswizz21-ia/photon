@@ -22,84 +22,30 @@ import { findTarget, type OpenTarget } from '../search/search'
 import { send } from '../window'
 import { listWindows, type WinInfo, type WindowList } from '../windows'
 import { sendBodyLayer } from './window'
-
-export interface ToolResult {
-  text: string // réponse lue par Claude (français, courte ; JSON pour une liste)
-  error?: boolean
-}
-
-export interface ToolContext {
-  // Carte de validation dans la bulle ; true : accepté. Bypass : true sans rien montrer.
-  // Réponse interrompue ou finie avant l'accord : false.
-  approve(action: { title: string; detail: string }): Promise<boolean>
-}
-
-export interface CompanionTool {
-  name: string // nom MCP, vu par Claude comme mcp__photon__<name>
-  description: string // en français : quand l'utiliser
-  inputSchema: Record<string, unknown> // JSON Schema (type: 'object')
-  agentOnly: boolean // true : masqué en mode Question (--disallowedTools)
-  run(args: Record<string, unknown>, context: ToolContext): Promise<ToolResult>
-}
+import {
+  ArgError,
+  checkKeys,
+  done,
+  fail,
+  guarded,
+  readChoice,
+  readNumber,
+  readText,
+  REFUSED,
+  schema,
+  type CompanionTool,
+  type ToolResult
+} from './toolKit'
+import { DATA_TOOLS } from './dataTools'
+import { SYSTEM_TOOLS } from './systemTools'
 
 const MAX_WINDOWS = 30
 const MAX_COORD = 100_000 // écran virtuel, en DIP
-const MAX_TEXT = 200
 const POINT_SIZE = 80 // montrer un point : zone carrée autour
 const LIST_WAIT_MS = 2000 // Claude peut attendre l'outil natif plus que le monde du compagnon
 const MINUTE = 60_000
 
-export const REFUSED = "L'utilisateur a refusé."
 export const NOT_SHOWN = 'Je ne suis pas affiché en ce moment.'
-
-// Paramètre invalide : le message part tel quel à Claude.
-class ArgError extends Error {}
-
-const fail = (text: string): ToolResult => ({ text, error: true })
-const done = (text: string): ToolResult => ({ text })
-
-// --- Validation des paramètres (pure) ---
-
-export function checkKeys(args: Record<string, unknown>, allowed: readonly string[]): void {
-  const unknown = Object.keys(args).filter((key) => !allowed.includes(key))
-  if (unknown.length > 0) {
-    const list = allowed.length > 0 ? allowed.join(', ') : 'aucun'
-    throw new ArgError(`Paramètre inconnu : ${unknown.join(', ')}. Paramètres possibles : ${list}.`)
-  }
-}
-
-export function readText(args: Record<string, unknown>, key: string): string | undefined {
-  const v = args[key]
-  if (v === undefined) return undefined
-  if (typeof v !== 'string' || !v.trim()) throw new ArgError(`« ${key} » doit être un texte.`)
-  if (v.length > MAX_TEXT) throw new ArgError(`« ${key} » : ${MAX_TEXT} caractères au plus.`)
-  return v.trim()
-}
-
-export function readNumber(
-  args: Record<string, unknown>,
-  key: string,
-  min: number,
-  max: number
-): number | undefined {
-  const v = args[key]
-  if (v === undefined) return undefined
-  if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max)
-    throw new ArgError(`« ${key} » doit être un nombre entre ${min} et ${max}.`)
-  return v
-}
-
-// Valeur d'une liste fermée, sans tenir compte des accents ni des majuscules.
-export function readChoice<T extends string>(
-  args: Record<string, unknown>,
-  key: string,
-  choices: readonly T[]
-): T {
-  const v = args[key]
-  const found = typeof v === 'string' ? choices.find((c) => c === normalize(v.trim())) : undefined
-  if (!found) throw new ArgError(`« ${key} » doit valoir : ${choices.join(', ')}.`)
-  return found
-}
 
 const readHandle = (args: Record<string, unknown>): string | undefined => {
   const v = args['fenetre']
@@ -318,28 +264,6 @@ const commandList = (): string =>
     .map((c) => `${c.id} (${c.title}${c.confirm ? ', demande mon accord' : ''})`)
     .join(' ; ')
 
-// Une erreur de paramètre revient à Claude ; toute autre exception aussi, sans planter Photon.
-function guarded(
-  run: (args: Record<string, unknown>, context: ToolContext) => Promise<ToolResult>
-): CompanionTool['run'] {
-  return async (args, context) => {
-    try {
-      return await run(args, context)
-    } catch (error) {
-      if (error instanceof ArgError) return fail(error.message)
-      console.warn('[photon] outil du compagnon en échec :', error)
-      return fail("L'outil a échoué de façon inattendue.")
-    }
-  }
-}
-
-const schema = (properties: Record<string, unknown>, required: string[] = []) => ({
-  type: 'object',
-  properties,
-  ...(required.length > 0 ? { required } : {}),
-  additionalProperties: false
-})
-
 const WINDOW_ID = { type: 'string', description: 'id d’une fenêtre rendu par fenetres' }
 const coord = (description: string) => ({ type: 'number', description })
 
@@ -532,6 +456,17 @@ const profil: CompanionTool = {
   })
 }
 
+export {
+  checkKeys,
+  readChoice,
+  readNumber,
+  readText,
+  REFUSED,
+  type CompanionTool,
+  type ToolContext,
+  type ToolResult
+} from './toolKit'
+
 export const COMPANION_TOOLS: readonly CompanionTool[] = [
   fenetres,
   allerVers,
@@ -541,7 +476,9 @@ export const COMPANION_TOOLS: readonly CompanionTool[] = [
   ouvrir,
   musique,
   pomodoroTool,
-  profil
+  profil,
+  ...DATA_TOOLS, // V4 : to-do, notes, rappels, agenda, météo, dépôts Git
+  ...SYSTEM_TOOLS // V4 : capture d'écran, presse-papier, processus, températures, ports
 ]
 
 export const toolByName = (name: string): CompanionTool | undefined =>

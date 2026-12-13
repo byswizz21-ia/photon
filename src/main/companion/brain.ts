@@ -161,6 +161,14 @@ function push(): void {
 // Jamais en plein écran ni en « Ne pas déranger ». Il ne prend pas le clavier : on clique la bulle.
 async function speakUp(): Promise<void> {
   if ((await quietState()) !== null || open || !data.settings.companion.enabled) return
+  openQuietly()
+}
+
+export const bubbleOpen = (): boolean => open
+
+// Bulle ouverte sans prendre le clavier (comme speakUp) ; le brief du matin a déjà tout vérifié.
+export function openQuietly(): void {
+  if (open) return
   open = true
   push()
 }

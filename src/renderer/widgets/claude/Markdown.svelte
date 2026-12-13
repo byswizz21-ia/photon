@@ -4,6 +4,8 @@
   import CheckIcon from 'phosphor-svelte/lib/CheckIcon'
   import CopyIcon from 'phosphor-svelte/lib/CopyIcon'
   import { parseMarkdown, type Inline } from './markdown'
+  import { VISUAL_LANG } from './visual'
+  import Visual from './Visual.svelte'
 
   let {
     text,
@@ -41,6 +43,8 @@
           <li>{@render line(item)}</li>
         {/each}
       </svelte:element>
+    {:else if block.lang === VISUAL_LANG}
+      <Visual source={block.text} />
     {:else}
       <div class="code">
         <button

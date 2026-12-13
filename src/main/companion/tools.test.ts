@@ -109,7 +109,7 @@ beforeEach(() => {
 })
 
 describe('liste des outils', () => {
-  it('neuf outils, noms uniques, schémas objets fermés', () => {
+  it('outils V2 puis V4, noms uniques, schémas objets fermés', () => {
     const names = COMPANION_TOOLS.map((t) => t.name)
     expect(names).toEqual([
       'fenetres',
@@ -120,7 +120,22 @@ describe('liste des outils', () => {
       'ouvrir',
       'musique',
       'pomodoro',
-      'profil'
+      'profil',
+      'taches',
+      'note',
+      'rappel',
+      'rappels',
+      'agenda',
+      'meteo',
+      'depots',
+      'capture',
+      'presse_papier',
+      'systeme',
+      'processus',
+      'temperatures',
+      'ports',
+      'fermer_processus',
+      'fermer_port'
     ])
     for (const tool of COMPANION_TOOLS) {
       expect(tool.inputSchema['type']).toBe('object')
@@ -129,10 +144,12 @@ describe('liste des outils', () => {
     }
   })
 
-  it('seuls commande et ouvrir sont réservés au mode Agent', () => {
+  it('seuls commande, ouvrir et fermer_* sont réservés au mode Agent', () => {
     expect(COMPANION_TOOLS.filter((t) => t.agentOnly).map((t) => t.name)).toEqual([
       'commande',
-      'ouvrir'
+      'ouvrir',
+      'fermer_processus',
+      'fermer_port'
     ])
   })
 

@@ -210,7 +210,7 @@ Chaque étape se termine avec `npm run typecheck`, `npm run lint` et `npm test` 
 - [x] Dessin du corps, des yeux et des émotions
 - [x] Menu du clic droit, réglages Activé et Taille
 - [x] Mesure du processeur et des images perdues (0,5 à 0,7 % de processeur, 559 images et 0 perdue en déplaçant sa fenêtre)
-- [ ] Compagnon ajouté au design doc de Photon
+- [x] Compagnon décrit dans ce dépôt (design/compagnon/SPEC.md) plutôt que dans le design doc
 
 **V1 · Il répond**
 
@@ -231,6 +231,15 @@ Chaque étape se termine avec `npm run typecheck`, `npm run lint` et `npm test` 
 - [x] Annonce des notifications de Photon dans la bulle
 - [x] Réglage Bavardage
 - [x] Revue visuelle avec le Photon Design System
+
+**V4 · Il aide** (hors spec d'origine, demandé après le V3)
+
+- [x] Capture de la fenêtre ou de l'écran, lue par Claude (`capture`)
+- [x] Presse-papier lu et écrit, contenus privés refusés (`presse_papier`)
+- [x] To-do, notes, rappels datés, agenda, météo, dépôts Git (`taches`, `note`, `rappel`, `rappels`, `agenda`, `meteo`, `depots`)
+- [x] Système, processus, températures, ports ; fermer un processus ou un port avec accord, mode Agent (`systeme`, `processus`, `temperatures`, `ports`, `fermer_processus`, `fermer_port`)
+- [x] Brief du matin, une fois par jour (réglage Brief du matin)
+- [x] Réponses condensées (2 phrases) et visuels dans la bulle : bloc ```visuel (barres, jauges, courbe, chiffres)
 
 ## Questions ouvertes et risques
 

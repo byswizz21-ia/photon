@@ -627,6 +627,16 @@
             : 'Dans sa bulle quand Photon est caché, sauf la musique'}
         </small>
       </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={companion.brief}
+          disabled={companion.chatter === 'silent'}
+          onchange={(event) => patchCompanion({ brief: event.currentTarget.checked })}
+        />
+        <span>Brief du matin</span>
+        <small>Une fois par jour, le matin, si le bavardage est normal</small>
+      </label>
     {/if}
   </section>
 

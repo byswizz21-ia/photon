@@ -65,6 +65,7 @@ const photon: PhotonApi = {
   barResize: (height) => ipcRenderer.send('photon:barResize', height),
   sharedLoad: (key) => ipcRenderer.invoke('photon:sharedLoad', key),
   sharedSave: (key, value) => ipcRenderer.invoke('photon:sharedSave', key, value),
+  onSharedChanged: listen('photon:sharedChanged'),
   pomodoro: () => ipcRenderer.invoke('photon:pomodoro'),
   pomodoroControl: (command, focus, pause) =>
     ipcRenderer.invoke('photon:pomodoroControl', command, focus, pause),

@@ -55,6 +55,8 @@ const {
   claudeState,
   companionCanUse,
   loadClaude,
+  localStamp,
+  withClock,
   newConversation,
   onClaudeChange,
   openConversation,
@@ -133,7 +135,8 @@ test('systemPrompt : le compagnon ajoute sa consigne, la barre non', () => {
   const photon = systemPrompt('question', 'photon')
   const companion = systemPrompt('question', 'companion')
   expect(companion.startsWith(photon)).toBe(true)
-  expect(companion).toContain('3 phrases au plus')
+  expect(companion).toContain('2 phrases courtes au plus')
+  expect(companion).toContain('```visuel')
   expect(photon).not.toContain('compagnon')
   expect(companion).not.toContain('aller_vers')
   const tools = systemPrompt('question', 'companion', true)
@@ -148,6 +151,36 @@ test('activity : statuts des outils du compagnon', () => {
   expect(activity('mcp__photon__ouvrir', { cible: 'Spotify' })).toBe('J’ouvre Spotify…')
   expect(activity('mcp__photon__inconnu', {})).toBe('Réflexion…')
   expect(activity('Read', { file_path: 'C:\\a\\b.txt' })).toBe('Lecture de b.txt…')
+})
+
+test('activity : statuts des outils V4', () => {
+  const status = (name: string, input: Record<string, unknown> = {}): string =>
+    activity(`mcp__photon__${name}`, input)
+  expect(status('capture')).toBe('Je regarde ton écran…')
+  expect(status('presse_papier', { action: 'lire' })).toBe('Je lis ton presse-papier…')
+  expect(status('presse_papier', { action: 'ecrire' })).toBe('Je le mets dans ton presse-papier…')
+  expect(status('taches', { action: 'ajouter' })).toBe('Je note…')
+  expect(status('taches', { action: 'lister' })).toBe('Je regarde ta to-do…')
+  expect(status('note')).toBe('Je note…')
+  expect(status('rappels', { action: 'annuler' })).toBe('J’annule le rappel…')
+  expect(status('agenda')).toBe('Je regarde l’agenda…')
+  expect(status('meteo')).toBe('Je regarde la météo…')
+  expect(status('processus')).toBe('Je regarde tes processus…')
+  for (const name of ['systeme', 'temperatures', 'ports', 'fermer_processus', 'fermer_port']) {
+    expect(status(name)).not.toBe('Réflexion…')
+  }
+  for (const name of ['rappel', 'depots']) expect(status(name)).not.toBe('Réflexion…')
+})
+
+test('systemPrompt : consignes des outils V4 et heure locale', () => {
+  const now = new Date(2026, 11, 13, 8, 5)
+  expect(localStamp(now)).toBe('dimanche 2026-12-13 08:05')
+  const tools = systemPrompt('agent', 'companion', true)
+  for (const word of ['capture', 'presse_papier', 'rappel', 'taches', 'processus', 'ports']) {
+    expect(tools).toContain(word)
+  }
+  expect(tools).not.toContain('Maintenant') // consignes fixes : cache de Claude Code gardé
+  expect(withClock('Brief', now)).toBe('(Maintenant : dimanche 2026-12-13 08:05.)\nBrief')
 })
 
 test('hors réponse du compagnon : accord refusé, outils refusés', async () => {
@@ -244,4 +277,21 @@ test('ask du compagnon : MCP passé, accord par la bulle, refus à la fin', asyn
   expect(await requestApproval({ title: 'T', detail: 'D' })).toBe(false)
   photon?.proc.emit('close', 0)
   setMode('question', 'companion')
+})
+
+test('ask : prompt envoyé à Claude, texte affiché dans la conversation', () => {
+  expect(ask('Brief du matin', [], 'companion', { prompt: 'Météo, agenda' })).toBe(true)
+  const run = spawned.at(-1)
+  const sent = JSON.parse(String(run?.proc.stdin.read())) as { message: { content: string } }
+  // Outils de Photon présents : l'heure locale part en tête de la question.
+  expect(sent.message.content).toMatch(/^\(Maintenant : .+\.\)\nMétéo, agenda$/)
+  const messages = claudeSnapshot('companion').current.messages
+  expect(messages.at(-2)).toEqual({ role: 'user', text: 'Brief du matin' })
+  run?.proc.emit('close', 0)
+  // Sans option : le texte part tel quel.
+  expect(ask('Salut', [], 'companion')).toBe(true)
+  const plain = spawned.at(-1)
+  const plainSent = JSON.parse(String(plain?.proc.stdin.read())) as { message: { content: string } }
+  expect(plainSent.message.content).toMatch(/\nSalut$/)
+  plain?.proc.emit('close', 0)
 })

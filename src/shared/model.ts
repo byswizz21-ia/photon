@@ -50,6 +50,7 @@ export interface CompanionSettings {
   mode: 'question' | 'agent' // mode de la bulle à chaque lancement (jamais Bypass), champ V1
   chatter: CompanionChatter // champ V3, optionnel dans le fichier
   announce: boolean // annonce les notifications de Photon dans sa bulle, champ V3
+  brief: boolean // brief du matin, une fois par jour (bavardage normal seulement), champ V4
 }
 
 // Bavardage : silencieux = il ne parle que si on lui parle (sauf une action qui attend l'accord).
@@ -68,7 +69,8 @@ export const NOTIFY_SOURCES = {
   music: ['Musique', 'Changement de morceau (option de chaque lecteur)'],
   profiles: ['Profils automatiques', 'Bascule vers un autre profil'],
   birthdays: ['Anniversaires', 'La veille et le jour J, à partir de 9 h'],
-  subscriptions: ['Abonnements', 'La veille d’un prélèvement, 7 jours avant un abonnement annuel']
+  subscriptions: ['Abonnements', 'La veille d’un prélèvement, 7 jours avant un abonnement annuel'],
+  companion: ['Rappels du compagnon', 'Ceux que tu lui demandes (« rappelle-moi… »)']
 } as const
 export type NotifySource = keyof typeof NOTIFY_SOURCES
 
@@ -205,7 +207,8 @@ export const defaultCompanion = (): CompanionSettings => ({
   shortcut: 'Super+Alt+C',
   mode: 'question',
   chatter: 'normal',
-  announce: false
+  announce: false,
+  brief: true
 })
 
 export const defaultSound = (): SoundSettings => ({
@@ -335,7 +338,8 @@ function parseCompanion(v: unknown): CompanionSettings {
       : d.shortcut,
     mode: v.mode === 'agent' ? 'agent' : d.mode,
     chatter: v.chatter === 'silent' ? 'silent' : d.chatter,
-    announce: typeof v.announce === 'boolean' ? v.announce : d.announce
+    announce: typeof v.announce === 'boolean' ? v.announce : d.announce,
+    brief: typeof v.brief === 'boolean' ? v.brief : d.brief
   }
 }
 

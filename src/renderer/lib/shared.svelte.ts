@@ -10,16 +10,30 @@ export class Shared<T> {
   value: T = $state() as T
   ready = $state(false) // valeur lue sur le disque
   #timer: ReturnType<typeof setTimeout> | undefined
+  readonly #parse: (raw: unknown) => T
 
   constructor(
     readonly key: string,
     parse: (raw: unknown) => T
   ) {
+    this.#parse = parse
     this.value = parse(null)
-    void window.photon.sharedLoad(key).then((raw) => {
-      this.value = parse(raw)
+    this.#load()
+  }
+
+  #load(): void {
+    void window.photon.sharedLoad(this.key).then((raw) => {
+      if (this.ready && this.#timer !== undefined) return // retapé pendant la relecture : il gagne
+      this.value = this.#parse(raw)
       this.ready = true
     })
+  }
+
+  // Clé écrite par le processus principal (compagnon) : un changement local en attente est
+  // écrit d'abord, puis on relit (la frappe de l'utilisateur gagne).
+  reload(): void {
+    this.flush()
+    this.#load()
   }
 
   // Une écriture par rafale (frappe au clavier).
@@ -43,7 +57,13 @@ export class Shared<T> {
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
 const stores = new Map<string, Shared<unknown>>()
 
+let listening = false
+
 export function shared<T>(key: string, parse: (raw: unknown) => T): Shared<T> {
+  if (!listening) {
+    listening = true
+    window.photon.onSharedChanged((changed) => stores.get(changed)?.reload())
+  }
   let store = stores.get(key)
   if (!store) {
     store = new Shared(key, parse)

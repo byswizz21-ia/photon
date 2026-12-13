@@ -586,6 +586,8 @@ export interface PhotonApi {
   // Petits widgets
   sharedLoad(key: string): Promise<unknown> // données partagées entre profils ; null si absentes
   sharedSave(key: string, value: unknown): Promise<void>
+  // V4 : le compagnon a écrit dans une donnée partagée (to-do, notes) : le widget la relit.
+  onSharedChanged(callback: (key: string) => void): () => void
   pomodoro(): Promise<PomodoroState>
   pomodoroControl(command: PomodoroCommand, focus?: number, pause?: number): Promise<PomodoroState>
   weather(city: string): Promise<WeatherFeed | null> // cache seulement, aucun appel réseau

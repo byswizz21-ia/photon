@@ -212,7 +212,8 @@ const companionDefaults = {
   shortcut: 'Super+Alt+C',
   mode: 'question',
   chatter: 'normal',
-  announce: false
+  announce: false,
+  brief: true
 }
 
 test('compagnon : absent (réglages d’avant) → activé, moyen, Super+Alt+C, Question', () => {
@@ -244,4 +245,10 @@ test('compagnon : Bavardage et Annoncer (V3), absents ou invalides → normal, n
   })
   expect(read({ chatter: 'bavard', announce: 'oui' })).toEqual(companionDefaults)
   expect(read({ enabled: false })).toMatchObject({ chatter: 'normal', announce: false })
+})
+
+test('compagnon : brief du matin (V4), absent ou invalide → oui', () => {
+  const read = (companion: unknown): unknown => parseSettings({ companion }).companion
+  expect(read({ brief: false })).toEqual({ ...companionDefaults, brief: false })
+  expect(read({ brief: 'non' })).toEqual(companionDefaults)
 })

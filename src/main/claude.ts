@@ -47,14 +47,32 @@ const MODE_PROMPTS: Record<ClaudeMode, string> = {
 // Consigne en plus pour la bulle du compagnon.
 const COMPANION_PROMPT =
   'Tu es le compagnon de Photon, un petit personnage de lumière posé sur les fenêtres du bureau. ' +
-  "Tes réponses s'affichent dans une petite bulle : 3 phrases au plus, sans titres ni tableaux."
+  "Tes réponses s'affichent dans une petite bulle : sois bref et condensé, 2 phrases courtes au " +
+  "plus (30 mots environ), l'essentiel d'abord. Pas d'introduction, pas de politesse, ne répète " +
+  'pas la question, pas de titres ni de tableaux ; une liste de 3 points courts au plus si besoin. ' +
+  'Pour des chiffres (plusieurs valeurs, comparaison, évolution, pourcentage), montre un visuel ' +
+  'plutôt que du texte : un bloc ```visuel contenant UNIQUEMENT du JSON, l’un de : ' +
+  '{"type":"barres","titre":"…","unite":"%","donnees":[{"label":"Chrome","valeur":34}]} (8 au plus, ' +
+  'comparer) ; {"type":"jauges","donnees":[{"label":"RAM","valeur":11,"max":16,"unite":"Go"}]} ' +
+  '(4 au plus, part d’un total) ; {"type":"courbe","titre":"…","unite":"°C","donnees":[{"label":"8 h",' +
+  '"valeur":4}]} (2 à 24 points, évolution) ; {"type":"chiffres","donnees":[{"label":"Dehors",' +
+  '"valeur":12,"unite":"°C","detail":"Nuageux"}]} (4 au plus, valeurs clés). Le visuel remplace ' +
+  'les chiffres dans le texte : ne les répète pas.'
 // Seulement si le serveur MCP tourne : sinon ces outils n'existent pas.
 const COMPANION_TOOLS_PROMPT =
   `Préfère tes outils ${MCP_SERVER} (mcp__${MCP_SERVER}__…) à PowerShell : plus sûrs et plus rapides. ` +
   "Quand tu parles d'une fenêtre ou d'un endroit de l'écran, appelle fenetres puis va vers lui " +
   '(aller_vers) ou montre-le (montrer). Prends une émotion (emotion) quand ça colle à ce que tu ' +
-  "dis. Ces outils te sont permis même quand tu ne lances rien d'autre. Même après avoir agi, " +
-  'toujours 3 phrases au plus.'
+  'dis. Capture (capture) seulement quand il parle de ce qu’il voit (« regarde », « cette ' +
+  'erreur », « ça » à l’écran), puis lis l’image rendue avec Read. Quand il dit « corrige », ' +
+  '« traduis », « résume », « ce texte » ou « ça » sans donner le texte, lis le presse-papier ' +
+  '(presse_papier), écris-y le résultat et dis-lui qu’il est dans le presse-papier. Rappels ' +
+  '(rappel) : convertis « dans 20 min », « à 18 h », « demain matin » (9 h) en date locale ' +
+  'AAAA-MM-JJTHH:mm (ou dans_minutes). Quand il demande de noter : taches pour une chose à ' +
+  'faire, note pour le reste. « Mon PC rame » : processus (et temperatures) ; « le port 3000 est ' +
+  "pris » : ports. Ces outils te sont permis même quand tu ne lances rien d'autre. Même après " +
+  'avoir agi, toujours 2 phrases courtes au plus, et un visuel pour les chiffres.'
+const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const MODES: readonly string[] = ['question', 'agent', 'bypass']
 const MAX_CONVERSATIONS = 30
 const MAX_FILES = 10
@@ -244,6 +262,39 @@ function photonActivity(name: string, input: Record<string, unknown>): string {
       return 'Je règle le pomodoro…'
     case 'profil':
       return typeof input.nom === 'string' ? 'Je change de profil…' : 'Je regarde tes profils…'
+    case 'capture':
+      return 'Je regarde ton écran…'
+    case 'presse_papier':
+      return input.action === 'ecrire'
+        ? 'Je le mets dans ton presse-papier…'
+        : 'Je lis ton presse-papier…'
+    case 'systeme':
+      return 'Je regarde ton PC…'
+    case 'processus':
+      return 'Je regarde tes processus…'
+    case 'temperatures':
+      return 'Je prends la température…'
+    case 'ports':
+      return 'Je regarde les ports…'
+    case 'fermer_processus':
+      return 'Je ferme le processus…'
+    case 'fermer_port':
+      return 'Je libère le port…'
+    case 'taches':
+      if (input.action === 'ajouter') return 'Je note…'
+      return input.action === 'cocher' ? 'Je coche…' : 'Je regarde ta to-do…'
+    case 'note':
+      return 'Je note…'
+    case 'rappel':
+      return 'Je programme le rappel…'
+    case 'rappels':
+      return input.action === 'annuler' ? 'J’annule le rappel…' : 'Je regarde tes rappels…'
+    case 'agenda':
+      return 'Je regarde l’agenda…'
+    case 'meteo':
+      return 'Je regarde la météo…'
+    case 'depots':
+      return 'Je regarde tes dépôts…'
     default:
       return 'Réflexion…' // emotion et outils à venir : rien à annoncer
   }
@@ -260,8 +311,16 @@ export function activity(tool: string, input: Record<string, unknown>): string {
   return 'Recherche dans les fichiers…'
 }
 
+// Date et heure locales lisibles (« samedi 2026-12-13 08:05 ») : de quoi convertir « à 18 h ».
+export function localStamp(now: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, '0')
+  const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  return `${WEEKDAYS[now.getDay()]} ${day} ${pad(now.getHours())}:${pad(now.getMinutes())}`
+}
+
 // Consignes données à Claude Code : base, mode, puis celle du compagnon s'il pose la question
-// (et celle de ses outils s'il les a).
+// (et celle de ses outils s'il les a). Fixes : l'heure part avec la question (withClock), sinon
+// les consignes changeraient chaque minute et Claude Code relirait toute la conversation.
 export function systemPrompt(mode: ClaudeMode, source: ClaudeSource, tools = false): string {
   const prompt = BASE_PROMPT + MODE_PROMPTS[mode]
   if (source !== 'companion') return prompt
@@ -269,6 +328,10 @@ export function systemPrompt(mode: ClaudeMode, source: ClaudeSource, tools = fal
     ? `${prompt} ${COMPANION_PROMPT} ${COMPANION_TOOLS_PROMPT}`
     : `${prompt} ${COMPANION_PROMPT}`
 }
+
+// Heure locale en tête de la question du compagnon (rappels, agenda, brief).
+export const withClock = (prompt: string, now = new Date()): string =>
+  `(Maintenant : ${localStamp(now)}.)\n${prompt}`
 
 export interface ClaudeArgsOptions {
   mode: ClaudeMode
@@ -374,7 +437,17 @@ export function companionCanUse(tool: { agentOnly: boolean }): boolean {
   return running === 'companion' && (runningMode !== 'question' || !tool.agentOnly)
 }
 
-export function ask(text: string, files: string[], source: ClaudeSource = 'photon'): boolean {
+export interface AskOptions {
+  prompt?: string // envoyé à Claude à la place du texte affiché (brief du matin)
+}
+
+// text : affiché dans la conversation ; options.prompt (si donné) : ce qui part à Claude.
+export function ask(
+  text: string,
+  files: string[],
+  source: ClaudeSource = 'photon',
+  options: AskOptions = {}
+): boolean {
   if (child || !existsSync(EXE) || !text.trim()) return false
   const from = sourceOf(source)
   const conversation = current[from]
@@ -385,11 +458,13 @@ export function ask(text: string, files: string[], source: ClaudeSource = 'photo
   conversation.updatedAt = Date.now()
   save(conversation)
 
-  const prompt = files.length
-    ? `${text}\n\nFichiers joints :\n${files.map((f) => `- ${f}`).join('\n')}`
-    : text
+  const said = options.prompt?.trim() ? options.prompt : text
+  const asked = files.length
+    ? `${said}\n\nFichiers joints :\n${files.map((f) => `- ${f}`).join('\n')}`
+    : said
   // Compagnon : outils de Photon si le serveur tourne, sans ceux d'action en mode Question.
   const config = from === 'companion' ? mcpConfig() : null
+  const prompt = config ? withClock(asked) : asked
   const mcp = config
     ? { config, disallowed: runMode === 'question' ? agentOnlyTools() : [] }
     : undefined

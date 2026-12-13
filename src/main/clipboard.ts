@@ -18,7 +18,7 @@ let timer: NodeJS.Timeout | undefined
 const PRIVATE = ['ExcludeClipboardContentFromMonitorProcessing', 'CanIncludeInClipboardHistory']
 const raw = (format: string): string => `electron application/osclipboard;format="${format}"`
 
-async function isPrivate(): Promise<boolean> {
+export async function isPrivate(): Promise<boolean> {
   const found = await Promise.all(PRIVATE.map((format) => clipboard.has(raw(format))))
   return found.some(Boolean)
 }
