@@ -48,7 +48,12 @@ export interface CompanionSettings {
   size: CompanionSize
   shortcut: CompanionShortcut // champ V1, optionnel dans le fichier
   mode: 'question' | 'agent' // mode de la bulle à chaque lancement (jamais Bypass), champ V1
+  chatter: CompanionChatter // champ V3, optionnel dans le fichier
+  announce: boolean // annonce les notifications de Photon dans sa bulle, champ V3
 }
+
+// Bavardage : silencieux = il ne parle que si on lui parle (sauf une action qui attend l'accord).
+export type CompanionChatter = 'normal' | 'silent'
 
 // Notifications de Photon, par source : [nom, quand elle arrive]. L'avertissement du
 // minuteur d'arrêt n'est pas listé : il part toujours (sinon le PC s'éteindrait sans prévenir).
@@ -198,7 +203,9 @@ export const defaultCompanion = (): CompanionSettings => ({
   enabled: true,
   size: 'medium',
   shortcut: 'Super+Alt+C',
-  mode: 'question'
+  mode: 'question',
+  chatter: 'normal',
+  announce: false
 })
 
 export const defaultSound = (): SoundSettings => ({
@@ -326,7 +333,9 @@ function parseCompanion(v: unknown): CompanionSettings {
     shortcut: COMPANION_SHORTCUTS.includes(v.shortcut as CompanionShortcut)
       ? (v.shortcut as CompanionShortcut)
       : d.shortcut,
-    mode: v.mode === 'agent' ? 'agent' : d.mode
+    mode: v.mode === 'agent' ? 'agent' : d.mode,
+    chatter: v.chatter === 'silent' ? 'silent' : d.chatter,
+    announce: typeof v.announce === 'boolean' ? v.announce : d.announce
   }
 }
 

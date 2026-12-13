@@ -16,14 +16,18 @@ vi.mock('../claude', () => ({
   setMode: claude.setMode,
   stopAnswer: vi.fn()
 }))
-vi.mock('../data', () => ({ data: { settings: {} } }))
+vi.mock('../data', async () => ({
+  data: { settings: (await import('../../shared/model')).defaultSettings() }
+}))
 vi.mock('../focus', () => ({ quietState: vi.fn() }))
+vi.mock('../notify', () => ({ setAnnouncer: vi.fn() }))
 vi.mock('../shortcut', () => ({
   registerShortcut: shortcuts.register,
   unregisterShortcut: shortcuts.unregister
 }))
-vi.mock('../window', () => ({ send: vi.fn(), showWindow: vi.fn() }))
+vi.mock('../window', () => ({ isVisible: vi.fn(), send: vi.fn(), showWindow: vi.fn() }))
 vi.mock('./window', () => ({
+  bodyShown: vi.fn(),
   focusBodyLayer: vi.fn(),
   hasKeyboard: vi.fn(),
   onBodyLayer: vi.fn(),
@@ -32,7 +36,20 @@ vi.mock('./window', () => ({
   showBubble: vi.fn()
 }))
 
-const { applyBrain, bubbleState, parseMode, parseText, wantsToSpeak } = await import('./brain')
+const {
+  announce,
+  applyBrain,
+  bubbleState,
+  parseMode,
+  parseText,
+  shouldAnnounce,
+  startBrain,
+  wantsToSpeak
+} = await import('./brain')
+const { data } = await import('../data')
+const { quietState } = await import('../focus')
+const { isVisible } = await import('../window')
+const layer = await import('./window')
 
 const say = (role: ClaudeMessage['role'], text: string): ClaudeMessage => ({ role, text })
 
@@ -68,6 +85,13 @@ describe('bubbleState', () => {
     expect(bubbleState(false, snap('photon', { approval })).approval).toBeNull()
     expect(bubbleState(false, snap('companion', { approval })).approval).toEqual(approval)
   })
+
+  it("porte l'annonce seulement bulle ouverte", () => {
+    const note = { title: 'Pomodoro', body: 'Pause !' }
+    expect(bubbleState(true, snap(null), note).announce).toEqual(note)
+    expect(bubbleState(false, snap(null), note).announce).toBeNull()
+    expect(bubbleState(true, snap(null)).announce).toBeNull()
+  })
 })
 
 describe('wantsToSpeak', () => {
@@ -76,16 +100,64 @@ describe('wantsToSpeak', () => {
   const asking = { busy: true, approval: 'r1' }
 
   it('parle quand une réponse finit bulle fermée', () => {
-    expect(wantsToSpeak(busy, idle, false)).toBe(true)
-    expect(wantsToSpeak(busy, idle, true)).toBe(false)
-    expect(wantsToSpeak(idle, busy, false)).toBe(false)
+    expect(wantsToSpeak(busy, idle, false, 'normal')).toBe(true)
+    expect(wantsToSpeak(busy, idle, true, 'normal')).toBe(false)
+    expect(wantsToSpeak(idle, busy, false, 'normal')).toBe(false)
   })
 
   it('parle une fois par action qui attend son accord', () => {
-    expect(wantsToSpeak(busy, asking, false)).toBe(true)
-    expect(wantsToSpeak(asking, asking, false)).toBe(false)
-    expect(wantsToSpeak(asking, { busy: true, approval: 'r2' }, false)).toBe(true)
-    expect(wantsToSpeak(busy, asking, true)).toBe(false)
+    expect(wantsToSpeak(busy, asking, false, 'normal')).toBe(true)
+    expect(wantsToSpeak(asking, asking, false, 'normal')).toBe(false)
+    expect(wantsToSpeak(asking, { busy: true, approval: 'r2' }, false, 'normal')).toBe(true)
+    expect(wantsToSpeak(busy, asking, true, 'normal')).toBe(false)
+  })
+
+  it('silencieux : rien en fin de réponse, toujours pour un accord', () => {
+    expect(wantsToSpeak(busy, idle, false, 'silent')).toBe(false)
+    expect(wantsToSpeak(busy, asking, false, 'silent')).toBe(true)
+    expect(wantsToSpeak(busy, asking, true, 'silent')).toBe(false)
+  })
+})
+
+describe('shouldAnnounce', () => {
+  const ok = {
+    settings: { enabled: true, chatter: 'normal', announce: true },
+    source: 'pomodoro',
+    actions: false,
+    body: true,
+    talking: false,
+    approval: false,
+    photonVisible: false,
+    quiet: null
+  } as const
+  const not = (patch: Partial<Parameters<typeof shouldAnnounce>[0]>): boolean =>
+    shouldAnnounce({ ...ok, ...patch })
+
+  it('annonce quand tout le permet', () => {
+    expect(shouldAnnounce(ok)).toBe(true)
+    expect(not({ source: 'calendar' })).toBe(true)
+  })
+
+  it('réglages : Annoncer actif, Bavardage normal, compagnon activé', () => {
+    expect(not({ settings: { ...ok.settings, announce: false } })).toBe(false)
+    expect(not({ settings: { ...ok.settings, chatter: 'silent' } })).toBe(false)
+    expect(not({ settings: { ...ok.settings, enabled: false } })).toBe(false)
+  })
+
+  it('ni musique, ni arrêt du PC, ni test, ni notification à boutons', () => {
+    expect(not({ source: 'music' })).toBe(false)
+    expect(not({ source: 'always' })).toBe(false)
+    expect(not({ source: 'test' })).toBe(false)
+    expect(not({ actions: true })).toBe(false)
+  })
+
+  it('corps affiché, conversation pas coupée, Photon caché, ni plein écran ni Ne pas déranger', () => {
+    expect(not({ body: false })).toBe(false)
+    expect(not({ talking: true })).toBe(false)
+    expect(not({ approval: true })).toBe(false)
+    expect(not({ photonVisible: true })).toBe(false)
+    expect(not({ quiet: 'fullscreen' })).toBe(false)
+    expect(not({ quiet: 'dnd' })).toBe(false)
   })
 })
 
@@ -140,5 +212,45 @@ describe('applyBrain', () => {
     applyBrain(settings({ mode: 'agent', size: 'large' }))
     expect(claude.setMode).toHaveBeenCalledTimes(1)
     expect(claude.setMode).toHaveBeenCalledWith('agent', 'companion')
+  })
+})
+
+describe('announce', () => {
+  const last = (): unknown => vi.mocked(layer.showBubble).mock.lastCall?.[0]
+
+  it('ouvre la bulle sur la notification, une nouvelle remplace la précédente', async () => {
+    data.settings = {
+      ...defaultSettings(),
+      companion: { ...defaultSettings().companion, announce: true }
+    }
+    vi.mocked(layer.bodyShown).mockReturnValue(true)
+    vi.mocked(isVisible).mockReturnValue(false)
+    vi.mocked(quietState).mockResolvedValue(null)
+    startBrain()
+    const click = vi.fn()
+    expect(await announce('pomodoro', { title: 'Pause', body: '5 min' }, vi.fn())).toBe(true)
+    expect(last()).toMatchObject({ open: true, announce: { title: 'Pause', body: '5 min' } })
+    expect(await announce('calendar', { title: 'Réunion' }, click)).toBe(true)
+    expect(last()).toMatchObject({ open: true, announce: { title: 'Réunion', body: '' } })
+
+    // Clic sur la carte : son action, puis la bulle se ferme et oublie l'annonce.
+    const channel = vi
+      .mocked(layer.onBodyLayer)
+      .mock.calls.find(([name]) => name === 'companion:announce-click')
+    channel?.[1]()
+    expect(click).toHaveBeenCalledTimes(1)
+    expect(last()).toMatchObject({ open: false, announce: null })
+  })
+
+  it('se tait en Ne pas déranger ou Photon ouvert', async () => {
+    vi.mocked(layer.bodyShown).mockReturnValue(true)
+    vi.mocked(layer.showBubble).mockClear()
+    vi.mocked(isVisible).mockReturnValue(false)
+    vi.mocked(quietState).mockResolvedValue('dnd')
+    expect(await announce('pomodoro', { title: 'Pause' }, vi.fn())).toBe(false)
+    vi.mocked(quietState).mockResolvedValue(null)
+    vi.mocked(isVisible).mockReturnValue(true)
+    expect(await announce('pomodoro', { title: 'Pause' }, vi.fn())).toBe(false)
+    expect(layer.showBubble).not.toHaveBeenCalled()
   })
 })

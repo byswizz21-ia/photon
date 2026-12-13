@@ -1,8 +1,9 @@
 // Cerveau du compagnon (design/compagnon/SPEC.md › Parole, Comportement) : bulle ouverte ou
-// fermée, sa conversation avec Claude, son mode, le raccourci pour lui parler et la discrétion.
+// fermée, sa conversation avec Claude, son mode, le raccourci pour lui parler et la discrétion
+// (Bavardage, annonce des notifications de Photon).
 // La bulle appartient au processus principal ; le calque du corps l'affiche et fait des demandes.
-import type { CompanionBubble, CompanionMode } from '../../shared/api'
-import type { CompanionSettings, Settings } from '../../shared/model'
+import type { CompanionAnnounce, CompanionBubble, CompanionMode } from '../../shared/api'
+import type { CompanionChatter, CompanionSettings, Settings } from '../../shared/model'
 import {
   answerApproval,
   ask,
@@ -15,10 +16,12 @@ import {
   type ClaudeSnapshot
 } from '../claude'
 import { data } from '../data'
-import { quietState } from '../focus'
+import { quietState, type Quiet } from '../focus'
+import { setAnnouncer, type NotifyOptions, type Source } from '../notify'
 import { registerShortcut, unregisterShortcut } from '../shortcut'
-import { send as sendPhoton, showWindow } from '../window'
+import { isVisible, send as sendPhoton, showWindow } from '../window'
 import {
+  bodyShown,
   focusBodyLayer,
   hasKeyboard,
   onBodyLayer,
@@ -30,6 +33,8 @@ import {
 const MAX_MESSAGES = 4 // derniers messages montrés dans la bulle
 const MAX_TEXT = 8000
 const MAX_ID = 200
+// Jamais annoncées : musique (trop fréquente), arrêt du PC et test (toujours en carte).
+const NOT_ANNOUNCED: readonly string[] = ['music', 'always', 'test']
 
 // Ce que la discrétion surveille d'un état à l'autre.
 export interface Watch {
@@ -42,10 +47,16 @@ let sent = '' // dernier état envoyé, en JSON : pas de renvoi identique toutes
 let last: Watch = { busy: false, approval: null }
 let shortcut: string | null = null // raccourci enregistré ('' : aucun) ; null : pas encore
 let modeSetting: CompanionSettings['mode'] | null = null
+// Notification annoncée dans la bulle, avec son action au clic ; effacée à la fermeture.
+let announcement: (CompanionAnnounce & { onClick: () => void }) | null = null
 
 // --- Logique pure (testée) ---
 
-export function bubbleState(isOpen: boolean, snap: ClaudeSnapshot): CompanionBubble {
+export function bubbleState(
+  isOpen: boolean,
+  snap: ClaudeSnapshot,
+  announce: CompanionAnnounce | null = null
+): CompanionBubble {
   return {
     open: isOpen,
     available: snap.available,
@@ -54,7 +65,8 @@ export function bubbleState(isOpen: boolean, snap: ClaudeSnapshot): CompanionBub
     mode: snap.mode,
     approval: snap.running === 'companion' ? snap.approval : null,
     messages: snap.current.messages.slice(-MAX_MESSAGES),
-    conversation: snap.current.id
+    conversation: snap.current.id,
+    announce: isOpen ? announce : null
   }
 }
 
@@ -64,10 +76,35 @@ export const watchOf = (bubble: CompanionBubble): Watch => ({
 })
 
 // Bulle fermée : il parle de lui-même quand une action attend son accord ou qu'une réponse finit.
-export function wantsToSpeak(before: Watch, after: Watch, isOpen: boolean): boolean {
+// Silencieux : seulement pour l'accord, sinon l'action resterait bloquée.
+export function wantsToSpeak(
+  before: Watch,
+  after: Watch,
+  isOpen: boolean,
+  chatter: CompanionChatter
+): boolean {
   if (isOpen) return false
   if (after.approval !== null && after.approval !== before.approval) return true
-  return before.busy && !after.busy
+  return chatter === 'normal' && before.busy && !after.busy
+}
+
+// Ce que regarde l'annonce d'une notification de Photon (SPEC › Discrétion).
+export interface AnnounceCheck {
+  settings: Pick<CompanionSettings, 'enabled' | 'chatter' | 'announce'>
+  source: string
+  actions: boolean // notification à boutons : cartes de Photon seulement
+  body: boolean // corps affiché (ni caché, ni écran en plein écran)
+  talking: boolean // bulle ouverte sur la conversation : on ne la coupe pas
+  approval: boolean // une action attend son accord : la bulle est à elle
+  photonVisible: boolean // Photon ouvert : sa carte suffit
+  quiet: Quiet
+}
+
+export function shouldAnnounce(c: AnnounceCheck): boolean {
+  const { enabled, chatter, announce } = c.settings
+  if (!enabled || !announce || chatter !== 'normal') return false
+  if (NOT_ANNOUNCED.includes(c.source) || c.actions) return false
+  return c.body && !c.talking && !c.approval && !c.photonVisible && c.quiet === null
 }
 
 // Question tapée dans la bulle : texte non vide, 8000 caractères au plus.
@@ -84,6 +121,7 @@ export function parseMode(raw: unknown): CompanionMode | null {
 export function startBrain(): void {
   registerChannels()
   onClaudeChange(push)
+  setAnnouncer(announce)
   applyBrain(data.settings)
 }
 
@@ -107,9 +145,10 @@ export function applyBrain(settings: Settings): void {
 // --- Bulle ---
 
 function push(): void {
-  const bubble = bubbleState(open, claudeSnapshot('companion'))
+  const shown = announcement && { title: announcement.title, body: announcement.body }
+  const bubble = bubbleState(open, claudeSnapshot('companion'), shown)
   const next = watchOf(bubble)
-  const speak = wantsToSpeak(last, next, open)
+  const speak = wantsToSpeak(last, next, open, data.settings.companion.chatter)
   last = next
   const json = JSON.stringify(bubble)
   if (json !== sent) {
@@ -126,10 +165,37 @@ async function speakUp(): Promise<void> {
   push()
 }
 
-// focus : ouverture demandée par l'utilisateur, le calque prend le clavier. restore : à la
-// fermeture, le focus revient à la fenêtre d'avant.
+// Notification de Photon (notify.ts) : il l'annonce dans sa bulle sans prendre le clavier ; une
+// nouvelle remplace celle affichée. L'outil natif n'est interrogé que si le reste le permet, et
+// tout est revu après l'attente.
+export async function announce(
+  source: Source,
+  options: NotifyOptions,
+  onClick: () => void
+): Promise<boolean> {
+  const check = (quiet: Quiet): boolean =>
+    shouldAnnounce({
+      settings: data.settings.companion,
+      source,
+      actions: (options.actions?.length ?? 0) > 0,
+      body: bodyShown(),
+      talking: open && announcement === null,
+      approval: last.approval !== null,
+      photonVisible: isVisible(),
+      quiet
+    })
+  if (!check(null) || !check(await quietState())) return false
+  announcement = { title: options.title, body: options.body ?? '', onClick }
+  open = true
+  push()
+  return true
+}
+
+// focus : ouverture demandée par l'utilisateur, le calque prend le clavier (l'annonce laisse
+// place à la saisie). restore : à la fermeture, le focus revient à la fenêtre d'avant.
 function setOpen(next: boolean, how: { focus?: boolean; restore?: boolean } = {}): void {
   open = next
+  if (!next || how.focus) announcement = null
   if (next && how.focus) focusBodyLayer()
   if (!next) releaseFocus(how.restore ?? true)
   push()
@@ -139,6 +205,7 @@ function setOpen(next: boolean, how: { focus?: boolean; restore?: boolean } = {}
 function summon(): void {
   if (open && hasKeyboard()) return setOpen(false)
   if (!focusBodyLayer()) return // pas de corps affiché : démarrage, plein écran, désactivé
+  announcement = null // on vient lui parler : la saisie remplace l'annonce
   setOpen(true)
   sendBodyLayer('companion:summon')
 }
@@ -164,6 +231,14 @@ function registerChannels(): void {
     if (mode) setMode(mode, 'companion') // pour la session : le réglage reste celui du lancement
   })
   onBodyLayer('companion:stop', () => stopAnswer('companion'))
+  // Clic sur la notification annoncée : son action (souvent ouvrir Photon), puis la bulle se ferme.
+  onBodyLayer('companion:announce-click', () => {
+    const shown = announcement
+    if (!shown || !open) return
+    announcement = null
+    shown.onClick()
+    setOpen(false, { restore: false })
+  })
   onBodyLayer('companion:menu', (action) => {
     if (action === 'settings') void showWindow().then(() => sendPhoton('photon:openSettings'))
     else if (action === 'talk') setOpen(true, { focus: true })

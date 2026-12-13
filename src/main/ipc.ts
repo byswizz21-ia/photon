@@ -312,6 +312,6 @@ export function registerIpc(actions: IpcActions): void {
   on('photon:toastLook', (raw) => {
     setToastLook(raw)
     const look = toastLook()
-    if (look) setCompanionLook(look.accent, look.onAccent)
+    if (look) setCompanionLook(look)
   })
 }

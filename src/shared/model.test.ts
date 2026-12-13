@@ -206,8 +206,17 @@ test('parseSettings : style des notifications, Photon sauf « windows » explici
   expect(style(undefined)).toBe('photon')
 })
 
+const companionDefaults = {
+  enabled: true,
+  size: 'medium',
+  shortcut: 'Super+Alt+C',
+  mode: 'question',
+  chatter: 'normal',
+  announce: false
+}
+
 test('compagnon : absent (réglages d’avant) → activé, moyen, Super+Alt+C, Question', () => {
-  const d = { enabled: true, size: 'medium', shortcut: 'Super+Alt+C', mode: 'question' }
+  const d = companionDefaults
   expect(parseSettings({}).companion).toEqual(d)
   expect(parseSettings({ companion: { enabled: false, size: 'large' } }).companion).toEqual({
     ...d,
@@ -223,5 +232,16 @@ test('compagnon : absent (réglages d’avant) → activé, moyen, Super+Alt+C, 
 test('compagnon : raccourci aucun, mode Agent, clés inconnues gardées', () => {
   expect(
     parseSettings({ companion: { shortcut: '', mode: 'agent', voix: 'douce' } }).companion
-  ).toEqual({ enabled: true, size: 'medium', shortcut: '', mode: 'agent', voix: 'douce' })
+  ).toEqual({ ...companionDefaults, shortcut: '', mode: 'agent', voix: 'douce' })
+})
+
+test('compagnon : Bavardage et Annoncer (V3), absents ou invalides → normal, non', () => {
+  const read = (companion: unknown): unknown => parseSettings({ companion }).companion
+  expect(read({ chatter: 'silent', announce: true })).toEqual({
+    ...companionDefaults,
+    chatter: 'silent',
+    announce: true
+  })
+  expect(read({ chatter: 'bavard', announce: 'oui' })).toEqual(companionDefaults)
+  expect(read({ enabled: false })).toMatchObject({ chatter: 'normal', announce: false })
 })

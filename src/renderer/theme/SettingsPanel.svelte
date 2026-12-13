@@ -210,6 +210,10 @@
     ['question', 'Question'],
     ['agent', 'Agent']
   ] as const
+  const companionChatter = [
+    ['normal', 'Normal'],
+    ['silent', 'Silencieux']
+  ] as const
 
   function patchCompanion(patch: Partial<CompanionSettings>): void {
     void setting({ companion: { ...app.settings.companion, ...patch } })
@@ -558,7 +562,7 @@
         checked={companion.enabled}
         onchange={(event) => patchCompanion({ enabled: event.currentTarget.checked })}
       />
-      <span>Activé</span>
+      <span>Afficher le compagnon</span>
       <small>Vit sur le bureau, hors de Photon</small>
     </label>
     {#if companion.enabled}
@@ -596,8 +600,33 @@
           companion.mode,
           (id) => patchCompanion({ mode: id === 'agent' ? 'agent' : 'question' })
         )}
-        <small>Mode de la bulle à chaque lancement.</small>
+        <small>Mode de la bulle à chaque lancement</small>
       </div>
+      <div class="field">
+        <span class="line" aria-hidden="true">Bavardage</span>
+        {@render segmented(
+          'Bavardage du compagnon',
+          'companionChatter',
+          companionChatter,
+          companion.chatter,
+          (id) => patchCompanion({ chatter: id === 'silent' ? 'silent' : 'normal' })
+        )}
+        <small>Silencieux : il ne parle que si tu lui parles</small>
+      </div>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={companion.announce}
+          disabled={companion.chatter === 'silent'}
+          onchange={(event) => patchCompanion({ announce: event.currentTarget.checked })}
+        />
+        <span>Annoncer les notifications de Photon</span>
+        <small>
+          {companion.chatter === 'silent'
+            ? 'Bavardage normal uniquement'
+            : 'Dans sa bulle quand Photon est caché, sauf la musique'}
+        </small>
+      </label>
     {/if}
   </section>
 

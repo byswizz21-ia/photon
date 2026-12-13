@@ -228,9 +228,9 @@ Chaque étape se termine avec `npm run typecheck`, `npm run lint` et `npm test` 
 
 **V3 · Il prévient**
 
-- [ ] Annonce des notifications de Photon dans la bulle
-- [ ] Réglage Bavardage
-- [ ] Revue visuelle avec le Photon Design System
+- [x] Annonce des notifications de Photon dans la bulle
+- [x] Réglage Bavardage
+- [x] Revue visuelle avec le Photon Design System
 
 ## Questions ouvertes et risques
 

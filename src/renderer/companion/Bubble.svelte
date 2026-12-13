@@ -1,7 +1,8 @@
 <script lang="ts">
   // Bulle du compagnon (SPEC › Parole) : verre des menus de Photon, pointe vers le corps, derniers
-  // messages, saisie, mode Question / Agent / Bypass, carte de validation. Le calque la place à chaque
-  // image (place) ; le processus principal décide si elle est ouverte et tient la conversation.
+  // messages, saisie, mode Question / Agent / Bypass, carte de validation, notification annoncée
+  // (V3). Le calque la place à chaque image (place) ; le processus principal décide si elle est
+  // ouverte et tient la conversation.
   import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon'
   import ArrowUpIcon from 'phosphor-svelte/lib/ArrowUpIcon'
   import StopIcon from 'phosphor-svelte/lib/StopIcon'
@@ -73,9 +74,10 @@
     if (document.hasFocus()) field?.focus()
   })
 
-  // Clic dans la bulle alors que le calque n'a pas le clavier : il le demande.
+  // Clic dans la bulle alors que le calque n'a pas le clavier : il le demande. Annonce : pas de
+  // saisie, « Répondre » le prend.
   function claimFocus(): void {
-    if (!document.hasFocus()) window.companion.focus(true)
+    if (!bubble.announce && !document.hasFocus()) window.companion.focus(true)
   }
 
   function send(): void {
@@ -134,6 +136,25 @@
         approval={bubble.approval}
         onanswer={(id, allow) => window.companion.approve(id, allow)}
       />
+    {:else if bubble.announce}
+      <div class="announce" role="status">
+        <button
+          type="button"
+          class="note"
+          title="Ouvrir"
+          onclick={() => window.companion.announceClick()}
+        >
+          <span class="title">{bubble.announce.title}</span>
+          {#if bubble.announce.body}<span class="body">{bubble.announce.body}</span>{/if}
+        </button>
+        {#if bubble.available}
+          <div class="row">
+            <button type="button" class="chip" onclick={() => window.companion.open(true)}>
+              Répondre
+            </button>
+          </div>
+        {/if}
+      </div>
     {:else if !bubble.available}
       <p class="hint">Claude Code est introuvable sur ce PC.</p>
     {:else}
@@ -161,7 +182,7 @@
             title="Ouvrir dans Photon"
             onclick={() => window.companion.menu('photon')}
           >
-            <ArrowSquareOutIcon size={15} />
+            <ArrowSquareOutIcon size={16} aria-hidden="true" />
           </button>
         {/if}
       </header>
@@ -274,7 +295,8 @@
     padding: 12px;
     border: 1px solid var(--glass-edge);
     border-radius: var(--radius-bubble);
-    background: var(--glass-sheen), var(--popover-bg);
+    /* Calque transparent : Chromium n'y floute pas le fond, la bulle doit être presque opaque. */
+    background: var(--glass-sheen), var(--menu-bg-solid);
     backdrop-filter: var(--glass-filter-menu);
     box-shadow: var(--shadow-menu);
     font-size: var(--text-13);
@@ -313,17 +335,17 @@
     position: absolute;
     width: 16px;
     height: 8px;
-    background: var(--popover-bg);
+    background: var(--menu-bg-solid);
   }
 
   [data-side='top'] .tail {
-    top: 100%;
+    top: calc(100% - 1px);
     left: calc(var(--tail) - 8px);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
   }
 
   [data-side='bottom'] .tail {
-    bottom: 100%;
+    bottom: calc(100% - 1px);
     left: calc(var(--tail) - 8px);
     clip-path: polygon(50% 0, 100% 100%, 0 100%);
   }
@@ -336,12 +358,12 @@
   }
 
   [data-side='left'] .tail {
-    left: 100%;
+    left: calc(100% - 1px);
     clip-path: polygon(0 0, 100% 50%, 0 100%);
   }
 
   [data-side='right'] .tail {
-    right: 100%;
+    right: calc(100% - 1px);
     clip-path: polygon(100% 0, 100% 100%, 0 50%);
   }
 
@@ -368,7 +390,8 @@
   }
 
   .modes button {
-    padding: 2px 9px;
+    min-height: 24px; /* cible cliquable minimale */
+    padding: 2px 10px;
     border: 0;
     border-radius: var(--radius-pill);
     background: none;
@@ -417,18 +440,24 @@
   }
 
   .chip {
-    min-height: 26px;
+    min-height: var(--control-h-chip);
     padding: 0 10px;
     border: 1px solid var(--line);
     border-radius: var(--radius-pill);
     background: var(--white-4);
     font-size: var(--text-12);
     color: var(--text-muted);
+    transition: transform var(--dur-spring) var(--ease-spring);
   }
 
   .chip:hover {
     color: var(--text);
     background: var(--white-8);
+  }
+
+  .chip:active {
+    transform: scale(0.95);
+    transition-duration: var(--dur-press);
   }
 
   .chip.danger {
@@ -437,9 +466,50 @@
     color: var(--white);
   }
 
+  /* Notification annoncée : petite carte cliquable (son action), puis « Répondre ». */
+  .announce {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .note {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-menu);
+    background: var(--white-4);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+  }
+
+  .note:hover {
+    background: var(--white-8);
+  }
+
+  .note .title {
+    font-size: var(--text-13);
+    font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  .note .body {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+    font-size: var(--text-13);
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
   .icon {
-    width: 26px;
-    height: 26px;
+    width: var(--control-h-chip);
+    height: var(--control-h-chip);
     margin-left: auto;
     display: grid;
     place-items: center;
@@ -567,8 +637,8 @@
 
   .send {
     flex: none;
-    width: 30px;
-    height: 30px;
+    width: var(--control-h-pill);
+    height: var(--control-h-pill);
     display: grid;
     place-items: center;
     padding: 0;
@@ -576,5 +646,11 @@
     border-radius: var(--radius-input);
     background: var(--accent);
     color: var(--on-accent);
+    transition: transform var(--dur-spring) var(--ease-spring);
+  }
+
+  .send:not(:disabled):active {
+    transform: scale(0.9);
+    transition-duration: var(--dur-press);
   }
 </style>

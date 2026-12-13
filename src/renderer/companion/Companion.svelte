@@ -32,6 +32,7 @@
     summon,
     type Body
   } from './behavior'
+  import { fontStack } from '../theme/apply.svelte'
   import Bubble from './Bubble.svelte'
   import { bubbleEmotion, bubbleLimits, placeBubble, type BubbleSide } from './bubble'
   import { drawFigure } from './draw'
@@ -110,9 +111,11 @@
     document.documentElement.toggleAttribute('data-reduce-motion', reduced())
   })
 
-  // Fermeture seule : 8 s après la fin d'une réponse, souris hors de la bulle et champ vide.
+  // Fermeture seule : 8 s après la fin d'une réponse ou l'arrivée d'une annonce, souris hors de la
+  // bulle et champ vide (une annonce cache le champ : il ne la retient pas).
   $effect(() => {
-    if (!closing || !shown || overBubble || draft.trim() || bubble?.busy || bubble?.approval) return
+    if (!closing || !shown || overBubble || bubble?.approval) return
+    if (!bubble?.announce && (draft.trim() || bubble?.busy)) return
     const timer = setTimeout(() => {
       closing = false
       window.companion.open(false)
@@ -136,6 +139,11 @@
         const style = document.documentElement.style
         if (look.accent) style.setProperty('--accent', look.accent)
         if (look.onAccent) style.setProperty('--on-accent', look.onAccent)
+        // Thème de Photon : arrondis, police, graisse et taille du texte de la bulle et du menu.
+        if (look.radius !== undefined) style.setProperty('--radius', `${look.radius}px`)
+        if (look.font !== undefined) style.setProperty('--font-sans', fontStack(look.font))
+        if (look.weight !== undefined) style.setProperty('--weight-shift', String(look.weight))
+        if (look.scale !== undefined) style.setProperty('--font-scale', String(look.scale))
         lookReduce = look.reduceMotion
         if (look.size !== size) {
           size = look.size
@@ -178,7 +186,8 @@
     palette = {
       accent: token('--accent'),
       eyes: token('--on-accent'),
-      warn: token('--accent-orange'),
+      // Accent orange : l'inquiétude passe au rouge doux, sinon elle ne se verrait pas.
+      warn: token('--warn') === token('--accent') ? token('--danger-text') : token('--warn'),
       error: token('--danger'),
       z: token('--text-muted')
     }
@@ -490,6 +499,13 @@
     else if (shown) window.companion.open(false)
   }
 
+  // Annonce nouvelle (V3) : elle arrive ou en remplace une autre.
+  function freshAnnounce(prev: CompanionBubble | null, next: CompanionBubble): boolean {
+    const before = prev?.announce
+    const after = next.announce
+    return !!after && (before?.title !== after.title || before?.body !== after.body)
+  }
+
   // Nouvel état de la bulle (tous les calques le reçoivent ; seul celui du corps l'affiche).
   function receiveBubble(next: CompanionBubble): void {
     const prev = bubble
@@ -499,8 +515,11 @@
       closing = true
       endedAt = now
     }
+    // Annonce : se ferme seule comme une fin de réponse ; « Répondre » la garde ouverte.
     // Rouverte bien après la fin (clic, raccourci) : elle reste ouverte.
-    if (next.busy || (prev?.open && !next.open)) closing = false
+    if (freshAnnounce(prev, next)) closing = true
+    else if (prev?.announce && !next.announce) closing = false
+    else if ((next.busy && !next.announce) || (prev?.open && !next.open)) closing = false
     else if (!prev?.open && next.open && now - endedAt > AUTO_OPEN_MS) closing = false
     if (body) {
       listen(body, next.open, clock())
@@ -523,10 +542,10 @@
     kick()
   }
 
-  // Émotion qui suit la conversation (réfléchit, inquiet, content, erreur).
+  // Émotion qui suit la conversation (réfléchit, inquiet, content, erreur) ; surpris par une annonce.
   function feel(prev: CompanionBubble | null, next: CompanionBubble): void {
     if (!body || body.state === 'asleep' || body.state === 'hidden') return
-    const emotion = bubbleEmotion(prev, next)
+    const emotion = freshAnnounce(prev, next) ? 'surprised' : bubbleEmotion(prev, next)
     if (emotion) setEmotion(body, emotion, clock())
   }
 

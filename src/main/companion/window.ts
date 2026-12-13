@@ -13,7 +13,8 @@ import type {
   CompanionBubble,
   CompanionLayer,
   CompanionLook,
-  CompanionWorld
+  CompanionWorld,
+  ToastLook
 } from '../../shared/api'
 import { COMPANION_SIZES, type Bounds, type Settings } from '../../shared/model'
 import { data } from '../data'
@@ -55,7 +56,7 @@ let world: WorldLoop | null = null
 let lastWorld: CompanionWorld | null = null
 let owner: Owner | null = null
 let spawnPending = false // choisir le calque d'apparition au prochain monde
-let colors: { accent: string; onAccent: string } | null = null
+let colors: ToastLook | null = null
 let booted = false // délai de démarrage passé
 let windowsStarted = false
 let displaysTimer: ReturnType<typeof setTimeout> | undefined
@@ -63,6 +64,7 @@ let metricsTimer: ReturnType<typeof setInterval> | undefined
 let bubble: CompanionBubble | null = null // dernier état de la bulle, pour un calque qui se charge
 let keyboard: Layer | null = null // calque activable qui a le clavier
 let restoreTo: string | null = null // fenêtre active avant la prise du clavier
+let bodyState: BodyState | null = null // dernier état signalé par le calque du corps
 
 export function startCompanion(): void {
   registerChannels()
@@ -89,9 +91,9 @@ export function applyCompanion(settings: Settings): void {
 }
 
 // Thème changé (accent déjà contrôlé par setToastLook).
-export function setCompanionLook(accent: string, onAccent: string): void {
-  if (colors?.accent === accent && colors.onAccent === onAccent) return
-  colors = { accent, onAccent }
+export function setCompanionLook(theme: ToastLook): void {
+  if (JSON.stringify(colors) === JSON.stringify(theme)) return
+  colors = theme
   broadcast('companion:look', look())
 }
 
@@ -103,7 +105,10 @@ function look(): CompanionLook {
     accent: theme?.accent ?? '', // vide : le calque garde les tokens
     onAccent: theme?.onAccent ?? '',
     reduceMotion: data.settings.reduceMotion,
-    size: diameter()
+    size: diameter(),
+    ...(theme
+      ? { radius: theme.radius, font: theme.font, weight: theme.weight, scale: theme.scale }
+      : {})
   }
 }
 
@@ -137,6 +142,7 @@ function disable(): void {
 function createLayers(): void {
   layers = screen.getAllDisplays().map((display) => createLayer(display.id, display.workArea))
   owner = null
+  bodyState = null
   spawnPending = true
 }
 
@@ -308,7 +314,9 @@ function registerChannels(): void {
   })
   on('companion:body', (layer, raw) => {
     const body = parseBody(raw)
-    if (body && owner?.screen === layer.screen) world?.setBody(body)
+    if (!body || owner?.screen !== layer.screen) return
+    bodyState = body.state
+    world?.setBody(body)
   })
   on('companion:handoff', (layer, raw) => {
     const snapshot = parseSnapshot(raw)
@@ -345,6 +353,9 @@ export function sendBodyLayer(channel: string, payload?: unknown): boolean {
   layer.win.webContents.send(channel, payload)
   return true
 }
+
+// Corps affiché quelque part (ni caché 1 h, ni écran en plein écran) : la bulle peut se montrer.
+export const bodyShown = (): boolean => bodyLayer() !== undefined && bodyState !== 'hidden'
 
 function bodyLayer(): Layer | undefined {
   const layer = owner?.sent ? layerOf(owner.screen) : undefined

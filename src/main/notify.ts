@@ -2,7 +2,8 @@
 // Notifications ; 'always' (avertissement avant un arrêt du PC) part quoi qu'il arrive.
 // Style « Photon » : cartes de verre dans un coin de l'écran (src/main/toast.ts). Jeu ou
 // présentation en plein écran, ou Ne pas déranger : Windows reprend la main (centre de
-// notifications), sauf les rappels qui doivent passer (sticky).
+// notifications), sauf les rappels qui doivent passer (sticky). Le compagnon peut d'abord
+// l'annoncer dans sa bulle (réglage Annoncer, design/compagnon/SPEC.md › Discrétion).
 import { nativeImage, Notification, type NotificationConstructorOptions } from 'electron'
 import type { NotifySettings, NotifySource } from '../shared/model'
 import { data } from './data'
@@ -19,7 +20,36 @@ export interface NotifyOptions {
   actions?: { label: string; run: () => void }[] // boutons, cartes de Photon seulement
 }
 
-type Source = NotifySource | 'always' | 'test'
+export type Source = NotifySource | 'always' | 'test'
+
+// Compagnon (brain.ts) : true s'il annonce la notification. Enregistré par fonction : brain.ts
+// importe claude.ts, qui importe ce fichier.
+export type Announcer = (
+  source: Source,
+  options: NotifyOptions,
+  onClick: () => void
+) => Promise<boolean>
+
+let announcer: Announcer | null = null
+
+export const setAnnouncer = (next: Announcer | null): void => {
+  announcer = next
+}
+
+// Annoncée par le compagnon : plus de carte, sauf un rappel (sticky) qui ne doit pas se perdre.
+async function announced(
+  source: Source,
+  options: NotifyOptions,
+  onClick: () => void
+): Promise<boolean> {
+  if (!announcer) return false
+  try {
+    return (await announcer(source, options, onClick)) && options.sticky !== true
+  } catch (error) {
+    console.error('[photon] annonce du compagnon', error)
+    return false
+  }
+}
 
 const MAX_KEPT = 20 // celles restées dans le centre de notifications : les plus anciennes partent
 const kept = new Set<Notification>()
@@ -50,6 +80,7 @@ export function notify(
 ): void {
   if (!notifyAllowed(source)) return
   void (async () => {
+    if (await announced(source, options, onClick)) return
     const { notifications } = data.settings
     const visible = isVisible()
     // L'outil natif n'est interrogé que s'il peut changer la réponse.

@@ -36,27 +36,30 @@
 <ul
   class="menu companion-menu"
   role="menu"
+  aria-label="Compagnon"
   style:left="{left}px"
+  style:transform-origin="{left < x ? 'right' : 'left'}
+  {top < y ? 'bottom' : 'top'}"
   style:top="{top}px"
   bind:clientWidth={width}
   bind:clientHeight={height}
 >
   <li role="none">
     <button type="button" role="menuitem" onclick={() => onpick('talk')}>
-      <ChatCircleIcon size={16} aria-hidden="true" />
+      <ChatCircleIcon size={20} weight="duotone" color="var(--accent)" aria-hidden="true" />
       Parler
     </button>
   </li>
   <li role="none">
     <button type="button" role="menuitem" onclick={() => onpick('new')}>
-      <PlusIcon size={16} aria-hidden="true" />
+      <PlusIcon size={20} weight="duotone" color="var(--accent)" aria-hidden="true" />
       Nouvelle conversation
     </button>
   </li>
   {#if photon}
     <li role="none">
       <button type="button" role="menuitem" onclick={() => onpick('photon')}>
-        <ArrowSquareOutIcon size={16} aria-hidden="true" />
+        <ArrowSquareOutIcon size={20} weight="duotone" color="var(--accent)" aria-hidden="true" />
         Ouvrir dans Photon
       </button>
     </li>
@@ -64,19 +67,19 @@
   <li role="separator" class="separator"></li>
   <li role="none">
     <button type="button" role="menuitem" onclick={() => onpick('sleep')}>
-      <MoonIcon size={16} aria-hidden="true" />
+      <MoonIcon size={20} weight="duotone" color="var(--accent)" aria-hidden="true" />
       Dormir
     </button>
   </li>
   <li role="none">
     <button type="button" role="menuitem" onclick={() => onpick('hide')}>
-      <EyeSlashIcon size={16} aria-hidden="true" />
-      Se cacher 1 h
+      <EyeSlashIcon size={20} weight="duotone" color="var(--accent)" aria-hidden="true" />
+      Se cacher 1&nbsp;h
     </button>
   </li>
   <li role="none">
     <button type="button" role="menuitem" onclick={() => onpick('settings')}>
-      <GearSixIcon size={16} aria-hidden="true" />
+      <GearSixIcon size={20} weight="duotone" color="var(--accent)" aria-hidden="true" />
       Réglages
     </button>
   </li>
@@ -87,7 +90,8 @@
     position: fixed;
     right: auto;
     min-width: 180px;
-    transform-origin: top left;
+    /* Calque transparent : Chromium n'y floute pas le fond, le menu doit être presque opaque. */
+    background: var(--glass-sheen), var(--menu-bg-solid);
     animation: open var(--dur-reveal) var(--ease-out);
   }
 

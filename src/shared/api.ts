@@ -731,6 +731,11 @@ export interface CompanionLook {
   onAccent: string
   reduceMotion: boolean // réglage de Photon ; le calque y ajoute celui de Windows
   size: number // diamètre du corps en pixels Electron (Réglages › Compagnon › Taille)
+  // Thème de Photon (comme ToastLook), absent tant que l'interface ne l'a pas envoyé.
+  radius?: number
+  font?: string
+  weight?: number
+  scale?: number
 }
 
 // Machine à états du corps (SPEC.md › Comportement) : Posé, Se déplace, Chute, Attrapé, Endormi,
@@ -794,6 +799,13 @@ export interface CompanionBubble {
   approval: ClaudeApproval | null // action en attente d'accord : la bulle montre la carte
   messages: ClaudeMessage[] // derniers messages de sa conversation (4 au plus), le dernier en cours
   conversation: string // id de sa conversation courante
+  announce?: CompanionAnnounce | null // V3 · notification de Photon annoncée dans la bulle
+}
+
+// V3 · notification annoncée par le compagnon : petite carte à la place de la saisie.
+export interface CompanionAnnounce {
+  title: string
+  body: string
 }
 
 // V2 · émotions que Claude peut lui donner (outil emotion) : celles du Personnage, sans le sommeil.
@@ -835,6 +847,7 @@ export interface CompanionApi {
   approve(id: string, allow: boolean): void
   mode(mode: CompanionMode): void
   stop(): void // interrompt la réponse du compagnon
+  announceClick(): void // V3 · clic sur la notification annoncée : son action, puis la bulle se ferme
   // V2 · gestes
   onGesture(callback: (gesture: CompanionGesture) => void): () => void
 }
