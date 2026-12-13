@@ -3,7 +3,8 @@
 Référence visuelle du compagnon de bureau, exportée de Claude Design le 13 décembre 2026. Rien n'est
 encore implémenté dans Photon : ce dossier sert de source pour le V0.
 
-- Spec : https://claude.ai/artifact/QatNAHpUrvCkonawtQd3Uh (comportement, architecture, étapes V0 à V3)
+- Spec : [SPEC.md](SPEC.md) (comportement, architecture, étapes V0 à V3), copie du 13 décembre 2026
+  de la Claude Doc https://claude.ai/artifact/QatNAHpUrvCkonawtQd3Uh. Modifier l'une, reporter dans l'autre.
 - Projet Claude Design : https://claude.ai/design/p/066b1d0e-2a53-4520-843b-3b612c006d5d
 
 Ce dossier est exclu de `eslint` et de `prettier` (`eslint.config.mjs`, `.prettierignore`) : les
@@ -13,6 +14,7 @@ scripts exportés ne suivent pas les règles du dépôt. Ne pas les importer tel
 
 | Fichier                    | Contenu                                                                                                                    |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `SPEC.md`, `spec/`         | La spec du compagnon et ses trois schémas (comportement, architecture, étapes)                                             |
 | `Compagnon Photon.dc.html` | La planche : en situation, tailles, anatomie, corps, émotions, bulle, menu, réglages, accents, mouvement réduit             |
 | `companion.js`             | Moteur de la planche : rendu canvas 2D et animation procédurale. Les états (`ST`) sont des pistes de données : la référence des valeurs d'animation |
 | `support.js`               | Moteur d'affichage de Claude Design (généré). Sans intérêt pour Photon                                                     |
