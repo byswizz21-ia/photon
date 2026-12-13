@@ -205,3 +205,14 @@ test('parseSettings : style des notifications, Photon sauf « windows » explici
   expect(style('autre')).toBe('photon')
   expect(style(undefined)).toBe('photon')
 })
+
+test('compagnon : absent (réglages d’avant) → activé, moyen ; clés inconnues gardées', () => {
+  expect(parseSettings({}).companion).toEqual({ enabled: true, size: 'medium' })
+  expect(parseSettings({ companion: { enabled: 'non', size: 'géant' } }).companion).toEqual({
+    enabled: true,
+    size: 'medium'
+  })
+  expect(
+    parseSettings({ companion: { enabled: false, size: 'large', mode: 'agent' } }).companion
+  ).toEqual({ enabled: false, size: 'large', mode: 'agent' })
+})

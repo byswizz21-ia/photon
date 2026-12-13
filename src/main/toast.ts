@@ -113,6 +113,11 @@ export function showToast(source: string, options: NotifyOptions, onClick: () =>
   win.webContents.send('toast:show', toast)
 }
 
+// Dernier thème valide (le compagnon y prend son accent).
+export function toastLook(): ToastLook | null {
+  return look
+}
+
 // Thème envoyé par l'interface (accent « auto » calculé là-bas) : contrôlé avant de passer à
 // l'autre fenêtre.
 export function setToastLook(raw: unknown): void {

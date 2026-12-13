@@ -33,7 +33,7 @@ L'utilisateur voit le compagnon posé sur la fenêtre active. Il l'appelle par u
 | Claude veut agir sur le PC | La bulle montre l'action en clair avec Accepter et Refuser, comme la barre Claude. | V1 |
 | « Montre-moi où c'est » | Il vole jusqu'à la fenêtre ou à l'élément concerné et le désigne. | V2 |
 | Une notification de Photon arrive | Il peut l'annoncer dans sa bulle au lieu de la carte en bas à droite (réglage). | V3 |
-| Clic droit sur lui | Menu : Parler, Dormir, Se cacher 1 h, Réglages. | V0 |
+| Clic droit sur lui | Menu : Dormir, Se cacher 1 h, Réglages au V0 ; Parler et Nouvelle conversation arrivent avec la bulle au V1. | V0 |
 
 ## Personnage
 
@@ -66,7 +66,7 @@ Le compagnon marche sur les bords visibles du haut des fenêtres. Un outil natif
 - Mêmes filtres que `screens.cs` : fenêtres visibles, non masquées par Windows (`DWMWA_CLOAKED`), ni `WS_EX_TOOLWINDOW` ni `WS_EX_TRANSPARENT`, hors bureau et barres des tâches, hors fenêtres de Photon.
 - Coordonnées en pixels physiques ; le processus principal les convertit en pixels Electron écran par écran.
 
-**Fréquence.** `list` toutes les 250 ms au repos, toutes les 33 ms tant que la fenêtre sous le compagnon bouge, et rien quand il dort ou est caché. L'outil répond en quelques ms (`native.ts`).
+**Fréquence.** `list` toutes les 250 ms au repos, toutes les 33 ms tant que la fenêtre sous le compagnon bouge, et toutes les 1 s quand il dort ou est caché : il doit voir un plein écran qui commence ou finit, et sa fenêtre qui bouge ou se ferme pendant son sommeil. L'outil répond en moins de 1 ms (mesuré au V0).
 
 **Plateformes.** Pour chaque fenêtre, le bord du haut est un segment `[gauche, droite]` à la hauteur `haut`. On en retire les parties couvertes par une fenêtre plus haute dans l'ordre d'affichage. Restent des segments visibles, chacun lié à sa fenêtre pour la suivre quand elle bouge.
 
@@ -188,7 +188,7 @@ Le compagnon a sa rubrique Réglages › Compagnon et un seul champ nouveau dans
 
 - En mouvement : 60 images/s, dessin limité au rectangle du compagnon et de sa bulle.
 - Au repos (respiration, regard) : 30 images/s.
-- Endormi ou caché : aucune image, et `list` arrêté.
+- Endormi ou caché : aucune image (pose figée), `list` ralenti à 1 s.
 - Cible à mesurer au V0 : moins de 1 % de processeur au repos, aucune image perdue en déplaçant une fenêtre.
 
 **Exigences de Photon.** Animations sur `transform` et `opacity` pour la bulle ; couleurs, rayons et durées par les tokens de `tokens.css` ; textes en français ; `contextIsolation` et `sandbox` actifs dans le calque.
@@ -203,13 +203,13 @@ Chaque étape se termine avec `npm run typecheck`, `npm run lint` et `npm test` 
 
 **V0 · Il vit**
 
-- [ ] `windows.cs` et `windows.ts` : commande `list`, tests de l'analyse du JSON
-- [ ] `world.ts` : plateformes visibles, sol, écrans en plein écran, tests
-- [ ] Calques par écran, souris qui passe au travers sauf sur le compagnon
-- [ ] Ressorts, physique et machine à états du corps
-- [ ] Dessin du corps, des yeux et des émotions
-- [ ] Menu du clic droit, réglages Activé et Taille
-- [ ] Mesure du processeur et des images perdues
+- [x] `windows.cs` et `windows.ts` : commande `list`, tests de l'analyse du JSON
+- [x] `world.ts` : plateformes visibles, sol, écrans en plein écran, tests
+- [x] Calques par écran, souris qui passe au travers sauf sur le compagnon
+- [x] Ressorts, physique et machine à états du corps
+- [x] Dessin du corps, des yeux et des émotions
+- [x] Menu du clic droit, réglages Activé et Taille
+- [x] Mesure du processeur et des images perdues (0,5 à 0,7 % de processeur, 559 images et 0 perdue en déplaçant sa fenêtre)
 - [ ] Compagnon ajouté au design doc de Photon
 
 **V1 · Il répond**

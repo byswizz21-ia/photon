@@ -28,6 +28,7 @@ const photon: PhotonApi = {
   onSettings: listen('photon:settings'),
   onSwitchTo: listen('photon:switchTo'),
   onPlace: listen('photon:place'),
+  onOpenSettings: listen('photon:openSettings'),
   cpuRam: () => ipcRenderer.invoke('photon:cpuRam'),
   temperatures: () => ipcRenderer.invoke('photon:temperatures'),
   displays: () => ipcRenderer.invoke('photon:displays'),

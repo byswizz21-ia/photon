@@ -8,10 +8,12 @@ export default defineConfig({
       rollupOptions: {
         // player : préchargement des lecteurs de musique cachés (src/main/music.ts)
         // toast : fenêtre des notifications (src/main/toast.ts)
+        // companion : calques du compagnon (src/main/companion/window.ts)
         input: {
           index: 'src/preload/index.ts',
           player: 'src/preload/player.ts',
-          toast: 'src/preload/toast.ts'
+          toast: 'src/preload/toast.ts',
+          companion: 'src/preload/companion.ts'
         }
       }
     }
@@ -20,7 +22,11 @@ export default defineConfig({
     plugins: [svelte()],
     build: {
       rollupOptions: {
-        input: { index: 'src/renderer/index.html', toast: 'src/renderer/toast.html' }
+        input: {
+          index: 'src/renderer/index.html',
+          toast: 'src/renderer/toast.html',
+          companion: 'src/renderer/companion.html'
+        }
       }
     }
   }

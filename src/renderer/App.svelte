@@ -69,6 +69,7 @@
     const offSkip = window.photon.onSkipIntro(endIntro) // raccourci global pendant l'intro
     const offSwitch = window.photon.onSwitchTo(switchProfile) // bascule auto
     const offPlace = window.photon.onPlace((next) => (place = next))
+    const offOpenSettings = window.photon.onOpenSettings(() => (settingsOpen = true)) // compagnon
     window.photon.ready()
     return () => {
       offShow()
@@ -77,6 +78,7 @@
       offSkip()
       offSwitch()
       offPlace()
+      offOpenSettings()
     }
   })
 

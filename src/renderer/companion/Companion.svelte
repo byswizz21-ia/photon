@@ -1,0 +1,442 @@
+<script lang="ts">
+  // Calque du compagnon sur un écran : petit canvas qui suit le corps (translate3d), boucle
+  // d'images cadencée par frameRate, souris captée seulement sur le corps et le menu. Seul le
+  // calque propriétaire du corps anime ; il le passe au voisin quand il sort de son écran.
+  import { prefersReducedMotion } from 'svelte/motion'
+  import type { BodySnapshot, CompanionLayer, CompanionWorld } from '../../shared/api'
+  import { COMPANION_SIZES } from '../../shared/model'
+  import {
+    createBody,
+    drag,
+    figure,
+    frameRate,
+    grab,
+    hide,
+    hitTest,
+    release,
+    report,
+    sleep,
+    snapshot,
+    step,
+    type Body
+  } from './behavior'
+  import { drawFigure } from './draw'
+  import Menu, { type MenuAction } from './Menu.svelte'
+  import type { Figure, Palette } from './pose'
+
+  const START_SPAN = 5 // côté du canvas au départ, en diamètres
+  const GROW = 64 // le canvas grandit par paliers (px), jamais rétréci d'une image à l'autre
+  const HALO = 2.3 // rayon du halo en R (draw.ts)
+  const Z_RIGHT = 1.8 // « z » du sommeil : débord à droite et en haut, en R
+  const Z_UP = 2.5
+  const PAD = 2 // px : anticrénelage et trait de l'anneau
+  const HIDE_MS = 3_600_000 // « Se cacher 1 h »
+  const GATE = 0.75 // part de l'intervalle visé : 30 → une image sur deux à 60 Hz
+  const SLOW = 1.5 // image perdue : écart > 1,5 × l'intervalle à 60 images/s
+  const LOG_MS = 10_000
+
+  let canvas: HTMLCanvasElement
+  let stage: HTMLDivElement
+  let ctx: CanvasRenderingContext2D | null = null
+
+  let layer: CompanionLayer | null = null
+  let world: CompanionWorld | null = null
+  let size: number = COMPANION_SIZES.medium[1]
+  let lookReduce = $state(false)
+  let palette: Palette = { accent: '', eyes: '', warn: '', error: '', z: '' }
+  let font = ''
+  let dpr = 1
+  let box = { width: 0, height: 0 } // taille du canvas en px CSS
+
+  let owned = false // ce calque a le corps (ou l'attend : monde pas encore reçu)
+  let incoming: BodySnapshot | null = null
+  let body: Body | null = null
+  let sent: { state: string; perch: string | null } | null = null // dernier report envoyé
+
+  let raf = 0
+  let rate: 0 | 30 | 60 = 0 // cadence décidée à l'image précédente
+  let last = 0 // horloge de la dernière image
+  let dirty = false // à redessiner même à l'arrêt (look changé, corps arrivé)
+
+  let mouse: { x: number; y: number; at: number } | null = null // curseur global, Date.now()
+  let hovering = $state(false) // le calque capte les clics
+  let dragging = $state<number | null>(null) // pointerId du geste en cours
+  let menu = $state<{ x: number; y: number } | null>(null)
+
+  let frames = 0 // métrique : images à 60/s et images perdues
+  let lost = 0
+
+  // Horloge commune aux calques (Date.now) : hiddenUntil passe d'un processus à l'autre.
+  const clock = (): number => performance.timeOrigin + performance.now()
+  const reduced = (): boolean => lookReduce || prefersReducedMotion.current
+
+  $effect(() => {
+    document.documentElement.toggleAttribute('data-reduce-motion', reduced())
+  })
+
+  $effect(() => {
+    ctx = canvas.getContext('2d')
+    readTokens()
+    resetBox()
+    const api = window.companion
+    const offs = [
+      api.onLayer((next) => (layer = next)),
+      api.onWorld((next) => {
+        world = next
+        adopt()
+        kick()
+      }),
+      api.onLook((look) => {
+        const style = document.documentElement.style
+        if (look.accent) style.setProperty('--accent', look.accent)
+        if (look.onAccent) style.setProperty('--on-accent', look.onAccent)
+        lookReduce = look.reduceMotion
+        if (look.size !== size) {
+          size = look.size
+          resetBox()
+        }
+        readTokens()
+        dirty = true
+        kick()
+      }),
+      api.onHandoff((snap) => {
+        stop()
+        owned = true
+        incoming = snap
+        adopt()
+      }),
+      api.onLeave(stop)
+    ]
+    const timer = setInterval(logFrames, LOG_MS)
+    return () => {
+      offs.forEach((off) => off())
+      clearInterval(timer)
+      cancelAnimationFrame(raf)
+    }
+  })
+
+  // Couleurs et police par les tokens (accent du thème déjà posé sur la racine).
+  function readTokens(): void {
+    const css = getComputedStyle(document.documentElement)
+    const token = (name: string): string => css.getPropertyValue(name).trim()
+    palette = {
+      accent: token('--accent'),
+      eyes: token('--on-accent'),
+      warn: token('--accent-orange'),
+      error: token('--danger'),
+      z: token('--text-muted')
+    }
+    font = token('--font-sans')
+  }
+
+  function resetBox(): void {
+    const side = Math.ceil((START_SPAN * size) / GROW) * GROW
+    setBox(side, side)
+  }
+
+  function setBox(width: number, height: number): void {
+    dpr = window.devicePixelRatio || 1
+    box = { width, height }
+    canvas.width = Math.ceil(width * dpr)
+    canvas.height = Math.ceil(height * dpr)
+    canvas.style.width = `${width}px`
+    canvas.style.height = `${height}px`
+  }
+
+  // Le corps arrive : créé dès qu'un monde est connu.
+  function adopt(): void {
+    if (!owned || body || !world) return
+    body = createBody(incoming, world, size, clock(), reduced())
+    incoming = null
+    sent = null
+    last = 0
+    rate = 60
+    dirty = true
+    sync()
+    kick()
+  }
+
+  // Le corps n'est plus ici : plus d'image, plus de clics captés.
+  function stop(): void {
+    owned = false
+    body = null
+    incoming = null
+    cancelAnimationFrame(raf)
+    raf = 0
+    rate = 0
+    ctx?.setTransform(1, 0, 0, 1, 0, 0)
+    ctx?.clearRect(0, 0, canvas.width, canvas.height)
+    dragging = null
+    menu = null
+    setHover(false)
+  }
+
+  // Relance la boucle (monde, souris, look, corps arrivé) ; sans effet si elle tourne déjà.
+  function kick(): void {
+    if (raf || !body) return
+    raf = requestAnimationFrame(frame)
+  }
+
+  function frame(time: number): void {
+    raf = 0
+    if (!body || !world || !layer) return
+    const now = performance.timeOrigin + time
+    const gap = now - last
+    if (rate > 0 && last > 0 && gap < (GATE * 1000) / rate) {
+      raf = requestAnimationFrame(frame)
+      return
+    }
+    if (rate === 60 && last > 0) {
+      frames++
+      if (gap > (SLOW * 1000) / 60) lost++
+    }
+    const before = body.state
+    const dt = last > 0 ? Math.min(gap / 1000, 0.05) : 0
+    step(body, { now, dt, world, pointer: pointer(), diameter: size, reduced: reduced() })
+    sync()
+    if (leaves()) return
+    if (menu && body.state === 'hidden') closeMenu()
+    // Survol à jour même si c'est le corps qui part sous un curseur immobile.
+    const at = pointer()
+    if (!menu && dragging === null && at) setHover(hitTest(body, at.x, at.y, size))
+    // Endormi ou caché sans changement : calcul seul, aucune image.
+    if (rate > 0 || body.state !== before || dirty) paint(now)
+    dirty = false
+    last = now
+    rate = frameRate(body, now)
+    if (rate > 0) raf = requestAnimationFrame(frame)
+  }
+
+  // Dessin limité au canvas, posé sur la figure et calé sur les pixels de l'écran.
+  function paint(now: number): void {
+    if (!body || !layer || !ctx) return
+    const fig = figure(body, now, size, reduced())
+    const b = extent(fig)
+    const width = b.x2 - b.x1
+    const height = b.y2 - b.y1
+    if (width > box.width || height > box.height)
+      setBox(
+        Math.max(box.width, Math.ceil(width / GROW) * GROW),
+        Math.max(box.height, Math.ceil(height / GROW) * GROW)
+      )
+    const cx = (b.x1 + b.x2) / 2 - layer.area.x
+    const cy = (b.y1 + b.y2) / 2 - layer.area.y
+    const left = Math.round((cx - box.width / 2) * dpr) / dpr
+    const top = Math.round((cy - box.height / 2) * dpr) / dpr
+    canvas.style.transform = `translate3d(${left}px, ${top}px, 0)`
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    // Coordonnées globales → canvas : la figure est dessinée telle quelle.
+    const ox = layer.area.x + left
+    const oy = layer.area.y + top
+    ctx.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr)
+    drawFigure(ctx, fig, palette, font)
+  }
+
+  // Rectangle dessiné (coordonnées globales) : corps, halo, anneau, « z » et traînée.
+  function extent(fig: Figure): { x1: number; y1: number; x2: number; y2: number } {
+    const p = fig.pose
+    const R = fig.radius * p.sc
+    const cx = p.x
+    const cy = p.y - R * p.sy
+    const stretch = fig.stretch ? Math.max(fig.stretch.along, fig.stretch.across) : 1
+    const ring = p.ringOp > 0.01 ? p.ring : 0
+    const e = Math.max(HALO * p.haloScale, ring, Math.max(p.sx, p.sy) * stretch) * R + PAD
+    let x1 = cx - e
+    let x2 = cx + e
+    let y1 = cy - e
+    let y2 = cy + e
+    if (fig.zzz !== null) {
+      x2 = Math.max(x2, cx + Z_RIGHT * R + PAD)
+      y1 = Math.min(y1, cy - (0.75 * p.sy + Z_UP) * R - PAD)
+    }
+    for (const dot of fig.trail) {
+      const r = R * dot.s + PAD
+      const y = dot.y - R * dot.sy
+      x1 = Math.min(x1, dot.x - r)
+      x2 = Math.max(x2, dot.x + r)
+      y1 = Math.min(y1, y - r)
+      y2 = Math.max(y2, y + r)
+    }
+    return { x1, y1, x2, y2 }
+  }
+
+  const contains = (area: CompanionLayer['area'], x: number, y: number): boolean =>
+    x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height
+
+  // Centre du corps sur un AUTRE écran : il passe au voisin (jamais pendant qu'on le porte).
+  // Nulle part ailleurs : behavior le ramène.
+  function leaves(): boolean {
+    if (!body || !layer || !world || body.state === 'grabbed') return false
+    const x = body.x
+    const y = body.y - size / 2
+    if (contains(layer.area, x, y)) return false
+    const own = layer.screen
+    if (!world.screens.some((s) => s.id !== own && contains(s.area, x, y))) return false
+    window.companion.handoff(snapshot(body))
+    stop()
+    return true
+  }
+
+  // Fréquence de lecture des fenêtres : le processus principal suit l'état et la plateforme.
+  function sync(): void {
+    if (!body || (sent && sent.state === body.state && sent.perch === body.perch)) return
+    sent = { state: body.state, perch: body.perch }
+    window.companion.body(report(body))
+  }
+
+  // Curseur le plus récent : souris sur le calque, ou lu par le processus principal.
+  function pointer(): { x: number; y: number } | null {
+    if (mouse && (!world || mouse.at >= world.time)) return { x: mouse.x, y: mouse.y }
+    return world?.cursor ?? null
+  }
+
+  // Le calque capte la souris : redemande la marque qui fait arriver le prochain appui de bouton
+  // (windows.cs › Arm), consommée par le clic précédent.
+  function rearm(): void {
+    if (hovering) window.companion.hover(true)
+  }
+
+  function setHover(inside: boolean): void {
+    if (inside === hovering) return
+    hovering = inside
+    window.companion.hover(inside)
+  }
+
+  const globalOf = (event: MouseEvent): { x: number; y: number } => ({
+    x: event.clientX + (layer?.area.x ?? 0),
+    y: event.clientY + (layer?.area.y ?? 0)
+  })
+
+  // Mouvements transmis même quand le calque laisse passer les clics (forward).
+  function track(event: MouseEvent): void {
+    const at = globalOf(event)
+    mouse = { ...at, at: Date.now() }
+    if (menu || dragging !== null) return
+    setHover(body !== null && hitTest(body, at.x, at.y, size))
+    if (body && body.state !== 'hidden') kick()
+  }
+
+  // Souris sortie du calque (autre écran, barre des tâches) : position et menu oubliés.
+  function onMouseLeave(): void {
+    mouse = null
+    if (menu) closeMenu()
+  }
+
+  function onPointerDown(event: PointerEvent): void {
+    rearm()
+    if (menu) {
+      if (!(event.target instanceof Element && event.target.closest('.menu'))) closeMenu()
+      return
+    }
+    if (event.button !== 0 || !body) return
+    const at = globalOf(event)
+    if (!hitTest(body, at.x, at.y, size)) return
+    grab(body, at.x, at.y, clock())
+    dragging = event.pointerId
+    stage.setPointerCapture(event.pointerId)
+    sync()
+    kick()
+  }
+
+  function onPointerMove(event: PointerEvent): void {
+    if (dragging !== event.pointerId || !body || !layer) return
+    if (event.buttons === 0) return endDrag(event) // relâché sans pointerup
+    const at = globalOf(event)
+    mouse = { ...at, at: Date.now() }
+    drag(body, at.x, at.y, clock())
+    // Porté hors de l'écran : lâché, il tombe puis passe au voisin par le chemin normal.
+    if (!contains(layer.area, body.x, body.y - size / 2)) return endDrag(event)
+    kick()
+  }
+
+  function onPointerUp(event: PointerEvent): void {
+    rearm()
+    endDrag(event)
+  }
+
+  function endDrag(event: PointerEvent): void {
+    if (dragging !== event.pointerId) return
+    dragging = null
+    if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId)
+    if (body) release(body, clock())
+    sync()
+    kick()
+    track(event)
+  }
+
+  function onContextMenu(event: MouseEvent): void {
+    event.preventDefault()
+    if (menu || !body) return
+    const at = globalOf(event)
+    if (!hitTest(body, at.x, at.y, size)) return
+    menu = { x: event.clientX, y: event.clientY }
+    setHover(true) // tous les clics du calque, pour fermer le menu en cliquant ailleurs
+  }
+
+  function closeMenu(): void {
+    menu = null
+    setHover(false) // le prochain mouvement de souris dira s'il est encore sur le corps
+  }
+
+  function pick(action: MenuAction): void {
+    const now = clock()
+    if (action === 'sleep' && body) sleep(body, now)
+    else if (action === 'hide' && body) hide(body, now + HIDE_MS, now)
+    else if (action === 'settings') window.companion.menu('settings')
+    closeMenu()
+    sync()
+    kick()
+  }
+
+  // Mesure du budget (SPEC › Mesure du processeur et des images perdues), en dev seulement.
+  function logFrames(): void {
+    if (import.meta.env.DEV && owned)
+      console.log(`[compagnon] images : ${frames}, perdues : ${lost}`)
+    frames = 0
+    lost = 0
+  }
+</script>
+
+<svelte:document onmousemove={track} onmouseleave={onMouseLeave} />
+
+<div
+  class="stage"
+  class:grab={hovering && !menu}
+  class:grabbing={dragging !== null}
+  bind:this={stage}
+  role="presentation"
+  onpointerdown={onPointerDown}
+  onpointermove={onPointerMove}
+  onpointerup={onPointerUp}
+  onpointercancel={endDrag}
+  onlostpointercapture={endDrag}
+  oncontextmenu={onContextMenu}
+>
+  <canvas bind:this={canvas}></canvas>
+  {#if menu}<Menu x={menu.x} y={menu.y} onpick={pick} onclose={closeMenu} />{/if}
+</div>
+
+<style>
+  .stage {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .grab {
+    cursor: grab;
+  }
+
+  .grabbing {
+    cursor: grabbing;
+  }
+
+  canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    will-change: transform;
+  }
+</style>

@@ -1,0 +1,380 @@
+// Calques du compagnon : une fenêtre transparente par écran, sur sa zone de travail, toujours
+// devant, jamais active. La souris passe au travers sauf sur le corps (companion:hover). Le corps
+// vit dans un seul calque à la fois (le « propriétaire ») et passe au voisin par companion:handoff.
+import { app, BrowserWindow, ipcMain, screen, type IpcMainEvent, type WebContents } from 'electron'
+import { join } from 'node:path'
+import type {
+  BodyMove,
+  BodySnapshot,
+  BodyState,
+  CompanionBody,
+  CompanionLayer,
+  CompanionLook,
+  CompanionWorld
+} from '../../shared/api'
+import { COMPANION_SIZES, type Bounds, type Settings } from '../../shared/model'
+import { data } from '../data'
+import { toastLook } from '../toast'
+import { send as sendPhoton, showWindow } from '../window'
+import { armClick, startWindows } from '../windows'
+import { startWorld, type WorldLoop } from './world'
+
+const START_DELAY_MS = 8000 // après l'outil des écrans (5 s) : pas de pic au lancement
+const DISPLAYS_DEBOUNCE_MS = 500
+const METRICS_MS = 10_000
+const STATES: readonly BodyState[] = ['perched', 'moving', 'falling', 'grabbed', 'asleep', 'hidden']
+const MAX_ID = 200 // id de plateforme : handle ou « sol:<écran> »
+const MAX_COORD = 1_000_000
+const MAX_MOVE_KEYS = 16 // déplacement en cours (move) : petit objet plat
+const MAX_MOVE_TEXT = 16
+const CRASH_LIMIT = 3 // rechargements après plantage, au plus, par minute
+const CRASH_WINDOW_MS = 60_000
+
+interface Layer {
+  win: BrowserWindow
+  screen: number
+  area: Bounds
+  ready: boolean // page chargée : peut recevoir les messages
+  busy: boolean // plein écran : calque caché (affichage direct d'un jeu)
+  crashes: number[] // heures des derniers plantages
+  handle: string // HWND en décimal, pour l'outil natif
+}
+
+// Calque qui porte le corps ; snapshot null : il y apparaît. sent : handoff déjà envoyé.
+interface Owner {
+  screen: number
+  snapshot: BodySnapshot | null
+  sent: boolean
+}
+
+let layers: Layer[] = []
+let world: WorldLoop | null = null
+let lastWorld: CompanionWorld | null = null
+let owner: Owner | null = null
+let spawnPending = false // choisir le calque d'apparition au prochain monde
+let colors: { accent: string; onAccent: string } | null = null
+let booted = false // délai de démarrage passé
+let windowsStarted = false
+let displaysTimer: ReturnType<typeof setTimeout> | undefined
+let metricsTimer: ReturnType<typeof setInterval> | undefined
+
+export function startCompanion(): void {
+  registerChannels()
+  screen.on('display-added', displaysChanged)
+  screen.on('display-removed', displaysChanged)
+  screen.on('display-metrics-changed', displaysChanged)
+  app.on('browser-window-focus', (_event, focused) => raiseLayers(focused))
+  setTimeout(() => {
+    booted = true
+    applyCompanion(data.settings)
+  }, START_DELAY_MS)
+}
+
+// Réglages changés : Activé crée ou détruit tout ; Taille et réduction des animations → look.
+export function applyCompanion(settings: Settings): void {
+  if (!booted) return
+  const on = settings.companion.enabled
+  if (on && !world) enable()
+  else if (!on && world) disable()
+  else if (on) {
+    broadcast('companion:look', look())
+    world?.refresh() // la largeur minimale des plateformes suit le diamètre
+  }
+}
+
+// Thème changé (accent déjà contrôlé par setToastLook).
+export function setCompanionLook(accent: string, onAccent: string): void {
+  if (colors?.accent === accent && colors.onAccent === onAccent) return
+  colors = { accent, onAccent }
+  broadcast('companion:look', look())
+}
+
+const diameter = (): number => COMPANION_SIZES[data.settings.companion.size][1]
+
+function look(): CompanionLook {
+  const theme = colors ?? toastLook()
+  return {
+    accent: theme?.accent ?? '', // vide : le calque garde les tokens
+    onAccent: theme?.onAccent ?? '',
+    reduceMotion: data.settings.reduceMotion,
+    size: diameter()
+  }
+}
+
+function ensureWindows(): void {
+  if (windowsStarted) return
+  windowsStarted = true
+  startWindows()
+}
+
+// Activé seulement : désactivé, aucun outil natif ni PowerShell.
+function enable(): void {
+  ensureWindows()
+  world?.stop()
+  destroyLayers()
+  clearInterval(metricsTimer)
+  createLayers()
+  world = startWorld(receiveWorld, diameter)
+  if (!app.isPackaged) metricsTimer = setInterval(logMetrics, METRICS_MS)
+}
+
+function disable(): void {
+  world?.stop()
+  world = null
+  destroyLayers()
+  lastWorld = null
+  owner = null
+  spawnPending = false
+  clearInterval(metricsTimer)
+}
+
+function createLayers(): void {
+  layers = screen.getAllDisplays().map((display) => createLayer(display.id, display.workArea))
+  owner = null
+  spawnPending = true
+}
+
+function destroyLayers(): void {
+  for (const layer of layers) if (!layer.win.isDestroyed()) layer.win.destroy()
+  layers = []
+}
+
+// Écrans branchés, débranchés, déplacés ou mis à l'échelle : on repart de zéro.
+function displaysChanged(): void {
+  clearTimeout(displaysTimer)
+  displaysTimer = setTimeout(() => {
+    if (!world) return
+    destroyLayers()
+    lastWorld = null // ancien découpage des écrans
+    createLayers()
+    world?.refresh()
+  }, DISPLAYS_DEBOUNCE_MS)
+}
+
+function createLayer(id: number, area: Bounds): Layer {
+  const win = new BrowserWindow({
+    show: false,
+    ...area,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    focusable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    webPreferences: {
+      preload: join(__dirname, '../preload/companion.js'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      backgroundThrottling: false,
+      spellcheck: false
+    }
+  })
+  const handle = win.getNativeWindowHandle().readBigUInt64LE(0).toString()
+  const layer: Layer = { win, screen: id, area, ready: false, busy: false, crashes: [], handle }
+  // Échelles différentes entre écrans : second essai une fois la fenêtre au bon endroit.
+  if (!sameRect(win.getBounds(), area)) win.setBounds(area)
+  win.setAlwaysOnTop(true, 'screen-saver') // au-dessus d'une fenêtre plein écran
+  win.setIgnoreMouseEvents(true, { forward: true })
+  win.webContents.on('will-navigate', (event) => event.preventDefault())
+  // Dev : la console du calque (relevé des images perdues, erreurs) recopiée dans le terminal.
+  if (!app.isPackaged) {
+    win.webContents.on('console-message', ({ level, message }) => {
+      console.log(`[calque ${id}] ${level} : ${message}`)
+    })
+  }
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('render-process-gone', (_event, { reason }) => {
+    if (reason === 'clean-exit' || win.isDestroyed()) return
+    layer.ready = false
+    win.setIgnoreMouseEvents(true, { forward: true })
+    const now = Date.now()
+    layer.crashes = [...layer.crashes.filter((at) => now - at < CRASH_WINDOW_MS), now]
+    if (layer.crashes.length > CRASH_LIMIT) {
+      console.error(`[photon] calque du compagnon arrêté (${reason}), trop de plantages : abandon`)
+      win.hide()
+      return
+    }
+    console.error(`[photon] calque du compagnon arrêté (${reason}), rechargement`)
+    win.webContents.reload()
+  })
+  win.webContents.on('did-finish-load', () => {
+    if (win.isDestroyed()) return
+    layer.ready = true
+    const info: CompanionLayer = { screen: id, area }
+    win.webContents.send('companion:layer', info)
+    win.webContents.send('companion:look', look())
+    if (lastWorld) win.webContents.send('companion:world', lastWorld)
+    if (!layer.busy && !win.isVisible()) win.showInactive()
+    // Calque rechargé alors qu'il avait le corps : celui-ci est perdu, il réapparaît.
+    if (owner?.screen === id && owner.sent) owner = { screen: id, snapshot: null, sent: false }
+    deliver()
+    spawn()
+  })
+  const devUrl = process.env['ELECTRON_RENDERER_URL']
+  if (devUrl && !app.isPackaged) void win.loadURL(`${devUrl}/companion.html`)
+  else void win.loadFile(join(__dirname, '../renderer/companion.html'))
+  return layer
+}
+
+function receiveWorld(next: CompanionWorld): void {
+  lastWorld = next
+  for (const layer of layers) showBusy(layer, next.screens.find((s) => s.id === layer.screen)?.busy)
+  broadcast('companion:world', next)
+  spawn()
+}
+
+// Écran en plein écran : calque caché (un calque transparent par-dessus peut casser
+// l'affichage direct d'un jeu), remontré à la fin. Les messages arrivent toujours.
+// Une fenêtre de Photon passe devant : Windows n'a qu'un étage « toujours devant », la dernière
+// affichée gagne. Les calques reprennent la tête, sinon le compagnon disparaît sous Photon.
+function raiseLayers(focused: BrowserWindow): void {
+  if (layers.some((l) => l.win === focused)) return
+  for (const layer of layers)
+    if (!layer.win.isDestroyed() && layer.win.isVisible()) layer.win.moveTop()
+}
+
+function showBusy(layer: Layer, busy = false): void {
+  if (busy === layer.busy || layer.win.isDestroyed()) return
+  layer.busy = busy
+  if (busy) layer.win.hide()
+  else if (layer.ready) layer.win.showInactive()
+}
+
+// Apparition : écran de la fenêtre active si elle a un bord visible, sinon celui du curseur.
+function spawn(): void {
+  if (!spawnPending || !lastWorld || layers.length === 0) return
+  const active = lastWorld.platforms.find((p) => p.win !== null && p.win === lastWorld?.active)
+  const cursor = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).id
+  const target = layers.find((l) => l.screen === active?.screen) ?? layerOf(cursor)
+  if (!target) return
+  spawnPending = false
+  owner = { screen: target.screen, snapshot: null, sent: false }
+  deliver()
+}
+
+// Envoie le corps au calque propriétaire dès qu'il est chargé.
+function deliver(): void {
+  if (!owner || owner.sent) return
+  const layer = layerOf(owner.screen)
+  if (!layer?.ready) return
+  owner.sent = true
+  layer.win.webContents.send('companion:handoff', owner.snapshot)
+}
+
+// Le corps sort de l'écran de son calque : il passe à l'écran le plus proche de son centre.
+// Même calque (aucun écran au-delà) : il y réapparaît, sinon il reviendrait sans fin.
+function handoff(from: Layer, snapshot: BodySnapshot): void {
+  if (owner?.screen !== from.screen) return // calque qui n'a plus le corps : message en retard
+  const display = screen.getDisplayNearestPoint({
+    x: Math.round(snapshot.x),
+    y: Math.round(snapshot.y - diameter() / 2)
+  })
+  const target = layerOf(display.id) ?? from
+  owner = { screen: target.screen, snapshot: target === from ? null : snapshot, sent: false }
+  for (const layer of layers)
+    if (layer !== target && layer.ready) layer.win.webContents.send('companion:leave')
+  deliver()
+}
+
+function registerChannels(): void {
+  const on = (channel: string, run: (layer: Layer, ...args: unknown[]) => void): void => {
+    ipcMain.on(channel, (event: IpcMainEvent, ...args: unknown[]) => {
+      const layer = senderLayer(event.sender)
+      if (layer) run(layer, ...args)
+    })
+  }
+  on('companion:hover', (layer, inside) => {
+    layer.win.setIgnoreMouseEvents(inside !== true, { forward: true })
+    if (inside === true) armClick(layer.handle) // sinon Windows peut avaler l'appui du bouton
+  })
+  on('companion:body', (layer, raw) => {
+    const body = parseBody(raw)
+    if (body && owner?.screen === layer.screen) world?.setBody(body)
+  })
+  on('companion:handoff', (layer, raw) => {
+    const snapshot = parseSnapshot(raw)
+    if (snapshot) handoff(layer, snapshot)
+  })
+  on('companion:menu', (_layer, action) => {
+    if (action === 'settings') void openSettings()
+  })
+}
+
+async function openSettings(): Promise<void> {
+  await showWindow()
+  sendPhoton('photon:openSettings')
+}
+
+function senderLayer(sender: WebContents): Layer | undefined {
+  return layers.find((l) => !l.win.isDestroyed() && l.win.webContents === sender)
+}
+
+const layerOf = (id: number): Layer | undefined => layers.find((l) => l.screen === id)
+
+function broadcast(channel: string, payload: unknown): void {
+  for (const layer of layers)
+    if (layer.ready && !layer.win.isDestroyed()) layer.win.webContents.send(channel, payload)
+}
+
+// Mesure du budget (SPEC › Budget de performances) : processeur des calques, en dev seulement.
+function logMetrics(): void {
+  const pids = layers
+    .filter((l) => !l.win.isDestroyed())
+    .map((l) => l.win.webContents.getOSProcessId())
+  const cpu = app
+    .getAppMetrics()
+    .filter((metric) => pids.includes(metric.pid))
+    .reduce((sum, metric) => sum + metric.cpu.percentCPUUsage, 0)
+  console.log(`[photon] compagnon : CPU ${cpu.toFixed(1)} %`)
+}
+
+// Messages des calques : rien n'est cru sans contrôle.
+const isCoord = (v: unknown): v is number =>
+  typeof v === 'number' && isFinite(v) && Math.abs(v) < MAX_COORD
+const isId = (v: unknown): v is string | null =>
+  v === null || (typeof v === 'string' && v.length <= MAX_ID)
+
+function parseBody(raw: unknown): CompanionBody | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const v = raw as Record<string, unknown>
+  if (!STATES.includes(v.state as BodyState) || !isId(v.perch)) return null
+  if (!isCoord(v.x) || !isCoord(v.y)) return null
+  return { state: v.state as BodyState, perch: v.perch, x: v.x, y: v.y }
+}
+
+function parseSnapshot(raw: unknown): BodySnapshot | null {
+  const body = parseBody(raw)
+  if (!body) return null
+  const v = raw as Record<string, unknown>
+  if (!isCoord(v.vx) || !isCoord(v.vy) || !isId(v.target)) return null
+  const until = v.hiddenUntil
+  const hiddenUntil =
+    until === null ? null : typeof until === 'number' && isFinite(until) ? until : undefined
+  if (hiddenUntil === undefined) return null
+  const snapshot: BodySnapshot = { ...body, vx: v.vx, vy: v.vy, target: v.target, hiddenUntil }
+  const move = parseMove(v.move)
+  return move ? { ...snapshot, move } : snapshot
+}
+
+// Déplacement en cours : petit objet plat de nombres finis et de courtes chaînes, sinon retiré.
+function parseMove(raw: unknown): BodyMove | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
+  const entries = Object.entries(raw)
+  if (entries.length > MAX_MOVE_KEYS) return null
+  const flat = entries.every(
+    ([, value]) =>
+      (typeof value === 'number' && isFinite(value)) ||
+      (typeof value === 'string' && value.length <= MAX_MOVE_TEXT)
+  )
+  return flat ? (Object.fromEntries(entries) as unknown as BodyMove) : null
+}
+
+const sameRect = (a: Bounds, b: Bounds): boolean =>
+  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height

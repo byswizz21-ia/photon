@@ -3,12 +3,14 @@
   import XIcon from 'phosphor-svelte/lib/XIcon'
   import {
     BAR_SHORTCUTS,
+    COMPANION_SIZES,
     DEFAULT_TINT,
     NOTIFY_SOURCES,
     SHORTCUTS,
     SOUND_PRESETS,
     shortcutLabel,
     type Background,
+    type CompanionSettings,
     type FontSettings,
     type NotifySettings,
     type Settings,
@@ -198,6 +200,14 @@
     } catch (error) {
       console.error('[photon] réglage non enregistré', error)
     }
+  }
+
+  // Compagnon : clés inconnues gardées (réglages d'une version plus récente).
+  const companion = $derived(app.settings.companion)
+  const companionSizes = Object.entries(COMPANION_SIZES).map(([id, [name]]) => [id, name] as const)
+
+  function patchCompanion(patch: Partial<CompanionSettings>): void {
+    void setting({ companion: { ...app.settings.companion, ...patch } })
   }
 
   const notifications = $derived(app.settings.notifications)
@@ -533,6 +543,31 @@
       <span>Bascule automatique des profils</span>
       <small>Règles de chaque profil : bouton « Auto » en mode édition</small>
     </label>
+  </section>
+
+  <section>
+    <h3>Compagnon</h3>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={companion.enabled}
+        onchange={(event) => patchCompanion({ enabled: event.currentTarget.checked })}
+      />
+      <span>Activé</span>
+      <small>Vit sur le bureau, hors de Photon</small>
+    </label>
+    {#if companion.enabled}
+      <div class="field">
+        <span class="line" aria-hidden="true">Taille</span>
+        {@render segmented(
+          'Taille du compagnon',
+          'companionSize',
+          companionSizes,
+          companion.size,
+          (id) => patchCompanion({ size: id === 'small' || id === 'large' ? id : 'medium' })
+        )}
+      </div>
+    {/if}
   </section>
 
   <section>

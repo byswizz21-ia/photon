@@ -1,0 +1,1281 @@
+// Machine à états du corps du compagnon (SPEC › Comportement) : Posé, Se déplace, Chute, Attrapé,
+// Endormi, Caché. Pur : ni DOM ni window, le calque (Companion.svelte) appelle step puis figure.
+// Coordonnées globales (pixels Electron de l'écran virtuel), position = point de contact.
+
+import type {
+  BodyMove,
+  BodySnapshot,
+  BodyState,
+  CompanionBody,
+  CompanionWorld,
+  Platform
+} from '../../shared/api'
+import { EMOTION_LOOPS, emotionPose, type Emotion } from './emotions'
+import {
+  anchorStep,
+  bounceSpeed,
+  clamp,
+  fallStep,
+  flightDuration,
+  flightEase,
+  flightPoint,
+  gestureVelocity,
+  impactSquash,
+  jumpPoint,
+  planJump,
+  platformBelow,
+  pointOn,
+  slideStep,
+  type JumpPlan,
+  type Sample
+} from './physics'
+import { BASE_POSE, type Figure, type Pose, type TrailDot } from './pose'
+import { EASES, sampleTrack, stepSpring, type Point, type SpringState } from './springs'
+import { TUNING } from './tuning'
+
+export type { Emotion }
+
+const T = TUNING
+
+// Place sur une fenêtre (ou le sol d'un écran) : suivie par la fenêtre, jamais par l'id du segment.
+interface Anchor {
+  win: string | null
+  screen: number
+  offset: number // x - left de la fenêtre
+}
+
+type MoveKind = 'jump' | 'flight' | 'fade'
+
+interface Move {
+  kind: MoveKind
+  t0: number // ms
+  prep: number // ms d'anticipation avant de quitter le sol
+  from: Point
+  to: Anchor
+  platform: Platform // segment visé, dernier connu
+  plan: JumpPlan | null
+  duration: number // s en l'air
+  dir: number // sens horizontal, -1 ou 1
+  jumped: boolean // fondu : déjà déplacé sur la cible
+}
+
+interface Hold {
+  x: SpringState
+  y: SpringState
+  pointer: Point
+  samples: Sample[]
+  t0: number
+}
+
+interface HistoryDot {
+  x: number
+  y: number
+  sy: number
+  t: number
+}
+
+export interface Body {
+  state: BodyState
+  x: number
+  y: number
+  vx: number
+  vy: number
+  perch: string | null
+  target: string | null
+  hiddenUntil: number | null
+  // Interne
+  random: () => number // remplaçable dans les tests
+  world: CompanionWorld
+  diameter: number
+  active: string | null // fenêtre active déjà prise en compte
+  platform: Platform | null // segment porté, gardé entre deux mondes
+  anchor: Anchor | null
+  spot: SpringState // x réel sur la plateforme (ressort d'accrochage)
+  slide: number // glissade au sol, px/s
+  move: Move | null
+  hold: Hold | null
+  hideT0: number
+  hiddenScreen: number | null
+  appearT0: number | null
+  emotion: Emotion
+  emotionT0: number
+  prevEmotion: Emotion | null
+  prevEmotionT0: number
+  sleepT0: number
+  deepSleep: boolean // menu « Dormir » : seul un clic le réveille
+  wantSleep: boolean
+  pointer: Point | null
+  pointerT: number // dernier mouvement du curseur
+  blink: { next: number; t0: number; double: boolean }
+  gaze: { x: SpringState; y: SpringState; idle: Point; idleNext: number }
+  emotionGaze: boolean // l'émotion impose le regard
+  eyes: number // échelle physique des yeux, lissée
+  windowSpeed: number // px/s de la fenêtre portée
+  edge: { left: number; time: number } | null
+  shape: { sx: SpringState; sy: SpringState; rot: SpringState }
+  flashT: number
+  hist: HistoryDot[]
+  reduced: boolean // mouvement réduit du dernier pas
+  stay: boolean // lancé à la main : reste où il atterrit jusqu'au prochain changement de fenêtre active
+  appearScale: boolean // le fondu d'entrée fait aussi grossir (pas pour un corps repris en mouvement)
+}
+
+export interface Tick {
+  now: number
+  dt: number // s, borné à 0,05
+  world: CompanionWorld
+  pointer: { x: number; y: number } | null // curseur global si connu
+  diameter: number
+  reduced: boolean
+}
+
+const spring = (x: number): SpringState => ({ x, v: 0 })
+const POSE_KEYS = Object.keys(BASE_POSE) as (keyof Pose)[]
+
+/* ---------- Monde ---------- */
+
+function anchorOf(p: Platform, x: number): Anchor {
+  return { win: p.win, screen: p.screen, offset: x - p.left }
+}
+
+function segmentsOf(world: CompanionWorld, a: Anchor): Platform[] {
+  return world.platforms.filter((p) =>
+    a.win !== null ? p.win === a.win : p.win === null && p.screen === a.screen
+  )
+}
+
+function samePlace(a: Platform, b: Platform | null): boolean {
+  if (!b) return false
+  return a.win !== null ? a.win === b.win : b.win === null && a.screen === b.screen
+}
+
+interface Resolved {
+  platform: Platform
+  inside: boolean // le point d'accroche est sur une partie visible
+  x: number // point d'accroche, ou point visible le plus proche
+}
+
+// Retrouve la place dans le monde : null si la fenêtre (ou le sol) n'y est plus.
+function resolve(world: CompanionWorld, a: Anchor, diameter: number): Resolved | null {
+  const segs = segmentsOf(world, a)
+  const first = segs[0]
+  if (!first) return null
+  const ax = first.left + a.offset
+  const margin = (diameter / 2) * T.anchor.edgeMargin
+  let best = first
+  let bx = pointOn(first, ax, diameter)
+  let bd = Infinity
+  for (const p of segs) {
+    if (ax >= p.x1 + margin && ax <= p.x2 - margin) return { platform: p, inside: true, x: ax }
+    const x = pointOn(p, ax, diameter)
+    const d = Math.abs(x - ax)
+    if (d < bd) {
+      bd = d
+      best = p
+      bx = x
+    }
+  }
+  return { platform: best, inside: false, x: bx }
+}
+
+function screenAt(world: CompanionWorld, x: number, y: number): number | null {
+  for (const s of world.screens) {
+    const a = s.area
+    if (x >= a.x && x < a.x + a.width && y >= a.y && y <= a.y + a.height) return s.id
+  }
+  return null
+}
+
+// Haut de la zone de travail des écrans sous x (l'arc d'un vol ne sort pas par le haut).
+function topOfScreens(world: CompanionWorld, x: number): number {
+  let top = Infinity
+  for (const s of world.screens)
+    if (x >= s.area.x && x < s.area.x + s.area.width) top = Math.min(top, s.area.y)
+  return top === Infinity ? -Infinity : top
+}
+
+function bodyScreen(body: Body): number | null {
+  if ((body.state === 'perched' || body.state === 'asleep') && body.platform)
+    return body.platform.screen
+  return screenAt(body.world, body.x, body.y - body.diameter / 2)
+}
+
+// SPEC : la fenêtre active si son bord est visible ; sinon la plateforme visible la plus proche ;
+// sinon le sol. Les écrans en plein écran sont exclus.
+export function choosePlatform(
+  world: CompanionWorld,
+  x: number,
+  y: number,
+  diameter: number
+): Platform | null {
+  const busy = new Set(world.screens.filter((s) => s.busy).map((s) => s.id))
+  const free = world.platforms.filter((p) => !busy.has(p.screen))
+  const nearest = (list: Platform[]): Platform | null => {
+    let best: Platform | null = null
+    let bd = Infinity
+    for (const p of list) {
+      const d = Math.hypot(pointOn(p, x, diameter) - x, p.y - y)
+      if (d < bd) {
+        bd = d
+        best = p
+      }
+    }
+    return best
+  }
+  if (world.active) {
+    const a = nearest(free.filter((p) => p.win === world.active))
+    if (a) return a
+  }
+  const w = nearest(free.filter((p) => p.win !== null))
+  if (w) return w
+  const floors = free.filter((p) => p.win === null)
+  const here = screenAt(world, x, y - 1)
+  const own = floors.filter((p) => p.screen === here)
+  return nearest(own.length ? own : floors)
+}
+
+/* ---------- Création, instantané ---------- */
+
+function blank(world: CompanionWorld, diameter: number, now: number, reduced: boolean): Body {
+  return {
+    state: 'perched',
+    x: world.cursor.x,
+    y: world.cursor.y,
+    vx: 0,
+    vy: 0,
+    perch: null,
+    target: null,
+    hiddenUntil: null,
+    random: Math.random,
+    world,
+    diameter,
+    active: world.active,
+    platform: null,
+    anchor: null,
+    spot: spring(world.cursor.x),
+    slide: 0,
+    move: null,
+    hold: null,
+    hideT0: now,
+    hiddenScreen: null,
+    appearT0: null,
+    emotion: 'neutral',
+    emotionT0: now,
+    prevEmotion: null,
+    prevEmotionT0: now,
+    sleepT0: now,
+    deepSleep: false,
+    wantSleep: false,
+    pointer: null,
+    pointerT: now,
+    blink: { next: NaN, t0: -1e9, double: false },
+    gaze: { x: spring(0), y: spring(0), idle: { x: 0, y: 0 }, idleNext: NaN },
+    emotionGaze: false,
+    eyes: 1,
+    windowSpeed: 0,
+    edge: null,
+    shape: { sx: spring(1), sy: spring(1), rot: spring(0) },
+    flashT: -1e9,
+    hist: [],
+    reduced,
+    stay: false,
+    appearScale: true
+  }
+}
+
+// Segment d'après un id d'instantané (les numéros de segment changent : on suit la fenêtre).
+function findPlatform(
+  world: CompanionWorld,
+  id: string | null,
+  x: number,
+  y: number,
+  diameter: number
+): Platform | null {
+  const byId = id ? world.platforms.find((p) => p.id === id) : undefined
+  if (byId) {
+    const r = resolve(world, anchorOf(byId, x), diameter)
+    return r ? r.platform : byId
+  }
+  return world.platforms.find((p) => x >= p.x1 && x <= p.x2 && Math.abs(p.y - y) < 2) ?? null
+}
+
+export function createBody(
+  snapshot: BodySnapshot | null,
+  world: CompanionWorld,
+  diameter: number,
+  now: number,
+  reduced: boolean
+): Body {
+  const body = blank(world, diameter, now, reduced)
+  if (!snapshot) {
+    const c = world.cursor
+    const p = choosePlatform(world, c.x, c.y, diameter)
+    if (p) appear(body, p, pointOn(p, c.x, diameter), now)
+    else hideNow(body, now)
+    return body
+  }
+  body.x = snapshot.x
+  body.y = snapshot.y
+  body.vx = snapshot.vx
+  body.vy = snapshot.vy
+  body.spot = spring(snapshot.x)
+  body.hiddenUntil = snapshot.hiddenUntil
+  switch (snapshot.state) {
+    case 'hidden':
+      hideNow(body, now)
+      break
+    case 'perched':
+    case 'asleep': {
+      const p = findPlatform(world, snapshot.perch, snapshot.x, snapshot.y, diameter)
+      if (!p) {
+        startFall(body, now)
+        break
+      }
+      land(body, p, snapshot.x, 0, now)
+      if (snapshot.state === 'asleep') enterSleep(body, now - T.sleep.entryMs, false)
+      break
+    }
+    case 'moving': {
+      if (restoreMove(body, snapshot)) break
+      const p =
+        findPlatform(world, snapshot.target, snapshot.x, snapshot.y, diameter) ??
+        choosePlatform(world, snapshot.x, snapshot.y, diameter)
+      if (p) startMove(body, p, pointOn(p, snapshot.x, diameter), now, reduced, false)
+      else startFall(body, now)
+      break
+    }
+    default:
+      startFall(body, now) // chute, ou attrapé dans l'autre calque : la souris est perdue
+  }
+  // Arrivée au repos dans ce calque : fondu entrant. En plein vol ou en chute, aucun fondu (le
+  // passage d'un écran à l'autre reste continu), sauf en mouvement réduit.
+  const resting = body.state === 'perched' || body.state === 'asleep'
+  if (resting || (reduced && body.state !== 'hidden')) {
+    body.appearT0 = now
+    body.appearScale = resting
+  }
+  return body
+}
+
+// Reprend un déplacement passé par un autre calque, au même point. false : move absent ou invalide.
+function restoreMove(body: Body, snap: BodySnapshot): boolean {
+  const mv = snap.move
+  if (!mv || !snap.target) return false
+  const nums = [mv.t0, mv.prep, mv.fromX, mv.fromY, mv.offset, mv.duration, mv.dir, mv.jumped]
+  const plan = [mv.vy0, mv.y0, mv.ty0, mv.apex]
+  if (![...nums, ...plan].every(Number.isFinite)) return false
+  const kind = mv.kind
+  if (kind !== 'jump' && kind !== 'flight' && kind !== 'fade') return false
+  if (mv.prep < 0 || (kind !== 'fade' && !(mv.duration > 0))) return false
+  const byId = body.world.platforms.find((p) => p.id === snap.target)
+  if (!byId) return false
+  const to = anchorOf(byId, byId.left + mv.offset)
+  const r = resolve(body.world, to, body.diameter)
+  const platform = r ? r.platform : byId
+  body.state = 'moving'
+  body.move = {
+    kind,
+    t0: mv.t0,
+    prep: mv.prep,
+    from: { x: mv.fromX, y: mv.fromY },
+    to,
+    platform,
+    plan:
+      kind === 'jump'
+        ? { duration: mv.duration, vy0: mv.vy0, y0: mv.y0, ty0: mv.ty0, apex: mv.apex }
+        : null,
+    duration: mv.duration,
+    dir: mv.dir < 0 ? -1 : 1,
+    jumped: mv.jumped > 0
+  }
+  body.target = platform.id
+  body.perch = null
+  return true
+}
+
+function moveOf(m: Move): BodyMove {
+  return {
+    kind: m.kind,
+    t0: m.t0,
+    prep: m.prep,
+    fromX: m.from.x,
+    fromY: m.from.y,
+    offset: m.to.offset,
+    duration: m.duration,
+    dir: m.dir,
+    jumped: m.jumped ? 1 : 0,
+    vy0: m.plan?.vy0 ?? 0,
+    y0: m.plan?.y0 ?? 0,
+    ty0: m.plan?.ty0 ?? 0,
+    apex: m.plan?.apex ?? 0
+  }
+}
+
+export function snapshot(body: Body): BodySnapshot {
+  return {
+    state: body.state,
+    perch: body.perch,
+    x: body.x,
+    y: body.y,
+    vx: body.vx,
+    vy: body.vy,
+    target: body.target,
+    hiddenUntil: body.hiddenUntil,
+    ...(body.state === 'moving' && body.move ? { move: moveOf(body.move) } : {})
+  }
+}
+
+export function report(body: Body): CompanionBody {
+  return { state: body.state, perch: body.perch, x: body.x, y: body.y }
+}
+
+/* ---------- Transitions ---------- */
+
+export function setEmotion(body: Body, emotion: Emotion, now: number): void {
+  body.prevEmotion = body.emotion
+  body.prevEmotionT0 = body.emotionT0
+  body.emotion = emotion
+  body.emotionT0 = now
+}
+
+function kick(body: Body, squash: number, now: number): void {
+  if (squash <= 0 || body.reduced) return
+  body.shape.sy = spring(1 - squash)
+  body.shape.sx = spring(1 + squash * T.fall.impactWiden)
+  body.flashT = now
+}
+
+// Se pose sur p au point x.
+function land(body: Body, p: Platform, x: number, squash: number, now: number): void {
+  body.state = 'perched'
+  body.move = null
+  body.hold = null
+  body.target = null
+  body.platform = p
+  body.perch = p.id
+  body.anchor = anchorOf(p, x)
+  body.spot = spring(x)
+  body.x = x
+  body.y = p.y
+  body.vx = 0
+  body.vy = 0
+  body.slide = 0
+  body.edge = { left: p.left, time: body.world.time }
+  body.windowSpeed = 0
+  kick(body, squash, now)
+}
+
+// Apparaît en fondu sur p (lancement, fin de Caché).
+function appear(body: Body, p: Platform, x: number, now: number): void {
+  land(body, p, x, 0, now)
+  body.appearT0 = now
+  body.appearScale = true
+  body.active = body.world.active
+  body.pointerT = now
+  body.hiddenUntil = null
+}
+
+function startFall(body: Body, now: number): void {
+  if (body.state === 'asleep') setEmotion(body, 'surprised', now)
+  body.deepSleep = false
+  body.stay = false
+  body.state = 'falling'
+  body.move = null
+  body.hold = null
+  body.platform = null
+  body.anchor = null
+  body.perch = null
+  body.target = null
+  body.slide = 0
+}
+
+function startMove(
+  body: Body,
+  p: Platform,
+  tx: number,
+  now: number,
+  reduced: boolean,
+  prep: boolean
+): void {
+  const from = { x: body.x, y: body.y }
+  const to = { x: tx, y: p.y }
+  const fromScreen = bodyScreen(body)
+  const dist = Math.hypot(to.x - from.x, to.y - from.y)
+  let kind: MoveKind = 'fade'
+  let plan: JumpPlan | null = null
+  let duration = 0
+  let prepMs = 0
+  if (!reduced) {
+    plan = dist <= T.jump.maxDistance && fromScreen === p.screen ? planJump(from, to) : null
+    kind = plan ? 'jump' : 'flight'
+    duration = plan ? plan.duration : flightDuration(from, to)
+    if (prep) prepMs = plan ? T.jump.prepMs : T.flight.prepMs
+  }
+  body.state = 'moving'
+  body.move = {
+    kind,
+    t0: now,
+    prep: prepMs,
+    from,
+    to: anchorOf(p, tx),
+    platform: p,
+    plan,
+    duration,
+    dir: to.x >= from.x ? 1 : -1,
+    jumped: false
+  }
+  body.target = p.id
+  body.perch = null
+  body.platform = null
+  body.anchor = null
+  body.slide = 0
+  body.hold = null
+}
+
+function enterSleep(body: Body, at: number, deep: boolean): void {
+  body.state = 'asleep'
+  body.sleepT0 = at
+  body.deepSleep = deep
+  body.wantSleep = false
+  setEmotion(body, 'asleep', at)
+}
+
+function wake(body: Body, now: number): void {
+  body.state = 'perched'
+  body.deepSleep = false
+  body.pointerT = now
+  setEmotion(body, 'surprised', now)
+}
+
+function enterHidden(body: Body, now: number): void {
+  body.hiddenScreen = bodyScreen(body)
+  body.state = 'hidden'
+  body.hideT0 = now
+  body.move = null
+  body.hold = null
+  body.platform = null
+  body.anchor = null
+  body.perch = null
+  body.target = null
+  body.slide = 0
+  body.vx = 0
+  body.vy = 0
+  body.deepSleep = false
+  body.wantSleep = false
+  body.appearT0 = null
+  if (body.emotion === 'asleep') setEmotion(body, 'neutral', now)
+}
+
+// Caché sans fondu (instantané, aucun écran libre).
+function hideNow(body: Body, now: number): void {
+  enterHidden(body, now)
+  body.hideT0 = now - T.hide.outMs
+}
+
+/* ---------- API du calque ---------- */
+
+export function hitTest(body: Body, x: number, y: number, diameter: number): boolean {
+  if (body.state === 'hidden') return false
+  if (body.state === 'moving' && body.move?.kind === 'fade') return false // fondu en cours
+  const r = diameter / 2
+  return Math.hypot(x - body.x, y - (body.y - r)) <= r * T.grab.hitRadius
+}
+
+export function grab(body: Body, x: number, y: number, now: number): void {
+  if (body.state === 'hidden') return
+  body.state = 'grabbed'
+  body.move = null
+  body.platform = null
+  body.anchor = null
+  body.perch = null
+  body.target = null
+  body.slide = 0
+  body.deepSleep = false
+  body.wantSleep = false
+  body.hold = {
+    x: spring(body.x),
+    y: spring(body.y),
+    pointer: { x, y },
+    samples: [{ x, y, t: now }],
+    t0: now
+  }
+  body.pointer = { x, y }
+  body.pointerT = now
+  setEmotion(body, 'surprised', now)
+}
+
+export function drag(body: Body, x: number, y: number, now: number): void {
+  const h = body.hold
+  if (body.state !== 'grabbed' || !h) return
+  h.pointer = { x, y }
+  h.samples.push({ x, y, t: now })
+  while (h.samples.length > 2 && (h.samples[0]?.t ?? now) < now - T.grab.keepMs) h.samples.shift()
+  body.pointer = { x, y }
+  body.pointerT = now
+}
+
+export function release(body: Body, now: number): void {
+  const h = body.hold
+  if (body.state !== 'grabbed' || !h) return
+  const v = gestureVelocity(h.samples, now)
+  startFall(body, now)
+  body.vx = v.vx
+  body.vy = v.vy
+  // Posé là où on l'a lancé jusqu'au prochain changement de fenêtre active.
+  body.stay = true
+  body.active = body.world.active
+}
+
+export function sleep(body: Body, now: number): void {
+  if (body.state === 'perched' && !body.move) enterSleep(body, now, true)
+  else if (body.state === 'asleep') body.deepSleep = true
+  else if (body.state !== 'hidden') body.wantSleep = true
+}
+
+export function hide(body: Body, until: number, now: number): void {
+  body.hiddenUntil = until
+  if (body.state !== 'hidden') enterHidden(body, now)
+}
+
+/* ---------- Pas de simulation ---------- */
+
+export function step(body: Body, tick: Tick): void {
+  const now = tick.now
+  const dt = clamp(tick.dt, 0, 0.05)
+  const fresh = tick.world !== body.world
+  body.world = tick.world
+  body.diameter = tick.diameter
+  body.reduced = tick.reduced
+  watchPointer(body, tick.pointer ?? tick.world.cursor, now)
+
+  // Caché interrompt tout, sauf la souris qui le tient et un déplacement (sa cible est libre).
+  const s = body.state
+  if (s !== 'hidden' && s !== 'grabbed' && s !== 'moving') {
+    const id = bodyScreen(body)
+    if (id !== null && tick.world.screens.some((sc) => sc.id === id && sc.busy))
+      enterHidden(body, now)
+  }
+
+  switch (body.state) {
+    case 'hidden':
+      stepHidden(body, now)
+      break
+    case 'grabbed':
+      stepGrabbed(body, dt, tick.reduced)
+      break
+    case 'falling':
+      stepFalling(body, dt, now, tick.reduced)
+      break
+    case 'moving':
+      stepMoving(body, dt, now, tick.reduced, fresh)
+      break
+    case 'perched':
+    case 'asleep':
+      stepPerched(body, dt, now, tick.reduced, fresh)
+      break
+  }
+
+  stepShape(body, dt, now, tick.reduced)
+  stepEmotion(body, now, tick.reduced)
+  stepEyes(body, dt, now)
+  stepBlink(body, now)
+  stepHistory(body, now, tick.reduced)
+  if (body.appearT0 !== null && now - body.appearT0 > Math.max(T.hide.inMs, T.hide.scaleInMs))
+    body.appearT0 = null
+}
+
+function watchPointer(body: Body, p: Point, now: number): void {
+  if (!body.pointer) {
+    body.pointer = { x: p.x, y: p.y }
+    return
+  }
+  if (Math.hypot(p.x - body.pointer.x, p.y - body.pointer.y) < T.sleep.pointerPx) return
+  body.pointer = { x: p.x, y: p.y }
+  body.pointerT = now
+  if (body.state === 'asleep' && !body.deepSleep) wake(body, now)
+}
+
+function stepPerched(body: Body, dt: number, now: number, reduced: boolean, fresh: boolean): void {
+  const world = body.world
+  const d = body.diameter
+  const a = body.anchor
+  if (!a || !body.platform) {
+    startFall(body, now)
+    return
+  }
+  if (fresh) {
+    const r = resolve(world, a, d)
+    if (!r) {
+      startFall(body, now) // fenêtre fermée, réduite, agrandie ou entièrement couverte
+      return
+    }
+    measureEdge(body, r.platform)
+    body.platform = r.platform
+    body.perch = r.platform.id
+    if (!r.inside && body.slide === 0) {
+      // Une fenêtre passe devant : glisse ou saute vers la partie visible la plus proche.
+      const ax = r.platform.left + a.offset
+      if (Math.abs(r.x - ax) <= d * T.anchor.glideMax) a.offset = r.x - r.platform.left
+      else {
+        startMove(body, r.platform, r.x, now, reduced, true)
+        return
+      }
+    }
+    if (body.state === 'perched' && wantsActive(body)) {
+      body.active = world.active
+      body.stay = false
+      const cp = choosePlatform(world, body.x, body.y, d)
+      if (cp && !samePlace(cp, body.platform)) {
+        startMove(body, cp, pointOn(cp, body.x, d), now, reduced, true)
+        return
+      }
+    }
+  }
+  const p = body.platform
+  if (body.slide !== 0) {
+    // Glissade après un lancer : frottement, tombe au bout du bord.
+    const v = body.slide
+    a.offset += v * dt
+    body.slide = slideStep(v, dt)
+    const ax = p.left + a.offset
+    body.spot = { x: ax, v: body.slide }
+    const seg = segmentsOf(world, a).find((q) => ax >= q.x1 && ax <= q.x2)
+    if (!seg) {
+      body.x = ax
+      startFall(body, now)
+      body.vx = v
+      body.vy = 0
+      return
+    }
+    body.platform = seg
+    body.perch = seg.id
+  } else anchorStep(body.spot, p.left + a.offset, dt, reduced)
+  body.x = body.spot.x
+  body.y = body.platform.y
+  body.vx = 0
+  body.vy = 0
+  if (
+    body.state === 'perched' &&
+    body.slide === 0 &&
+    (body.wantSleep || now - body.pointerT >= T.sleep.afterMs)
+  )
+    enterSleep(body, now, body.wantSleep)
+}
+
+// Nouvelle fenêtre active, ou posé au sol alors que la fenêtre active est visible (sauf lancé).
+function wantsActive(body: Body): boolean {
+  const w = body.world
+  if (w.active !== body.active) return true
+  if (body.stay) return false
+  return (
+    body.platform?.win === null && w.active !== null && w.platforms.some((p) => p.win === w.active)
+  )
+}
+
+function measureEdge(body: Body, p: Platform): void {
+  const time = body.world.time
+  const e = body.edge
+  if (e) {
+    const span = (time - e.time) / 1000
+    if (span > 0) body.windowSpeed = (p.left - e.left) / span
+  }
+  body.edge = { left: p.left, time }
+}
+
+function stepMoving(body: Body, dt: number, now: number, reduced: boolean, fresh: boolean): void {
+  const m = body.move
+  const world = body.world
+  const d = body.diameter
+  if (!m) {
+    startFall(body, now)
+    return
+  }
+  if (reduced && m.kind !== 'fade') {
+    m.kind = 'fade'
+    m.t0 = now
+    m.prep = 0
+  }
+  if (fresh) {
+    if (world.active !== body.active) {
+      body.active = world.active
+      body.stay = false
+      const cp = choosePlatform(world, body.x, body.y, d)
+      if (cp && !samePlace(cp, m.platform)) {
+        startMove(body, cp, pointOn(cp, body.x, d), now, reduced, false)
+        return
+      }
+    }
+    const r = resolve(world, m.to, d)
+    if (!r) {
+      const cp = choosePlatform(world, body.x, body.y, d)
+      if (cp) startMove(body, cp, pointOn(cp, body.x, d), now, reduced, false)
+      else startFall(body, now)
+      return
+    }
+    m.platform = r.platform
+    if (!r.inside) m.to.offset = r.x - r.platform.left
+    body.target = r.platform.id
+  }
+  const to = { x: m.platform.left + m.to.offset, y: m.platform.y }
+  const t = now - m.t0
+  const px = body.x
+  const py = body.y
+  if (m.kind === 'fade') {
+    body.vx = 0
+    body.vy = 0
+    if (t >= T.fade.outMs) m.jumped = true
+    if (m.jumped) {
+      body.x = to.x
+      body.y = to.y
+    }
+    if (t >= T.fade.outMs + T.fade.holdMs + T.fade.inMs) land(body, m.platform, to.x, 0, now)
+    return
+  }
+  if (t < m.prep) {
+    body.vx = 0
+    body.vy = 0
+    return
+  }
+  const ta = (t - m.prep) / 1000
+  if (ta >= m.duration) {
+    land(body, m.platform, to.x, m.kind === 'jump' ? T.jump.landSquash : T.flight.landSquash, now)
+    return
+  }
+  const q =
+    m.kind === 'jump' && m.plan
+      ? jumpPoint(m.plan, m.from, to, ta)
+      : flightPoint(m.from, to, flightEase(ta / m.duration))
+  const r = body.diameter / 2
+  q.y = Math.max(q.y, topOfScreens(world, q.x) + 2 * r)
+  body.x = q.x
+  body.y = q.y
+  if (dt > 0) {
+    body.vx = (q.x - px) / dt
+    body.vy = (q.y - py) / dt
+  }
+}
+
+function stepFalling(body: Body, dt: number, now: number, reduced: boolean): void {
+  const world = body.world
+  const d = body.diameter
+  if (reduced) {
+    // Mouvement réduit : disparaît, réapparaît posé en dessous.
+    const p =
+      platformBelow(world.platforms, body.x, body.y) ?? choosePlatform(world, body.x, body.y, d)
+    if (p) startMove(body, p, pointOn(p, body.x, d), now, true, false)
+    return
+  }
+  const hit = fallStep(body, dt, world.platforms)
+  if (hit) {
+    body.vx *= T.fall.contactFriction
+    kick(body, impactSquash(hit.speed), now)
+    const v = bounceSpeed(hit.speed, false)
+    if (v < 0) body.vy = v
+    else {
+      const vx = body.vx
+      land(body, hit.platform, body.x, 0, now)
+      body.slide = Math.abs(vx) > T.fall.slideMinSpeed ? vx : 0
+    }
+    return
+  }
+  keepOnScreens(body, now)
+}
+
+// Bords des écrans : rebondit dessus ; perdu sous tous les écrans → réapparaît.
+function keepOnScreens(body: Body, now: number): void {
+  const world = body.world
+  const r = body.diameter / 2
+  if (screenAt(world, body.x, body.y - r) !== null) return
+  let best: (typeof world.screens)[number] | null = null
+  let bd = Infinity
+  for (const s of world.screens) {
+    const a = s.area
+    const dx = Math.max(a.x - body.x, 0, body.x - (a.x + a.width))
+    const dy = Math.max(a.y - body.y, 0, body.y - (a.y + a.height))
+    const dist = Math.hypot(dx, dy)
+    if (dist < bd) {
+      bd = dist
+      best = s
+    }
+  }
+  if (!best) return
+  const a = best.area
+  if (body.y > a.y + a.height + T.fall.lostMargin) {
+    const p = choosePlatform(world, body.x, body.y, body.diameter)
+    if (p) appear(body, p, pointOn(p, body.x, body.diameter), now)
+    else hideNow(body, now)
+    return
+  }
+  if (body.x < a.x + r) {
+    body.x = a.x + r
+    body.vx = Math.abs(body.vx) * T.fall.wallBounce
+  } else if (body.x > a.x + a.width - r) {
+    body.x = a.x + a.width - r
+    body.vx = -Math.abs(body.vx) * T.fall.wallBounce
+  }
+  if (body.y - 2 * r < a.y) {
+    body.y = a.y + 2 * r
+    body.vy = Math.abs(body.vy) * T.fall.bounce
+  }
+}
+
+function stepGrabbed(body: Body, dt: number, reduced: boolean): void {
+  const h = body.hold
+  if (!h) return
+  const r = body.diameter / 2
+  const tx = h.pointer.x
+  const ty = h.pointer.y + r * (1 + T.grab.hang)
+  if (reduced) {
+    h.x = spring(tx)
+    h.y = spring(ty)
+  } else {
+    stepSpring(h.x, tx, T.grab.k, T.grab.c, dt)
+    stepSpring(h.y, ty, T.grab.k, T.grab.c, dt)
+  }
+  body.x = h.x.x
+  body.y = h.y.x
+  body.vx = h.x.v
+  body.vy = h.y.v
+}
+
+function stepHidden(body: Body, now: number): void {
+  if (body.hiddenUntil !== null && now < body.hiddenUntil) return
+  if (now - body.hideT0 < T.hide.outMs) return
+  const world = body.world
+  if (body.hiddenScreen !== null && world.screens.some((s) => s.id === body.hiddenScreen && s.busy))
+    return
+  const p = choosePlatform(world, body.x, body.y, body.diameter)
+  if (p) appear(body, p, pointOn(p, body.x, body.diameter), now)
+}
+
+function stepShape(body: Body, dt: number, now: number, reduced: boolean): void {
+  const s = body.shape
+  if (reduced) {
+    body.shape = { sx: spring(1), sy: spring(1), rot: spring(0) }
+    return
+  }
+  const m = body.state === 'moving' ? body.move : null
+  let tsx = 1
+  let tsy = 1
+  let trot = 0
+  if (m && m.kind !== 'fade') {
+    const t = now - m.t0
+    if (t < m.prep) {
+      // Anticipation : écrasement joué à la piste de la planche.
+      const jump = m.kind === 'jump'
+      s.sx = spring(sampleTrack(jump ? T.jump.prepSx : T.flight.prepSx, t))
+      s.sy = spring(sampleTrack(jump ? T.jump.prepSy : T.flight.prepSy, t))
+      stepSpring(s.rot, 0, T.shape.tiltK, T.shape.tiltC, dt)
+      return
+    }
+    if (m.kind === 'jump' && m.duration > 0) {
+      const u = clamp((t - m.prep) / 1000 / m.duration, 0, 1)
+      trot = m.dir * T.jump.lean * (1 - 2 * u)
+    }
+  } else if (body.state === 'grabbed' && body.hold) {
+    tsx = T.grab.sx
+    tsy = T.grab.sy
+    trot = clamp((body.hold.pointer.x - body.x) * T.grab.tilt, -T.grab.tiltMax, T.grab.tiltMax)
+  }
+  stepSpring(s.sx, tsx, T.shape.k, T.shape.c, dt)
+  stepSpring(s.sy, tsy, T.shape.k, T.shape.c, dt)
+  stepSpring(s.rot, trot, T.shape.tiltK, T.shape.tiltC, dt)
+}
+
+function stepEmotion(body: Body, now: number, reduced: boolean): void {
+  const e = emotionPose(body.emotion, now - body.emotionT0, reduced, body.diameter / 2)
+  if (!EMOTION_LOOPS[body.emotion] && e.done) {
+    setEmotion(body, body.state === 'asleep' ? 'asleep' : 'neutral', now)
+    body.emotionGaze = false
+    return
+  }
+  body.emotionGaze = e.pose.gx !== undefined || e.pose.gy !== undefined
+  if (body.emotionGaze) {
+    body.gaze.x = spring(e.pose.gx ?? 0)
+    body.gaze.y = spring(e.pose.gy ?? 0)
+  }
+}
+
+function stepEyes(body: Body, dt: number, now: number): void {
+  const g = T.grab
+  let te = 1
+  if (body.state === 'grabbed' && body.hold)
+    te = now - body.hold.t0 < g.eyeStartMs ? g.eyeStart : g.eye
+  else if (body.state === 'falling') te = T.fall.eyeScale
+  else if (body.state === 'perched')
+    te = 1 + Math.min(T.anchor.eyeMax, Math.abs(body.windowSpeed) * T.anchor.eyePerSpeed)
+  body.eyes += (te - body.eyes) * Math.min(1, dt / 0.08)
+  if (body.emotionGaze) return
+
+  // Regard : vitesse en l'air, curseur tenu, fenêtre qui bouge, curseur, sinon regard libre.
+  const gz = body.gaze
+  const speed = Math.hypot(body.vx, body.vy)
+  const r = body.diameter / 2
+  let tx: number
+  let ty: number
+  if (body.state === 'grabbed' && body.hold) {
+    tx = clamp((body.hold.pointer.x - body.x) / 30, -1, 1)
+    ty = T.gaze.grabUp
+  } else if ((body.state === 'falling' || body.state === 'moving') && speed > T.speed.lookMin) {
+    tx = body.vx / speed
+    ty = body.vy / speed
+  } else if (body.state === 'perched' && Math.abs(body.windowSpeed) > 1) {
+    tx = clamp(body.windowSpeed * T.anchor.gazePerSpeed, -1, 1)
+    ty = -0.2
+  } else if (body.pointer && now - body.pointerT < T.gaze.idleAfterMs) {
+    const dx = body.pointer.x - body.x
+    const dy = body.pointer.y - (body.y - r)
+    const dist = Math.hypot(dx, dy) || 1
+    const k = Math.min(1, dist / T.gaze.reach)
+    tx = (dx / dist) * k
+    ty = (dy / dist) * k
+  } else {
+    if (Number.isNaN(gz.idleNext) || now > gz.idleNext) {
+      gz.idle = {
+        x: (body.random() * 2 - 1) * T.gaze.idleX,
+        y: (body.random() * 2 - 1) * T.gaze.idleY
+      }
+      gz.idleNext = now + T.gaze.idleMinMs + body.random() * T.gaze.idleSpreadMs
+    }
+    tx = gz.idle.x
+    ty = gz.idle.y
+  }
+  stepSpring(gz.x, tx, T.gaze.k, T.gaze.c, dt)
+  stepSpring(gz.y, ty, T.gaze.k, T.gaze.c, dt)
+}
+
+function stepBlink(body: Body, now: number): void {
+  if (body.state === 'asleep' || body.state === 'hidden') return
+  const b = body.blink
+  const bl = T.blink
+  if (Number.isNaN(b.next)) b.next = now + bl.firstMin + body.random() * bl.firstSpread
+  if (now >= b.next) {
+    b.t0 = now
+    b.double = body.random() < bl.doubleChance
+    b.next = now + bl.minMs + body.random() * bl.spreadMs
+  }
+}
+
+function stepHistory(body: Body, now: number, reduced: boolean): void {
+  const s = body.state
+  if (reduced || (s !== 'moving' && s !== 'falling' && s !== 'grabbed')) {
+    body.hist.length = 0
+    return
+  }
+  body.hist.push({ x: body.x, y: body.y, sy: body.shape.sy.x, t: now })
+  while ((body.hist[0]?.t ?? now) < now - T.speed.trailHistoryMs) body.hist.shift()
+}
+
+/* ---------- Image ---------- */
+
+function blinkCurve(e: number): number {
+  const b = T.blink
+  if (e < 0 || e > b.closeMs + b.holdMs + b.openMs) return 1
+  if (e < b.closeMs) return 1 - (1 - b.closed) * EASES.out.f(e / b.closeMs, b.closeMs)
+  if (e < b.closeMs + b.holdMs) return b.closed
+  const u = (e - b.closeMs - b.holdMs) / b.openMs
+  return b.closed + (1 - b.closed) * EASES.out.f(u, b.openMs)
+}
+
+function blinkValue(body: Body, now: number): number {
+  const e = now - body.blink.t0
+  const f = blinkCurve(e)
+  return body.blink.double ? Math.min(f, blinkCurve(e - T.blink.doubleGapMs)) : f
+}
+
+function applyOverlay(target: Pose, over: Partial<Pose>): void {
+  for (const k of Object.keys(over) as (keyof Pose)[]) {
+    const v = over[k]
+    if (v !== undefined) target[k] = v
+  }
+}
+
+// Surcouche d'émotion, fondue avec la précédente juste après un changement. x/y = décalages.
+function emotionLayer(body: Body, now: number, reduced: boolean, r: number): Pose {
+  const out: Pose = { ...BASE_POSE, x: 0, y: 0 }
+  applyOverlay(out, emotionPose(body.emotion, now - body.emotionT0, reduced, r).pose)
+  const prev = body.prevEmotion
+  const ms = EMOTION_LOOPS[body.emotion] ? T.emotion.blendLoopMs : T.emotion.blendOnceMs
+  const t = now - body.emotionT0
+  if (!prev || t >= ms) return out
+  const old: Pose = { ...BASE_POSE, x: 0, y: 0 }
+  applyOverlay(old, emotionPose(prev, now - body.prevEmotionT0, reduced, r).pose)
+  const u = EASES.out.f(clamp(t / ms, 0, 1), ms)
+  for (const k of POSE_KEYS) out[k] = old[k] + (out[k] - old[k]) * u
+  return out
+}
+
+// Opacité, échelle et yeux des fondus (Caché, apparition, déplacement en mouvement réduit).
+function fadeLook(
+  body: Body,
+  now: number,
+  reduced: boolean
+): { op: number; sc: number; eye: number } {
+  const h = T.hide
+  let op = 1
+  let sc = 1
+  let eye = 1
+  if (body.state === 'hidden') {
+    const e = EASES.out.f(clamp((now - body.hideT0) / h.outMs, 0, 1), h.outMs)
+    op = 1 - e
+    sc = reduced ? 1 : 1 - (1 - h.scale) * e
+    eye = 1 - (1 - h.eye) * e
+  } else if (body.appearT0 !== null) {
+    const t = now - body.appearT0
+    op = EASES.out.f(clamp(t / h.inMs, 0, 1), h.inMs)
+    sc =
+      reduced || !body.appearScale
+        ? 1
+        : h.scale + (1 - h.scale) * EASES.spring.f(clamp(t / h.scaleInMs, 0, 1), h.scaleInMs)
+    eye = h.eye + (1 - h.eye) * EASES.out.f(clamp(t / h.eyeInMs, 0, 1), h.eyeInMs)
+  }
+  const m = body.move
+  if (body.state === 'moving' && m && m.kind === 'fade') op *= sampleTrack(T.fade.op, now - m.t0)
+  return { op, sc, eye }
+}
+
+function airborne(body: Body, now: number): boolean {
+  if (body.state === 'falling' || body.state === 'grabbed') return true
+  const m = body.move
+  return body.state === 'moving' && !!m && m.kind !== 'fade' && now - m.t0 >= m.prep
+}
+
+// Endormi après l'entrée : image figée (même résultat quel que soit now).
+function frozenTime(body: Body, now: number): number {
+  if (body.state !== 'asleep') return now
+  return Math.min(now, body.sleepT0 + T.sleep.entryMs)
+}
+
+export function figure(body: Body, at: number, diameter: number, reduced: boolean): Figure {
+  const now = frozenTime(body, at)
+  const r = diameter / 2
+  const pose = emotionLayer(body, now, reduced, r)
+  pose.x += body.x
+  pose.y += body.y
+
+  // Déformation physique : ressorts, puis retard de l'accrochage (simDrag).
+  let sx = pose.sx * body.shape.sx.x
+  let sy = pose.sy * body.shape.sy.x
+  let rot = pose.rot + body.shape.rot.x
+  const p = body.platform
+  const a = body.anchor
+  if (!reduced && p && a && (body.state === 'perched' || body.state === 'asleep')) {
+    const lag = p.left + a.offset - body.spot.x
+    const w = 1 + Math.min(T.anchor.squashMax, Math.abs(lag) * T.anchor.squash)
+    sx *= w
+    sy /= w
+    rot += clamp(-lag * T.anchor.tilt, -T.anchor.tiltMax, T.anchor.tiltMax)
+  }
+  if (reduced) {
+    const k = T.reduced.scale
+    sx = clamp(sx, 1 - k, 1 + k)
+    sy = clamp(sy, 1 - k, 1 + k)
+    rot = 0
+  }
+  pose.sx = sx
+  pose.sy = sy
+  pose.rot = rot
+  pose.piv = body.state === 'grabbed' ? 0 : 1
+
+  const look = fadeLook(body, now, reduced)
+  pose.op *= look.op
+  pose.sc *= look.sc
+  pose.eyeOpen *= look.eye
+
+  // Yeux : échelle physique, clignement, regard.
+  pose.eyeScale *= body.eyes
+  const shut = pose.eyeArc + pose.eyeLine + pose.eyeCross >= 0.3
+  if (body.state !== 'asleep' && body.state !== 'hidden' && !shut)
+    pose.eyeOpen *= blinkValue(body, now)
+  if (!body.emotionGaze) {
+    pose.gx = clamp(body.gaze.x.x, -T.gaze.max, T.gaze.max)
+    pose.gy = clamp(body.gaze.y.x, -T.gaze.max, T.gaze.max)
+  }
+
+  // Lumière : vol, prise, impact.
+  const air = airborne(body, now)
+  if (air && body.state === 'moving' && body.move?.kind === 'flight') {
+    pose.halo += T.flight.halo
+    pose.haloScale *= reduced ? 1 : T.flight.haloScale
+  }
+  if (body.state === 'grabbed') pose.halo += T.grab.halo
+  pose.halo += T.fall.impactHalo * Math.exp(-Math.max(0, now - body.flashT) / T.fall.impactHaloMs)
+
+  // Vitesse : étirement et traînée (jamais en mouvement réduit).
+  const sp = T.speed
+  const speed = Math.hypot(body.vx, body.vy)
+  let stretch: Figure['stretch'] = null
+  const trail: TrailDot[] = []
+  if (!reduced && air) {
+    if (speed > sp.stretchMin) {
+      const k = clamp(speed / sp.stretchFull, 0, 1)
+      stretch = {
+        angle: Math.atan2(body.vy, body.vx),
+        along: 1 + sp.stretchAlong * k,
+        across: 1 - sp.stretchAcross * k
+      }
+    }
+    const st = clamp((speed - sp.trailMin) / (sp.trailFull - sp.trailMin), 0, 1)
+    if (st > 0 && body.hist.length) {
+      for (let k = sp.trailCount; k >= 1; k--) {
+        const want = now - sp.trailStepMs * k
+        let best: HistoryDot | null = null
+        for (const h of body.hist)
+          if (!best || Math.abs(h.t - want) < Math.abs(best.t - want)) best = h
+        if (best)
+          trail.push({
+            x: best.x,
+            y: best.y,
+            sy: best.sy,
+            s: 0.9 - k * 0.07,
+            a: st * sp.trailAlpha * (1 - k / (sp.trailCount + 1))
+          })
+      }
+    }
+  }
+
+  return {
+    pose,
+    radius: r,
+    trail,
+    stretch,
+    zzz: body.state === 'asleep' ? now - body.sleepT0 : null
+  }
+}
+
+/* ---------- Fréquence d'images ---------- */
+
+function springIdle(s: SpringState, target: number): boolean {
+  return Math.abs(s.x - target) < T.shape.restEps && Math.abs(s.v) < T.shape.restSpeed
+}
+
+export function frameRate(body: Body, now: number): 0 | 30 | 60 {
+  switch (body.state) {
+    case 'hidden':
+      return now - body.hideT0 < T.hide.outMs ? 60 : 0
+    case 'asleep':
+      return now - body.sleepT0 < T.sleep.entryMs || settling(body) ? 60 : 0
+    case 'moving':
+    case 'falling':
+    case 'grabbed':
+      return 60
+    case 'perched':
+      break
+  }
+  if (!EMOTION_LOOPS[body.emotion]) return 60
+  if (body.prevEmotion && now - body.emotionT0 < T.emotion.blendLoopMs) return 60
+  if (body.appearT0 !== null || settling(body)) return 60
+  return 30
+}
+
+// Fenêtre portée qui bouge, glissade, ressort pas encore au repos.
+function settling(body: Body): boolean {
+  if (body.slide !== 0 || Math.abs(body.windowSpeed) > 1) return true
+  const s = body.shape
+  if (!springIdle(s.sx, 1) || !springIdle(s.sy, 1) || !springIdle(s.rot, 0)) return true
+  const p = body.platform
+  const a = body.anchor
+  if (!p || !a) return false
+  const off = Math.abs(body.spot.x - (p.left + a.offset))
+  return off > T.shape.anchorRestPx || Math.abs(body.spot.v) > 5
+}

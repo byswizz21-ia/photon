@@ -14,7 +14,8 @@ import {
 import { awake, awakeStart, awakeStop, syncAwake } from './awake'
 import { eyes, eyesSet, syncEyes } from './eyes'
 import { notifyTest } from './notify'
-import { setToastLook } from './toast'
+import { setToastLook, toastLook } from './toast'
+import { setCompanionLook } from './companion/window'
 import { pickColor } from './colorpicker'
 import { portClose, ports } from './ports'
 import { shutdownCancel, shutdownStart, shutdownState, syncShutdown } from './shutdown'
@@ -100,7 +101,8 @@ const EDITABLE: readonly string[] = [
   'sound',
   'notifications',
   'introSeen',
-  'favorites'
+  'favorites',
+  'companion'
 ]
 
 const editable = (patch: unknown): Partial<Settings> =>
@@ -305,5 +307,10 @@ export function registerIpc(actions: IpcActions): void {
     twitchLogin()
   })
   handle('photon:twitchLogout', twitchLogout)
-  on('photon:toastLook', setToastLook)
+  // Thème : notifications et compagnon prennent le même accent, contrôlé par setToastLook.
+  on('photon:toastLook', (raw) => {
+    setToastLook(raw)
+    const look = toastLook()
+    if (look) setCompanionLook(look.accent, look.onAccent)
+  })
 }

@@ -1,5 +1,5 @@
 // Contrat du pont : seules ces fonctions passent entre l'interface et Windows (window.photon).
-import type { Profile, ProfileInfo, Settings, SoundPreset, Theme } from './model'
+import type { Bounds, Profile, ProfileInfo, Settings, SoundPreset, Theme } from './model'
 
 export interface AppState {
   settings: Settings
@@ -536,6 +536,7 @@ export interface PhotonApi {
   onSettings(callback: (settings: Settings) => void): () => void
   onSwitchTo(callback: (profileId: string) => void): () => void // bascule auto (src/main/auto.ts)
   onPlace(callback: (place: Placement) => void): () => void // écran sous la fenêtre (flou réglable)
+  onOpenSettings(callback: () => void): () => void // menu du compagnon › Réglages
   // Système, pour les widgets : à lire seulement fenêtre visible (lib/poll.svelte.ts)
   cpuRam(): Promise<CpuRam>
   temperatures(): Promise<Temperatures>
@@ -692,9 +693,106 @@ export interface ToastApi {
   empty(): void // plus aucune carte : la fenêtre se cache
 }
 
+// Compagnon de bureau (design/compagnon/SPEC.md). Coordonnées en pixels Electron de l'écran
+// virtuel, les mêmes pour tous les calques : le corps passe d'un écran à l'autre sans saut.
+
+// Bord du haut visible d'une fenêtre, ou sol d'un écran : là où le compagnon se pose.
+export interface Platform {
+  id: string // handle de la fenêtre, ou « sol:<id de l'écran> »
+  win: string | null // handle de la fenêtre portée ; null pour le sol
+  x1: number // segment visible [x1, x2] à la hauteur y
+  x2: number
+  y: number
+  left: number // bord gauche de la fenêtre : le compagnon s'y accroche quand elle bouge
+  screen: number // id Electron de l'écran
+}
+
+export interface CompanionScreen {
+  id: number
+  area: Bounds // zone de travail (sans la barre des tâches) : le calque la couvre
+  busy: boolean // app en plein écran : le compagnon s'y cache
+}
+
+export interface CompanionWorld {
+  screens: CompanionScreen[]
+  platforms: Platform[] // segments visibles, fenêtres de la plus haute à la plus basse, sols à la fin
+  active: string | null // handle de la fenêtre active
+  cursor: { x: number; y: number }
+  time: number // Date.now() de la lecture
+}
+
+export interface CompanionLook {
+  accent: string
+  onAccent: string
+  reduceMotion: boolean // réglage de Photon ; le calque y ajoute celui de Windows
+  size: number // diamètre du corps en pixels Electron (Réglages › Compagnon › Taille)
+}
+
+// Machine à états du corps (SPEC.md › Comportement) : Posé, Se déplace, Chute, Attrapé, Endormi,
+// Caché.
+export type BodyState = 'perched' | 'moving' | 'falling' | 'grabbed' | 'asleep' | 'hidden'
+
+// Ce que le calque dit de son corps au processus principal : fréquence de lecture des fenêtres
+// (rapide quand sa fenêtre bouge, arrêtée quand il dort ou est caché).
+export interface CompanionBody {
+  state: BodyState
+  perch: string | null // id de la plateforme portée
+  x: number // point de contact : milieu du bas du corps, posé sur la plateforme
+  y: number
+}
+
+// Corps qui passe d'un calque à l'autre : de quoi reprendre le mouvement en cours.
+export interface BodySnapshot extends CompanionBody {
+  vx: number // vitesse en px/s
+  vy: number
+  target: string | null // id de la plateforme visée par un déplacement en cours
+  hiddenUntil: number | null // « Se cacher 1 h » : Date.now() de la fin
+  move?: BodyMove // déplacement en cours, repris au même point par le calque suivant
+}
+
+// Saut, vol ou fondu en cours : seulement des nombres finis et kind, horloge de Date.now().
+export interface BodyMove {
+  kind: string // 'jump' | 'flight' | 'fade'
+  t0: number // Date.now() du départ
+  prep: number // ms d'anticipation avant de quitter le bord
+  fromX: number // point de départ
+  fromY: number
+  offset: number // point visé : x - left de la fenêtre visée (BodySnapshot.target)
+  duration: number // s en l'air
+  dir: number // sens horizontal, -1 ou 1
+  jumped: number // fondu : 1 s'il est déjà sur la cible
+  vy0: number // saut : vitesse verticale de départ en px/s, 0 sinon
+  y0: number // saut : hauteur de départ
+  ty0: number // saut : hauteur de la cible au départ
+  apex: number // saut : point le plus haut
+}
+
+export interface CompanionLayer {
+  screen: number // id Electron de l'écran couvert
+  area: Bounds // zone couverte, en coordonnées de l'écran virtuel
+}
+
+// Choix du menu du clic droit traités par le processus principal (les autres restent au calque).
+export type CompanionMenuAction = 'settings'
+
+// Pont d'un calque du compagnon (src/preload/companion.ts) : window.companion, rien d'autre.
+export interface CompanionApi {
+  onLayer(callback: (layer: CompanionLayer) => void): () => void
+  onWorld(callback: (world: CompanionWorld) => void): () => void
+  onLook(callback: (look: CompanionLook) => void): () => void
+  // Le compagnon arrive dans ce calque ; null : il apparaît (lancement, réactivé, écrans changés).
+  onHandoff(callback: (body: BodySnapshot | null) => void): () => void
+  onLeave(callback: () => void): () => void // il n'est plus dans ce calque (désactivé, écran parti)
+  hover(inside: boolean): void // souris sur le corps ou le menu : le calque capte les clics (true renvoyé après chaque clic)
+  body(body: CompanionBody): void // à chaque changement d'état ou de plateforme
+  handoff(body: BodySnapshot): void // il sort de l'écran de ce calque
+  menu(action: CompanionMenuAction): void
+}
+
 declare global {
   interface Window {
     photon: PhotonApi
     toasts: ToastApi // fenêtre des notifications seulement
+    companion: CompanionApi // calques du compagnon seulement
   }
 }

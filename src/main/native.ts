@@ -38,6 +38,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) { [Console]::Out.WriteLine(
     proc.on('exit', stop)
     proc.on('error', stop)
     proc.stdin.on('error', () => {}) // outil déjà fermé : la réponse arrive à null par stop()
+    proc.stderr.resume() // vidé : un tampon d'erreurs plein bloquerait l'outil
     createInterface({ input: proc.stdout }).on('line', (line) => waiting.shift()?.(line))
     proc.stdin.write(`${source}\n${END_OF_SOURCE}\n`)
     child = proc

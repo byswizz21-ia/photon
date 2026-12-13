@@ -28,6 +28,20 @@ export interface Settings {
   notifications: NotifySettings
   introSeen: boolean // animation de première ouverture déjà vue (ou passée)
   favorites: string[] // types de widgets en favori (étoile), en tête du menu « Ajouter »
+  companion: CompanionSettings // compagnon de bureau (design/compagnon/SPEC.md)
+}
+
+// Tailles du compagnon : [nom, diamètre en pixels à 100 % d'échelle Windows].
+export const COMPANION_SIZES = {
+  small: ['Petit', 32],
+  medium: ['Moyen', 40],
+  large: ['Grand', 56]
+} as const
+export type CompanionSize = keyof typeof COMPANION_SIZES
+
+export interface CompanionSettings {
+  enabled: boolean
+  size: CompanionSize
 }
 
 // Notifications de Photon, par source : [nom, quand elle arrive]. L'avertissement du
@@ -170,8 +184,11 @@ export const defaultSettings = (): Settings => ({
   sound: defaultSound(),
   notifications: { enabled: true, style: 'photon', sources: {} },
   introSeen: false,
-  favorites: []
+  favorites: [],
+  companion: defaultCompanion()
 })
+
+export const defaultCompanion = (): CompanionSettings => ({ enabled: true, size: 'medium' })
 
 export const defaultSound = (): SoundSettings => ({
   enabled: true,
@@ -284,6 +301,20 @@ function parseNotify(v: unknown): NotifySettings {
   }
 }
 
+// Clés inconnues gardées (réglages d'une version plus récente : retour en arrière).
+function parseCompanion(v: unknown): CompanionSettings {
+  const d = defaultCompanion()
+  if (!isObject(v)) return d
+  return {
+    ...v,
+    enabled: typeof v.enabled === 'boolean' ? v.enabled : d.enabled,
+    size:
+      typeof v.size === 'string' && Object.hasOwn(COMPANION_SIZES, v.size)
+        ? (v.size as CompanionSize)
+        : d.size
+  }
+}
+
 export function parseSettings(raw: unknown): Settings {
   const v = root(raw)
   const d = defaultSettings()
@@ -309,7 +340,8 @@ export function parseSettings(raw: unknown): Settings {
     // Types inconnus gardés (widget d'une version plus récente) ; doublons retirés.
     favorites: Array.isArray(v.favorites)
       ? [...new Set(v.favorites.filter(isName))].slice(0, 200)
-      : []
+      : [],
+    companion: parseCompanion(v.companion)
   }
 }
 
