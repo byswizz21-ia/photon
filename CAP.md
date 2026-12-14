@@ -10,8 +10,8 @@ Fait : Îlot vivant (onde, couleurs de la pochette, paroles, molette, dépôt, l
 Fait : vague « Barre » fusionnée dans `integration` le 11/12 : l'îlot devient une barre en verre (haut/bas, hauteur, widgets compacts), vrai verre flouté, aurora multicolore de la pochette, remplacement de la barre des tâches de Windows (Démarrer, apps, secours Ctrl+Alt+Maj+R) ; 388+ tests, build OK
 À tester à la main : la barre combinée (verre + aurora + widgets + apps) avec Spotify, la case « Remplacer la barre des tâches », le bouton Démarrer (ouvre « Rechercher » chez Hugo)
 Prochaine étape : Hugo valide les décisions de la vague Barre (voir Décisions du 11/12), puis fusion dans main et version 1.6.0
-Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md dans main)
-Bloquant : repo privé, l'ami ne peut pas télécharger la release Urgot
+Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, gardé en local : le repo est public)
+Fait : toutes les branches poussées sur GitHub le 14/12 (repo public, pas de release) ; pour reprendre sur un autre PC : cloner puis `git switch integration`
 
 ## Décisions
 
@@ -26,6 +26,7 @@ Bloquant : repo privé, l'ami ne peut pas télécharger la release Urgot
 
 ## Journal
 
+- 2026-12-14 : toutes les branches poussées sur GitHub sans release, pour travailler depuis un autre PC → suite du travail sur `integration`, puis main + 1.6.0.
 - 2026-12-11 : vague Barre relancée après la limite d'usage (4 agents : bar, taskbar, aurora, glass) et fusionnée dans `integration` (conflits « garder les deux », verre posé sur barre/capsules/menu, Démarrer + apps déplacés dans la barre, onde selon le bord) → test à la main, décisions, main + 1.6.0.
 - 2026-12-11 : 3 agents (island-wave, island-music, island-actions) fusionnés dans `integration` (conflits « garder les deux », `islandMusic` de actions renommé `islandPlayer`), 370 tests, rendu combiné vérifié → test à la main du glisser-déposer, design de l'Îlot.
 - 2026-12-11 : `npm run dev:test` (profil de test à part, plugin d'exemple) + menu Debug (îlot, pop-ups système, Claude Code, annonces, barre de jeu) ; test en vrai de `integration` OK, téléphone non testé (réseau Windows « Public ») → commit puis main + 1.6.0.
