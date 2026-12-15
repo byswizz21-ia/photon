@@ -1,0 +1,20 @@
+/* Animate transform and opacity only. */
+:root {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); /* @kind other */
+  /* Damped spring, 12 % overshoot, sampled from a real oscillator */
+  --ease-spring: linear(0, 0.098 5%, 0.318 10%, 0.569 15%, 0.794 20%, 0.963 25%, 1.068 30%, 1.117 35%, 1.125 40%, 1.107 45%, 1.077 50%, 1.046 55%, 1.019 60%, 1 65%, 0.989 70%, 0.984 75%, 0.985 80%, 0.987 85%, 0.991 90%, 0.995 95%, 1); /* @kind other */
+
+  --dur-press: 100ms; /* @kind other */ /* :active scale-down */
+  --dur-press-card: 120ms; /* @kind other */
+  --dur-fast: 150ms; /* @kind other */ /* thumb fade, swatch scale */
+  --dur-reveal: 180ms; /* @kind other */ /* reveal cascade, drawer open */
+  --dur-hover: 200ms; /* @kind other */ /* card glow ring */
+  --dur-fade: 220ms; /* @kind other */ /* profile switch */
+  --dur-light: 280ms; /* @kind other */ /* opening light burst */
+  --dur-spring: 300ms; /* @kind other */ /* button spring return */
+  --dur-fill: 400ms; /* @kind other */ /* meter bar fill */
+  --dur-spring-card: 450ms; /* @kind other */
+
+  --press-scale: 0.97; /* @kind other */
+  --hover-lift: -2px; /* @kind other */
+}

@@ -1,0 +1,64 @@
+/* Photon « lumière » direction: smoked dark glass, luminous accents. Values copied from src/renderer/app.css. */
+:root {
+  /* Base */
+  --bg: #07080b;
+  --text: #f3f4f6;
+  --text-muted: #a3a8b3;
+  --text-faint: #8b909b;
+
+  /* Accent — runtime-themed (auto-extracted from wallpaper, or a manual pick). Default blue. */
+  --accent: #7cc4ff;
+  --on-accent: #07080b; /* #07080b or #ffffff, chosen by WCAG luminance > 0.18 */
+  --glow-secondary: #7a5cff; /* violet second glow; pomodoro pause ring */
+
+  /* Accent presets (Réglages › Couleur d'accent) */
+  --accent-blue: #7cc4ff;
+  --accent-violet: #b69cff;
+  --accent-orange: #ffb86b;
+  --accent-mint: #6ef2c2;
+
+  /* Danger (delete, Bypass, errors) */
+  --danger: #ff4d5e;
+  --danger-text: #ff9aa8;
+  --danger-text-strong: #ff8a96;
+  --danger-border: rgb(255 107 125 / 0.6);
+  --danger-surface: rgb(255 77 94 / 0.12);
+
+  /* Opaque dark surfaces */
+  --surface-chip: #1b1d24; /* remove-badge on cards and tiles */
+  --surface-chip-danger: #2a1d22;
+  --surface-option: #14161d; /* <select> option list */
+  --surface-icon-tile: #0e1015; /* app icon tile */
+  --surface-ring: #0e1016; /* gap ring around a selected swatch */
+
+  /* White/black alpha ladder used for fills on glass */
+  --white-4: rgb(255 255 255 / 0.04);
+  --white-5: rgb(255 255 255 / 0.05);
+  --white-6: rgb(255 255 255 / 0.06);
+  --white-7: rgb(255 255 255 / 0.07);
+  --white-8: rgb(255 255 255 / 0.08);
+  --white-9: rgb(255 255 255 / 0.09);
+  --white-12: rgb(255 255 255 / 0.12);
+  --white-15: rgb(255 255 255 / 0.15);
+  --white-18: rgb(255 255 255 / 0.18);
+  --black-20: rgb(0 0 0 / 0.2);
+  --black-22: rgb(0 0 0 / 0.22);
+  --black-25: rgb(0 0 0 / 0.25);
+  --black-30: rgb(0 0 0 / 0.3);
+
+  /* Lines */
+  --line: rgb(255 255 255 / 0.08);
+  --glass-edge: rgb(255 255 255 / 0.13);
+
+  /* Semantic aliases */
+  --text-body: var(--text);
+  --text-secondary: var(--text-muted);
+  --text-label: var(--text-faint);
+  --surface-hover: var(--white-6);
+  --surface-selected: var(--white-8);
+  --surface-control: var(--white-5);
+  --surface-field: var(--black-20);
+  --surface-accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --border-accent-soft: color-mix(in srgb, var(--accent) 45%, transparent);
+  --border-focus: color-mix(in srgb, var(--accent) 50%, transparent);
+}
