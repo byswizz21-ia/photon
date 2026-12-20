@@ -43,7 +43,7 @@
 
   const MUSIC_TYPES = ['spotify', 'deezer', 'ytmusic', 'soundcloud'] // --- dock --- lecteurs
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
-  const TUCK_DELAY = 600 // ms : barre auto-masquée, elle rentre après ce délai hors d'elle
+  const TUCK_DELAY = 1200 // ms : barre auto-masquée, elle rentre après ce délai hors d'elle
   const EDGE_PX = 3 // souris à moins de ça du bord de l'écran : la barre sort
 
   // Activités sans icône à elles : icône selon leur origine (pop-ups système, src/shared/hud.ts).
@@ -442,10 +442,15 @@
     display: flex;
     justify-content: center;
     pointer-events: none;
-    transition: transform var(--dur-hover) var(--ease-out);
+    transition: transform var(--dur-bar-reveal) var(--ease-out); /* sortie */
   }
 
   /* --- bar --- Barre auto-masquée : tout sort de la fenêtre, côté bord ; la souris traverse. */
+  /* Rentrée plus lente que la sortie, départ et arrivée doux. */
+  .stage.tucked {
+    transition: transform var(--dur-bar-tuck) var(--ease-glide);
+  }
+
   .stage.tucked[data-edge='bottom'] {
     transform: translateY(100%);
   }

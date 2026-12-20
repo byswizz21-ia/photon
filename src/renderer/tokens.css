@@ -351,6 +351,8 @@
   --dur-light: 280ms; /* éclat de lumière à l'ouverture */
   --dur-spring: 300ms; /* retour en ressort des boutons */
   --dur-fill: 400ms; /* remplissage des jauges */
+  --dur-bar-reveal: 420ms; /* barre et dock auto-masqués : sortie */
+  --dur-bar-tuck: 650ms; /* barre et dock auto-masqués : rentrée */
   --dur-spring-card: 450ms;
   --dur-pulse: 1.2s; /* point « Claude réfléchit » */
   --dur-logo-cycle: 10s; /* logo : couleurs qui tournent */
