@@ -15,6 +15,7 @@ Fait : toutes les branches poussées sur GitHub le 14/12 (repo public, pas de re
 
 ## Décisions
 
+- 2026-12-20 : les 3 directions Claude Design du dock gardées en réglage `island.dockLook` (Obsidienne par défaut) au lieu d'en choisir une (Hugo les aime toutes)
 - 2026-12-20 : dock flottant (layout `dock`, branche `island-dock`) inspiré de Lucent Obsidian ; style à refaire par Claude Design (prompt : `claude-design-dock/PROMPT.md` à la racine de ergo-app, non versionné)
 - 2026-12-11 : cocher « Remplacer la barre des tâches » active l'îlot ET le mode barre (Démarrer et apps vivent dans la barre), barre calée sur le bord de l'écran entier
 - 2026-12-11 : verre de l'îlot par défaut = fond d'écran flouté (zéro coût, visible dans OBS) ; « flou réel » en option (rend l'îlot invisible dans les captures)
@@ -27,6 +28,7 @@ Fait : toutes les branches poussées sur GitHub le 14/12 (repo public, pas de re
 
 ## Journal
 
+- 2026-12-20 : dock en 3 styles (dock.css, tokens --dock-*, PhotonButton, widgets sans capsule) → Hugo teste en vrai avec de la musique, puis fusion de `island-dock` dans `integration`.
 - 2026-12-20 : mode Dock (pilule flottante centrée : apps, îlot, widgets), branche `island-dock` depuis `integration` → design Claude Design (verre translucide, widgets sans capsules, bouton Photon), puis l'implémenter.
 - 2026-12-14 : toutes les branches poussées sur GitHub sans release, pour travailler depuis un autre PC → suite du travail sur `integration`, puis main + 1.6.0.
 - 2026-12-11 : vague Barre relancée après la limite d'usage (4 agents : bar, taskbar, aurora, glass) et fusionnée dans `integration` (conflits « garder les deux », verre posé sur barre/capsules/menu, Démarrer + apps déplacés dans la barre, onde selon le bord) → test à la main, décisions, main + 1.6.0.
