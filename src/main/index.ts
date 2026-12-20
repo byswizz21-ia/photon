@@ -43,6 +43,7 @@ import { syncBridge } from './bridge'
 import { loadTiles } from './tiles'
 import { registerMicShortcut } from './mic'
 import { syncWinNotify } from './winnotify'
+import { startCompanion, syncCompanion } from './companion'
 import { applyGameBar } from './gamebar'
 import { stopRecording, syncRecorder } from './recorder'
 import { refreshDesks, startDesks } from './desk'
@@ -109,6 +110,7 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   if ('island' in patch) syncTaskbar() // --- taskbar --- barre de Windows cachée ou rétablie
   if ('windowsNotifications' in patch) syncWinNotify()
   if ('gameBar' in patch) applyGameBar() // --- Barre de jeu ---
+  if ('companion' in patch || 'reduceMotion' in patch) syncCompanion() // compagnon
   refreshTray(activeShortcut)
   send('photon:settings', settings)
   refreshDesks() // widgets sur le bureau : réglages et widgets externes à jour
@@ -174,5 +176,10 @@ if (!app.requestSingleInstanceLock()) {
     applyGameBar() // --- Barre de jeu --- : rien si désactivée
     syncRecorder() // raccourci du widget Enregistrer
     startDesks() // widgets épinglés sur le bureau : fenêtres créées maintenant, puis gardées
+    // Compagnon : calque créé 5 s après le lancement, rien si désactivé
+    startCompanion({
+      update,
+      openSettings: () => void showWindow().then(() => send('photon:openSettings'))
+    })
   })
 }

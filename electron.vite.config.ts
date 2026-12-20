@@ -18,7 +18,8 @@ export default defineConfig({
           toast: 'src/preload/toast.ts',
           island: 'src/preload/island.ts',
           gamebar: 'src/preload/gamebar.ts',
-          recorder: 'src/preload/recorder.ts' // fenêtre cachée de l'enregistrement d'écran
+          recorder: 'src/preload/recorder.ts', // fenêtre cachée de l'enregistrement d'écran
+          companion: 'src/preload/companion.ts' // calque du compagnon (src/main/companion.ts)
         }
       }
     }
@@ -34,7 +35,8 @@ export default defineConfig({
           island: 'src/renderer/island.html',
           gamebar: 'src/renderer/gamebar.html',
           recorder: 'src/renderer/recorder.html',
-          desk: 'src/renderer/desk.html'
+          desk: 'src/renderer/desk.html',
+          companion: 'src/renderer/companion.html'
         }
       }
     }

@@ -8,11 +8,12 @@ Fait : v1.6.0 publiée le 20/12 : `integration` (vagues Îlot, Barre, Dock + wid
 Fait : dock flottant (3 styles), barre des tâches de Photon (épingler, nombre de fenêtres, Maj+clic, icônes cachées), auto-masquage par défaut
 Fait : Photon de Hugo mis à jour (dist\win-unpacked) avec la 1.6.0
 À tester à la main : clics dans les icônes cachées (Lightshot, Wallpaper Engine), clic droit sur une app du dock
-Prochaine étape : ajouter la branche de l'assistant (demande de Hugo)
+En cours : compagnon V0 dans la branche `companion` (design/compagnon/SPEC.md), à tester par Hugo puis version 1.7.0
 Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, gardé en local : le repo est public)
 
 ## Décisions
 
+- 2026-12-20 : compagnon V0 sur l'écran principal seulement, un calque plein écran, lecture des fenêtres par interrogation (250 ms, 33 ms quand une fenêtre bouge) ; un calque par écran et SetWinEventHook plus tard
 - 2026-12-20 : barre et dock masqués automatiquement par défaut (`island.autoHide`) : aucune place réservée, les apps prennent tout l'écran, la souris au bord les sort (demande de Hugo)
 - 2026-12-20 : zone de notification refaite comme RetroBar/Cairo : fenêtre « Shell_TrayWnd » (titre « PhotonTray ») devant celle d'explorer.exe, chaque message retransmis à explorer.exe (rien perdu si Photon s'arrête) ; seulement quand Photon remplace la barre de Windows (barre cachée : son UI Automation ne montre plus rien)
 - 2026-12-20 : les 3 directions Claude Design du dock gardées en réglage `island.dockLook` (Obsidienne par défaut) au lieu d'en choisir une (Hugo les aime toutes)
@@ -28,6 +29,7 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 
 ## Journal
 
+- 2026-12-20 : compagnon V0 (branche `companion` : windows.cs, main/companion.ts, renderer/companion/ body+draw+emotions, Réglages › Compagnon, 9 tests) ; vu posé sur une fenêtre et lancé à la souris, ~0,2 % CPU au repos → Hugo teste (saut vers la fenêtre active, menu clic droit), puis 1.7.0.
 - 2026-12-20 : version 1.6.0 (fusion de integration dans main, tag v1.6.0, dist installé chez Hugo) → branche de l'assistant.
 - 2026-12-20 : auto-masquage de la barre et du dock (Island.svelte, réglage `autoHide`, zones de travail recalculées quand la barre change) → fusion dans main et version 1.6.0.
 - 2026-12-20 : flèche des icônes cachées (src/main/notifyArea.cs/.ts, TrayButton.svelte), Maj+clic = nouvelle fenêtre → Hugo teste clics gauche/droit sur Lightshot, Wallpaper Engine.
