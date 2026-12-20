@@ -15,6 +15,7 @@ Fait : toutes les branches poussées sur GitHub le 14/12 (repo public, pas de re
 
 ## Décisions
 
+- 2026-12-20 : dock flottant (layout `dock`, branche `island-dock`) inspiré de Lucent Obsidian ; style à refaire par Claude Design (prompt : `claude-design-dock/PROMPT.md` à la racine de ergo-app, non versionné)
 - 2026-12-11 : cocher « Remplacer la barre des tâches » active l'îlot ET le mode barre (Démarrer et apps vivent dans la barre), barre calée sur le bord de l'écran entier
 - 2026-12-11 : verre de l'îlot par défaut = fond d'écran flouté (zéro coût, visible dans OBS) ; « flou réel » en option (rend l'îlot invisible dans les captures)
 - 2026-12-11 : widgets de la barre propres à chaque profil (champ `bar` du widget), seulement ceux dont le manifest a `bar`
@@ -26,6 +27,7 @@ Fait : toutes les branches poussées sur GitHub le 14/12 (repo public, pas de re
 
 ## Journal
 
+- 2026-12-20 : mode Dock (pilule flottante centrée : apps, îlot, widgets), branche `island-dock` depuis `integration` → design Claude Design (verre translucide, widgets sans capsules, bouton Photon), puis l'implémenter.
 - 2026-12-14 : toutes les branches poussées sur GitHub sans release, pour travailler depuis un autre PC → suite du travail sur `integration`, puis main + 1.6.0.
 - 2026-12-11 : vague Barre relancée après la limite d'usage (4 agents : bar, taskbar, aurora, glass) et fusionnée dans `integration` (conflits « garder les deux », verre posé sur barre/capsules/menu, Démarrer + apps déplacés dans la barre, onde selon le bord) → test à la main, décisions, main + 1.6.0.
 - 2026-12-11 : 3 agents (island-wave, island-music, island-actions) fusionnés dans `integration` (conflits « garder les deux », `islandMusic` de actions renommé `islandPlayer`), 370 tests, rendu combiné vérifié → test à la main du glisser-déposer, design de l'Îlot.
