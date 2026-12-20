@@ -242,9 +242,13 @@
 }
 
 .stage.dock.merged[data-look] > .pill.hit.glass-surface {
-  min-width: var(--dock-isle-merged-w);
   max-width: none;
   gap: 18px;
+}
+
+/* Largeur fixe seulement avec des paroles ; sans paroles, la capsule suit le titre (pas de vide). */
+.stage.dock.merged[data-look] > .pill.hit.glass-surface:has(.seg.sung) {
+  min-width: var(--dock-isle-merged-w);
 }
 
 /* Les paroles prennent la place libre, le titre et l'artiste ont plus de largeur. */
@@ -257,16 +261,9 @@
   max-width: 180px;
 }
 
-/* Sans paroles : titre et artiste prennent toute la capsule, pochette au bout. */
-.stage.dock.merged[data-look] > .pill:not(:has(.seg.sung)) .now {
-  flex: 1 1 auto;
-}
-
+/* Sans paroles : le titre a plus de place avant d'être coupé. */
 .stage.dock.merged[data-look] > .pill:not(:has(.seg.sung)) .now .meta {
-  flex: 1 1 auto;
-  max-width: none;
-  align-items: flex-start;
-  text-align: left;
+  max-width: 220px;
 }
 
 /* Goutte : paroles calées à gauche, comme la maquette. */
