@@ -7,6 +7,7 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 Fait : v1.6.0 publiée le 20/12 (îlot, barre, dock, barre des tâches de Photon)
 Fait : dock v2 (visualiseur Obsidienne, lecteur éclairé, capsule îlot + lecteur pour Goutte et Horizon, carte du survol en verre du dock) et compagnon V0 fusionnés dans main
 À tester à la main : compagnon (saut vers la fenêtre active, menu clic droit), visualiseur sur la vraie musique, clic paroles
+Fait : dock au langage de la maquette « Dock Photon » (widgets, couleurs de pochette, lecteur) et verre adapté aux fonds d'écran clairs, dans main (non poussé)
 Fait : version 1.7.0 dans main, installée chez Hugo
 Prochaine étape : tag v1.7.0 et release GitHub après le test de Hugo
 Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, gardé en local : le repo est public)
@@ -28,9 +29,12 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 - 2026-12-11 : onde de l'Îlot dessinée sur un canvas, seule exception à « animations sur transform/opacity » (pas de mise en page, s'arrête au silence)
 - 2026-12-11 : menu Debug dans la zone de notification seulement en dev ou avec `--photon-debug` (`--debug` est pris par Electron/Node et l'empêche de démarrer)
 - 2026-11-19 : micro coupé sans raccourci par défaut ni repli (un raccourci global pris en silence vole la touche à Teams, VS Code…)
+- 2026-12-20 : fond clair détecté par la luminance moyenne du fond derrière la fenêtre (seuil 0,6, `data-backdrop` sur la racine) ; Obsidienne et Horizon gardent un verre fumé en `multiply`, Goutte passe au texte sombre avec un accent bleu fixe (les accents du thème sont trop clairs sur ce verre). Une couleur du verre choisie par l'utilisateur garde le mélange normal.
+- 2026-12-20 : widgets du dock restylés en CSS seulement (dock.css), sans toucher aux composants Bar* : la grille 2 lignes ne s'applique qu'aux widgets avec libellé.
 
 ## Journal
 
+- 2026-12-20 : retouches de la maquette « Dock Photon » vérifiées et finies (widgets, couleurs `--island-deep-*`, lecteur Obsidienne, Goutte coupée à sa case, Horizon en fondu, fond clair) ; corrigés : formatage, carte du survol sur fond clair, grille de Réseau/Pomodoro, ordre des widgets Horizon ; `brightness` testée dans src/shared/glass.ts → Hugo teste, puis push et release 1.7.0.
 - 2026-12-20 : version 1.7.0 (fusion de `island-dock` et `companion` dans main, dist installé chez Hugo) → Hugo teste le compagnon et le dock v2, puis tag v1.7.0 et release GitHub.
 - 2026-12-20 : dock v2 (design « Dock Photon 2 ») : DockViz.svelte, lecteur Obsidienne restylé, carte du survol en verre du dock, auto-masquage plus doux, verre Goutte/Horizon réparé, îlot fusionné Goutte/Horizon, pochette de l'îlot en 80 px, noms d'exe avec « ! » acceptés, dev:test ne ré-affiche plus la barre de Windows → tester sur la vraie musique, puis 1.7.0.
 - 2026-12-20 : compagnon V0 (branche `companion` : windows.cs, main/companion.ts, renderer/companion/ body+draw+emotions, Réglages › Compagnon, 9 tests) ; vu posé sur une fenêtre et lancé à la souris, ~0,2 % CPU au repos → Hugo teste (saut vers la fenêtre active, menu clic droit), puis 1.7.0.

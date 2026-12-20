@@ -21,11 +21,17 @@
   et liseré que le look choisi).
 - Barre et dock auto-masqués : sortie et rentrée plus douces, la barre attend un peu plus avant
   de rentrer.
+- Widgets du dock au langage de la maquette : valeur avant libellé (« 4 % CPU »), icône
+  d'horloge ; Obsidienne icône à gauche, Horizon grands chiffres fins. Apps ouvertes marquées
+  d'un point. Couleurs de pochette plus profondes (plus de pastels laiteux).
+- Fond d'écran clair : le dock le détecte. Obsidienne et Horizon gardent un verre fumé, Goutte
+  passe au texte sombre.
 
 ### Corrigé
 
 - Docks Goutte et Horizon sans couleur de verre choisie : le verre (flou, reflet, liseré)
   disparaissait.
+- Dock Goutte : titre et artiste ne débordent plus sur les paroles ni sur les apps.
 - Les règles d'îlot par app acceptent les noms d'exe avec des caractères comme « ! » (osu!.exe).
 
 ## 1.6.0 · 20 décembre 2026
