@@ -170,6 +170,7 @@
     class:tinted={live.tinted}
     class:docked={bar}
     class:dock={view.layout === 'dock'}
+    data-look={view.layout === 'dock' ? view.dockLook : undefined}
     data-mode={view.mode}
     data-edge={view.edge}
     style:--bar-h="{view.height}px"

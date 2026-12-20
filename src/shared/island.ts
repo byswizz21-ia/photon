@@ -45,6 +45,7 @@ export interface IslandView {
   lyrics: IslandLyrics | null // paroles synchronisées du morceau (réglage « Paroles en direct »)
   // --- bar ---
   layout: IslandSettings['layout']
+  dockLook: IslandSettings['dockLook']
   edge: IslandSettings['edge']
   height: number // px, hauteur de la barre
 }

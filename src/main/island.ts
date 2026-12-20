@@ -229,6 +229,7 @@ async function tick(): Promise<void> {
       image: settings().image && `photon://images/${settings().image}`, // --- actions ---
       // --- bar ---
       layout: dockMode() ? 'dock' : barMode() ? 'bar' : 'island',
+      dockLook: settings().dockLook,
       edge: settings().edge,
       height: settings().height,
       ...islandMusic(music && musicTrack, musicService)

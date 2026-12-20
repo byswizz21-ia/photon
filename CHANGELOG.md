@@ -42,10 +42,13 @@
     à la poignée, retirer. **Glisse une image depuis l'Explorateur sur la barre** : elle devient
     un widget Image à l'endroit du dépôt. Un widget qui plante n'affiche son erreur que dans sa
     capsule. La barre est enregistrée dans le profil, à côté de la grille.
-  - **Dock** (Réglages › Îlot › Affichage : Dock) : grande pilule de verre qui flotte au-dessus
-    du bord de l'écran, à la largeur de son contenu : Démarrer et tes apps (épinglées dans
-    Réglages › Barre des tâches, plus celles qui sont ouvertes), l'îlot, puis tes widgets en
-    capsules. La barre de Windows reste en place, sauf si tu la remplaces. Distance du bord réglable.
+  - **Dock** (Réglages › Îlot › Affichage : Dock) : grande pilule de verre translucide qui flotte
+    au-dessus du bord de l'écran, à la largeur de son contenu : bouton Photon (le logo fait un tour
+    au survol, clic : ouvre Photon), tes apps (épinglées dans Réglages › Barre des tâches, plus
+    celles qui sont ouvertes, grossies au survol), l'îlot, puis tes widgets posés à même le verre,
+    sans capsule. Trois styles au choix : **Obsidienne** (verre fumé, îlot en creux), **Goutte**
+    (verre clair et bombé, îlot en goutte aux couleurs de la pochette), **Horizon** (ligne de
+    lumière, grands chiffres). La barre de Windows reste en place, sauf si tu la remplaces.
 - **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur
   127.0.0.1, avec un jeton. `POST /notify` affiche une notification, `POST /tile` remplit le
   nouveau widget **Tuiles**. Exemple PowerShell prêt à copier.

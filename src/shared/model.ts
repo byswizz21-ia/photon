@@ -74,6 +74,7 @@ export interface IslandSettings {
   // pilule seule, barre en verre sur tout le bord, ou dock : grande pilule flottante centrée
   // (apps et widgets dedans)
   layout: 'island' | 'bar' | 'dock'
+  dockLook: 'obsidian' | 'drop' | 'horizon' // look du dock : Obsidienne, Goutte, Horizon
   edge: BarEdge // bord de la barre
   height: number // px, hauteur de la barre (BAR_HEIGHT)
   // --- glass ---
@@ -100,6 +101,7 @@ export const defaultIsland = (): IslandSettings => ({
   lyrics: 'auto',
   // --- bar ---
   layout: 'island',
+  dockLook: 'obsidian',
   edge: 'bottom',
   height: BAR_HEIGHT.default,
   // --- glass ---
@@ -143,6 +145,7 @@ function parseIsland(v: unknown): IslandSettings {
     lyrics: oneOf(v.lyrics, ['auto', 'on', 'off'], d.lyrics),
     // --- bar ---
     layout: oneOf(v.layout, ['island', 'bar', 'dock'], d.layout),
+    dockLook: oneOf(v.dockLook, ['obsidian', 'drop', 'horizon'], d.dockLook),
     edge: oneOf(v.edge, ['top', 'bottom'], d.edge),
     height: int(v.height, BAR_HEIGHT.min, BAR_HEIGHT.max, d.height),
     // --- glass ---

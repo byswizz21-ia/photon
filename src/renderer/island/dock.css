@@ -1,0 +1,162 @@
+/* Dock (Réglages › Îlot › Affichage : Dock) : un seul objet de verre, sans capsule par widget.
+   Trois looks (Obsidienne, Goutte, Horizon) posés par data-look sur la scène de l'îlot
+   (Island.svelte) ; valeurs : tokens --dock-* (tokens.css). Les sélecteurs sont longs exprès :
+   ils passent devant les styles des composants (Bar, AppsStrip, BarCapsule, Island). */
+
+/* --- Verre : les couches de glass.css, réglées par look --- */
+[data-look] .strip.dock {
+  --island-glass-fill: var(--dock-tint);
+  --island-glass-sheen: var(--dock-sheen);
+  --island-glass-edge: var(--dock-edge);
+  --island-glass-rim: var(--dock-rim);
+  --island-glass-shadow: var(--dock-shadow);
+  gap: 12px;
+  border-radius: var(--dock-radius);
+}
+
+/* Contenu au-dessus du reflet et de la ligne d'horizon. */
+[data-look] .strip.dock > * {
+  position: relative;
+}
+
+/* --- Bouton Photon --- */
+[data-look] .strip.dock .photon {
+  margin-right: 2px;
+  border-radius: var(--dock-photon-radius);
+  background: var(--dock-photon-bg);
+  box-shadow: var(--dock-photon-shadow);
+}
+
+/* --- Apps : à même le verre, grossissement au survol façon macOS --- */
+[data-look] .strip.dock .start .strip.tb {
+  height: auto;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+[data-look] .strip.dock .tb .app {
+  width: var(--dock-app);
+  height: var(--dock-app);
+  border-radius: var(--radius-icon);
+  transform-origin: 50% 100%;
+  transition: transform var(--dur-spring) var(--ease-spring);
+}
+
+[data-look] .strip.dock .tb .app::before {
+  inset: -6px;
+  border-radius: 50%;
+  background: var(--dock-app-halo);
+  opacity: 0;
+}
+
+[data-look] .strip.dock .tb .app.active::before {
+  opacity: 1;
+}
+
+[data-look] .strip.dock .tb .app img,
+[data-look] .strip.dock .tb .app .letter {
+  width: var(--dock-app-img);
+  height: var(--dock-app-img);
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.28));
+}
+
+[data-look] .strip.dock .tb .app:hover {
+  transform: translateY(-3px) scale(1.2);
+}
+
+[data-look] .strip.dock .tb .app:hover + .app,
+[data-look] .strip.dock .tb .app:has(+ .app:hover) {
+  transform: translateY(-1px) scale(1.08);
+}
+
+[data-look] .strip.dock .tb .app:active {
+  transform: scale(0.95);
+}
+
+/* Repère : point sous une app ouverte, trait lumineux sous celle au premier plan. */
+[data-look] .strip.dock .tb .app .mark {
+  bottom: -6px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  background: var(--dock-mark);
+  transform: none;
+}
+
+[data-look] .strip.dock .tb .app.active .mark {
+  width: var(--dock-mark-active-w);
+  height: 3px;
+  margin-left: calc(var(--dock-mark-active-w) / -2);
+  background: var(--dock-mark-active);
+  box-shadow: var(--dock-mark-glow);
+}
+
+/* Séparateur entre les apps et l'îlot : Obsidienne seulement. */
+[data-look] .strip.dock .sep {
+  display: none;
+}
+
+[data-look='obsidian'] .strip.dock .sep {
+  display: block;
+  width: 1px;
+  height: 26px;
+  margin-left: 8px;
+  background: var(--dock-sep);
+}
+
+/* --- Widgets : à même le verre, icône, valeur forte, libellé discret --- */
+[data-look] .strip.dock .widgets {
+  gap: 0;
+}
+
+[data-look] .strip.dock .cap .line {
+  text-shadow: var(--island-glass-text-shadow);
+}
+
+/* Lecteur : titre et artiste plafonnés (le widget prend la largeur de son contenu). */
+[data-look] .strip.dock .cap .names {
+  max-width: 160px;
+}
+
+[data-look] .strip.dock .cap .line .num {
+  font-size: var(--dock-num-size);
+  font-weight: var(--dock-num-weight);
+  letter-spacing: -0.01em;
+}
+
+/* --- Îlot dans sa case : creux (Obsidienne), goutte colorée (Goutte), lavis (Horizon) --- */
+.stage.dock[data-look] > .pill.hit.glass-surface {
+  border-color: transparent;
+  border-radius: var(--dock-isle-radius);
+  background: var(--dock-isle-bg);
+  box-shadow: var(--dock-isle-shadow);
+}
+
+/* --- Horizon : ligne de lumière en bas du verre, halo sous le bouton Photon --- */
+[data-look='horizon'] .strip.dock::before,
+[data-look='horizon'] .strip.dock::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+[data-look='horizon'] .strip.dock::before {
+  inset: 0;
+  border-radius: inherit;
+  background: var(--dock-glow);
+}
+
+[data-look='horizon'] .strip.dock::after {
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 1.5px;
+  background: var(--dock-line);
+}
+
+[data-look='horizon'] .strip.dock .tb .app .mark {
+  bottom: calc((var(--dock-app) - var(--bar-h)) / 2); /* posé sur la ligne d'horizon */
+}

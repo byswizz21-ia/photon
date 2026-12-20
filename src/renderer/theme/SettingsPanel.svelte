@@ -766,6 +766,22 @@
           <small>Crayon au bout de la barre : ajouter, ranger et élargir des widgets</small>
         {/if}
       </div>
+      {#if island.layout === 'dock'}
+        <div class="field">
+          <span class="line" aria-hidden="true">Style</span>
+          {@render segmented(
+            'Style du dock',
+            'dockLook',
+            [
+              ['obsidian', 'Obsidienne'],
+              ['drop', 'Goutte'],
+              ['horizon', 'Horizon']
+            ],
+            island.dockLook,
+            (id) => patchIsland({ dockLook: id === 'drop' || id === 'horizon' ? id : 'obsidian' })
+          )}
+        </div>
+      {/if}
       {#if island.layout !== 'island'}
         <div class="field">
           <span class="line" aria-hidden="true">Bord</span>

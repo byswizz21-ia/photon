@@ -58,8 +58,8 @@
   /* Pochette en disque, bord à bord de la capsule. */
   .art {
     flex: none;
-    width: calc(100cqh - 10px);
-    height: calc(100cqh - 10px);
+    width: calc(var(--cap-h, 100cqh) - 10px); /* --cap-h : Bar.svelte */
+    height: calc(var(--cap-h, 100cqh) - 10px);
     display: grid;
     place-items: center;
     margin-left: -9px;

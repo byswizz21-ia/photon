@@ -2,6 +2,7 @@
 import { mount } from 'svelte'
 import '../app.css'
 import './glass.css' // --- glass ---
+import './dock.css' // --- dock ---
 import { startGlass } from './glass' // --- glass ---
 import { app } from '../state.svelte'
 import Island from './Island.svelte'

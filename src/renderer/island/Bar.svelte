@@ -10,6 +10,7 @@
   import type { TaskbarApp } from '../../shared/taskbar' // --- taskbar ---
   import AppsStrip from './AppsStrip.svelte' // --- taskbar ---
   import StartButton from './StartButton.svelte' // --- taskbar ---
+  import PhotonButton from './PhotonButton.svelte' // --- dock ---
   import CheckIcon from 'phosphor-svelte/lib/CheckIcon'
   import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon'
   import PlusIcon from 'phosphor-svelte/lib/PlusIcon'
@@ -262,8 +263,15 @@
   ondrop={dropFiles}
 >
   <div class="start">
-    <!-- --- taskbar --- Démarrer et apps, quand Photon remplace la barre de Windows. -->
-    {#if taskbarApps}<StartButton /><AppsStrip apps={taskbarApps} below={edge === 'top'} />{/if}
+    {#if dock}
+      <!-- --- dock --- Bouton Photon, puis apps épinglées et ouvertes. -->
+      <PhotonButton />
+      {#if taskbarApps}<AppsStrip apps={taskbarApps} below={edge === 'top'} />{/if}
+      <span class="sep" aria-hidden="true"></span>
+    {:else if taskbarApps}
+      <!-- --- taskbar --- Démarrer et apps, quand Photon remplace la barre de Windows. -->
+      <StartButton /><AppsStrip apps={taskbarApps} below={edge === 'top'} />
+    {/if}
   </div>
   {#if dock}<div class="slot" bind:this={slot} aria-hidden="true"></div>{/if}
   <div class="right">
@@ -275,6 +283,7 @@
           manifest={widgets[widget.type]!}
           width={item.width}
           {editing}
+          fit={dock}
           dragged={drag?.id === item.id}
           shift={drag?.id === item.id ? drag.shift : 0}
           onsave={(settings) => saveSettings(widget.id, settings)}

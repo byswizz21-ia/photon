@@ -15,6 +15,7 @@
     manifest,
     width,
     editing,
+    fit = false,
     dragged,
     shift,
     onsave,
@@ -26,6 +27,7 @@
     manifest: WidgetManifest
     width: number
     editing: boolean
+    fit?: boolean // dock : largeur du contenu (pas de poignée de largeur)
     dragged: boolean
     shift: number // px : décalage de la capsule saisie (transform)
     onsave: (settings: WidgetSettings) => void
@@ -52,12 +54,14 @@
 </script>
 
 <div
-  class="cap glass-surface"
+  class="cap"
+  class:glass-surface={!fit}
   use:glass
   class:editing
   class:dragged
   data-id={widget.id}
-  style:width="{width}px"
+  class:fit
+  style:width={fit ? undefined : `${width}px`}
   style:transform={shift ? `translateX(${shift}px)` : undefined}
   aria-label={manifest.name}
   role="group"
@@ -76,7 +80,7 @@
       {/snippet}
     </svelte:boundary>
   </div>
-  {#if editing}
+  {#if editing && !fit}
     <span
       class="grip"
       role="separator"
@@ -87,6 +91,8 @@
         onresize(event)
       }}
     ></span>
+  {/if}
+  {#if editing}
     <button
       type="button"
       class="remove"
@@ -120,6 +126,12 @@
     container-type: size;
     overflow: hidden;
     border-radius: inherit;
+  }
+
+  /* --- dock --- Sans verre propre : le widget vit dans le verre du dock, à la largeur de son
+     contenu (un conteneur de taille l'écraserait à 0). */
+  .fit .content {
+    container-type: normal;
   }
 
   .editing {
