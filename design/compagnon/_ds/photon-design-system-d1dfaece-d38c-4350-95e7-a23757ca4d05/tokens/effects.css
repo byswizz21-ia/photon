@@ -1,0 +1,50 @@
+/* Glass, radii, shadows. The glass recipe is the brand. */
+:root {
+  --glass: 0.5; /* @kind other */ /* glass opacity, theme 0..1 */
+  --blur: 48px; /* @kind other */ /* glass blur, theme 0..120 */
+  --panel-bg: rgb(16 18 24 / var(--glass));
+  --menu-bg: rgb(20 22 29 / 0.6);
+  --drawer-bg: rgb(14 16 22 / 0.6);
+  --popover-bg: rgb(16 18 24 / 0.86); /* command results, Claude answer */
+
+  /* Apple-style glass: diagonal sheen, bright top rim, edge brighter than fill */
+  --glass-sheen: linear-gradient(165deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.03) 38%, rgb(255 255 255 / 0.015)); /* @kind other */
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 -1px 0 rgb(255 255 255 / 0.05); /* @kind shadow */
+  --glass-filter: blur(var(--blur)) saturate(1.7); /* @kind other */
+  --glass-filter-menu: blur(24px) saturate(1.7); /* @kind other */
+  --glass-filter-drawer: blur(30px) saturate(1.7); /* @kind other */
+
+  /* Radii */
+  --radius-panel: 28px; /* = radius + 8 */
+  --radius: 20px; /* widget card, theme 0..40 */
+  --radius-popover: 18px;
+  --radius-tile: 16px;
+  --radius-composer: 16px;
+  --radius-menu: 14px;
+  --radius-bubble: 14px;
+  --radius-row: 12px;
+  --radius-select: 12px;
+  --radius-input: 10px;
+  --radius-menu-item: 10px;
+  --radius-icon: 9px;
+  --radius-pre: 8px;
+  --radius-kbd: 6px;
+  --radius-check: 6px;
+  --radius-bar: 4px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-card: var(--glass-rim), 0 10px 30px -14px rgb(0 0 0 / 0.55);
+  --shadow-menu: var(--glass-rim), 0 16px 40px -16px rgb(0 0 0 / 0.6);
+  --shadow-popover: var(--glass-rim), 0 24px 60px -20px rgb(0 0 0 / 0.7);
+  --shadow-panel: var(--glass-rim), 0 40px 100px -30px rgb(0 0 0 / 0.65);
+  --shadow-art: 0 10px 24px -12px rgb(0 0 0 / 0.7);
+  --glow-card: 0 0 40px -12px var(--accent);
+  --glow-bar: 0 0 10px var(--accent);
+  --glow-dot: 0 0 8px var(--accent);
+  --halo-bypass: inset 0 0 0 1px rgb(255 77 94 / 0.55), inset 0 0 120px -40px rgb(255 77 94 / 0.5); /* @kind shadow */
+
+  /* Focus */
+  --focus-ring: 2px solid var(--accent); /* @kind other */
+  --focus-offset: 2px;
+}

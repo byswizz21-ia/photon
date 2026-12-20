@@ -3,3 +3,4 @@ dist/
 node_modules/
 package-lock.json
 PROMPT-V1.md
+design/

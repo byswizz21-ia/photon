@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <title>Photon · Compagnon de bureau</title>
+  <link rel="stylesheet" href="_ds/photon-design-system-d1dfaece-d38c-4350-95e7-a23757ca4d05/tokens/fonts.css">
+  <link rel="stylesheet" href="_ds/photon-design-system-d1dfaece-d38c-4350-95e7-a23757ca4d05/tokens/colors.css">
+  <link rel="stylesheet" href="_ds/photon-design-system-d1dfaece-d38c-4350-95e7-a23757ca4d05/tokens/typography.css">
+  <link rel="stylesheet" href="_ds/photon-design-system-d1dfaece-d38c-4350-95e7-a23757ca4d05/tokens/spacing.css">
+  <link rel="stylesheet" href="_ds/photon-design-system-d1dfaece-d38c-4350-95e7-a23757ca4d05/tokens/effects.css">
+  <link rel="stylesheet" href="_ds/photon-design-system-d1dfaece-d38c-4350-95e7-a23757ca4d05/tokens/motion.css">
+  <link rel="stylesheet" href="_ds/photon-design-system-d1dfaece-d38c-4350-95e7-a23757ca4d05/tokens/base.css">
+  <link rel="stylesheet" href="_ds/photon-design-system-d1dfaece-d38c-4350-95e7-a23757ca4d05/styles.css">
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+  <script src="_ds/photon-design-system-d1dfaece-d38c-4350-95e7-a23757ca4d05/_ds_bundle.js"></script>
+  <script src="companion.js"></script>
+  <style>
+    html, body { margin: 0; background: #07080b; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--text); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { border-radius: 3px; background: rgb(255 255 255 / 0.18); }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-button { display: none; }
+  </style>
+</helmet>
+
+<div ref="{{ rootRef }}" style="box-sizing:border-box;min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:14px;-webkit-font-smoothing:antialiased">
+<div style="--accent: {{ accent }}">
+<main style="box-sizing:border-box;max-width:1520px;margin:0 auto;padding:48px 32px 120px;display:flex;flex-direction:column;gap:72px">
+
+  <header style="display:flex;flex-direction:column;gap:20px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:18px;font-weight:600;letter-spacing:-0.01em">Photon</span>
+      <span style="color:var(--text-faint)">›</span>
+      <span style="font-size:13px;color:var(--text-muted)">Compagnon de bureau</span>
+    </div>
+    <h1 style="margin:0;font-size:40px;font-weight:600;letter-spacing:-0.02em;line-height:1.1;text-wrap:balance">Planche des états du compagnon</h1>
+    <p style="margin:0;max-width:780px;font-size:15px;line-height:1.55;color:var(--text-muted);text-wrap:pretty">Un photon de lumière de 40 px posé sur le bord haut des fenêtres de Windows 11, hors de l’app. Tout passe par la déformation du corps, les yeux et la lumière. Chaque case joue son état en direct ; sa fiche donne les pistes à reproduire en canvas 2D.</p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr));gap:16px;margin-top:8px">
+      <div style="display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--white-4)">
+        <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-faint)">Repères</span>
+        <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.45;color:var(--text-muted)">
+          <li><span style="color:var(--text)">R</span> = rayon du corps : 16, 20 ou 28 px (tailles 32, 40, 56). Les px sont donnés pour R = 20 ; multiplier par R / 20.</li>
+          <li><span style="color:var(--text)">Position</span> : point de contact bas-centre, relatif au point de départ, Y vers le bas.</li>
+          <li><span style="color:var(--text)">Regard</span> −1…1 : décalage des yeux × 0,16 R en X, × 0,13 R en Y.</li>
+          <li><span style="color:var(--text)">Transform et opacité seulement</span> : teintes et formes d’yeux sont des calques en fondu.</li>
+        </ul>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--white-4)">
+        <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-faint)">Lire une fiche</span>
+        <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.45;color:var(--text-muted)">
+          <li><span style="font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:12px;color:var(--text)">140 : 0,78</span> : à 140 ms, la valeur vaut 0,78.</li>
+          <li><span style="font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:12px;color:var(--text)">→sortie 140 : 0,78</span> : la courbe « sortie » mène de la clé précédente à celle-ci. Deux clés égales : valeur tenue.</li>
+          <li>t en ms depuis le début de l’état. La frise sous chaque scène suit la lecture.</li>
+          <li>« Contexte de la démo » : fenêtres et curseur de la scène, à ne pas coder.</li>
+        </ul>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--white-4)">
+        <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-faint)">Courbes</span>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <sc-for list="{{ legend }}" as="c" hint-placeholder-count="10">
+            <div style="display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;font-size:12px;line-height:1.4">
+              <span style="color:var(--text)">{{ c.label }}</span>
+              <span style="color:var(--text-muted);font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:11px">{{ c.def }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section data-screen-label="0 En situation" style="display:flex;flex-direction:column;gap:24px">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-faint)">Section 0</span>
+      <h2 style="margin:0;font-size:30px;font-weight:600;letter-spacing:-0.01em">En situation</h2>
+      <p style="margin:0;max-width:720px;font-size:14px;line-height:1.5;color:var(--text-muted)">Posé sur la barre de titre d’une fenêtre, sur un fond sombre puis clair. Bouge la souris : il te suit des yeux.</p>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:20px">
+      <figure style="margin:0;display:flex;flex-direction:column;gap:10px;min-width:0">
+        <canvas data-cell="hero-dark" data-state="pose" data-scene="hero" data-theme="dark" width="560" height="320" style="display:block;width:560px;max-width:100%;height:auto;border-radius:16px;box-shadow:0 0 0 1px var(--line)"></canvas>
+        <figcaption style="font-size:12px;color:var(--text-muted)">Fond d’écran sombre, fenêtres en mode sombre</figcaption>
+      </figure>
+      <figure style="margin:0;display:flex;flex-direction:column;gap:10px;min-width:0">
+        <canvas data-cell="hero-light" data-state="pose" data-scene="hero" data-theme="light" width="560" height="320" style="display:block;width:560px;max-width:100%;height:auto;border-radius:16px;box-shadow:0 0 0 1px var(--line)"></canvas>
+        <figcaption style="font-size:12px;color:var(--text-muted)">Fond d’écran clair, fenêtres en mode clair</figcaption>
+      </figure>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--white-4);min-width:0">
+        <h3 style="margin:0;font-size:15px;font-weight:600;letter-spacing:-0.01em">Tailles</h3>
+        <canvas data-cell="sizes" data-state="pose" data-scene="sizes" data-special="sizes" width="440" height="190" style="display:block;width:440px;max-width:100%;height:auto;border-radius:12px"></canvas>
+        <div style="display:grid;grid-template-columns:repeat(3, 1fr);width:440px;max-width:100%;text-align:center;font-size:12px;color:var(--text-muted)">
+          <span><span style="color:var(--text)">Petit</span> · 32 px · R 16</span>
+          <span><span style="color:var(--text)">Moyen</span> · 40 px · R 20</span>
+          <span><span style="color:var(--text)">Grand</span> · 56 px · R 28</span>
+        </div>
+      </div>
+      <div style="flex:1;min-width:min(100%, 560px);display:flex;flex-wrap:wrap;gap:20px;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--white-4)">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <h3 style="margin:0;font-size:15px;font-weight:600;letter-spacing:-0.01em">Anatomie, à 4×</h3>
+          <canvas data-cell="anatomy" data-state="pose" data-scene="anatomy" width="280" height="280" style="display:block;width:280px;height:280px;border-radius:12px"></canvas>
+        </div>
+        <ol style="flex:1;min-width:260px;margin:0;padding-left:20px;display:flex;flex-direction:column;gap:7px;font-size:12px;line-height:1.45;color:var(--text-muted)">
+          <li><span style="color:var(--text)">Traînée</span> : 6 échos du corps, sans yeux, quand il dépasse 450 px/s.</li>
+          <li><span style="color:var(--text)">Halo</span> : dégradé radial de rayon 2,3 R, accent 70 % → 22 % (36 %) → 0 (68 %). Intensité = opacité.</li>
+          <li><span style="color:var(--text)">Halos teintés</span> : même dégradé en orange #FFB86B et rouge #FF4D5E.</li>
+          <li><span style="color:var(--text)">Éclair</span> : anneau de 1,5 px accent (Surpris).</li>
+          <li><span style="color:var(--text)">Corps</span> : disque R, dégradé radial de 1,78 R centré sur le reflet (−0,24 R ; −0,28 R) : blanc → accent 35 % (14 %) → accent (48 %) → accent assombri de 28 % (100 %). Même recette que le point du logo.</li>
+          <li><span style="color:var(--text)">Corps teinté</span> : même disque en orange ou rouge ; son opacité est la piste « Teinte ».</li>
+          <li><span style="color:var(--text)">Yeux</span> #07080B, quatre calques : ouverts (capsule 0,25 × 0,40 R), arc ∩, trait ◡, croix. Écart ±0,31 R, centre Y −0,04 R, trait 0,085 R. Ils suivent l’échelle du corps à 45 %.</li>
+          <li><span style="color:var(--text)">Étincelle</span> : point de 0,12 R sur une orbite de 1,45 R (Réfléchit).</li>
+          <li><span style="color:var(--text)">« z »</span> : Satoshi 600, 0,55 R (Endormi).</li>
+          <li><span style="color:var(--text)">Lumière portée</span> : ellipse accent 1,8 × 0,68 R sur le bord de la fenêtre, qui s’éteint à 50 px de hauteur.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <sc-for list="{{ sections }}" as="sec" hint-placeholder-count="3">
+    <section data-screen-label="{{ sec.label }}" style="display:flex;flex-direction:column;gap:24px">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-faint)">Section {{ sec.n }}</span>
+        <h2 style="margin:0;font-size:30px;font-weight:600;letter-spacing:-0.01em">{{ sec.title }}</h2>
+        <p style="margin:0;max-width:760px;font-size:14px;line-height:1.5;color:var(--text-muted);text-wrap:pretty">{{ sec.intro }}</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, {{ sec.minCol }}), 1fr));gap:20px;align-items:start">
+        <sc-for list="{{ sec.cells }}" as="cell" hint-placeholder-count="4">
+          <article data-cellroot="{{ cell.id }}" style="display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--white-4);min-width:0;content-visibility:auto;contain-intrinsic-size:auto 900px">
+            <header style="display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
+                <span style="font-size:12px;color:var(--text-faint);font-variant-numeric:tabular-nums">{{ cell.n }}</span>
+                <h3 style="margin:0;font-size:16px;font-weight:600;letter-spacing:-0.01em">{{ cell.name }}</h3>
+                <span style="margin-left:auto;padding:2px 9px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--text-muted);white-space:nowrap">{{ cell.modeLabel }}</span>
+              </div>
+              <p style="margin:0;font-size:12px;line-height:1.45;color:var(--text-muted)"><span style="color:var(--text-faint)">Déclencheur · </span>{{ cell.trig }}</p>
+            </header>
+
+            <div style="position:relative;align-self:center;width:{{ cell.W }}px;height:{{ cell.H }}px;max-width:100%;overflow:hidden;border-radius:12px;background:#0b0d12">
+              <canvas data-cell="{{ cell.id }}" width="{{ cell.W }}" height="{{ cell.H }}" style="display:block;width:{{ cell.W }}px;height:{{ cell.H }}px"></canvas>
+
+              <sc-if value="{{ cell.isBubble }}">
+                <div data-d="bubble" style="position:absolute;left:104px;bottom:110px;width:340px;box-sizing:border-box;padding:12px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--glass-edge);border-radius:14px;background:var(--glass-sheen), rgb(20 22 29 / 0.6);backdrop-filter:blur(24px) saturate(1.7);-webkit-backdrop-filter:blur(24px) saturate(1.7);box-shadow:var(--shadow-menu);font-size:13px;line-height:1.5;color:var(--text);transform-origin:20px calc(100% + 10px)">
+                  <svg width="20" height="12" viewBox="0 0 20 12" style="position:absolute;left:13px;bottom:-11px;display:block;overflow:visible"><path d="M0 0 H20 L0.5 11.5 Z" fill="rgb(27 30 39)" fill-opacity="0.92"></path><path d="M0.5 0 V11.5 L20 0.5" fill="none" stroke="rgb(255 255 255 / 0.13)" stroke-width="1"></path></svg>
+
+                  <sc-if value="{{ cell.isEcoute }}">
+                    <div style="display:flex;align-items:flex-end;gap:8px;padding:6px 6px 6px 12px;border:1px solid var(--border-focus);border-radius:10px;background:var(--black-22)">
+                      <div style="position:relative;flex:1;min-height:22px;margin:4px 0;font-size:13px;line-height:22px;color:var(--text-faint)">
+                        <span data-d="caret" style="position:absolute;left:0;top:3px;width:1.5px;height:16px;border-radius:1px;background:var(--accent)"></span>
+                        <span style="padding-left:4px">Demande-moi quelque chose…</span>
+                      </div>
+                      <span style="flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:var(--accent);color:var(--on-accent);opacity:0.4"><i class="ph-bold ph-arrow-up" style="font-size:16px"></i></span>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                      <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Segmented" size="sm" label="Mode du compagnon" options="{{ modeOptions }}" value="{{ bubbleMode }}" on-change="{{ setBubbleMode }}" hint-size="130px,22px"></x-import>
+                      <span style="font-size:11px;color:var(--text-faint)">{{ bubbleModeHint }}</span>
+                    </div>
+                  </sc-if>
+
+                  <sc-if value="{{ cell.isReflechit }}">
+                    <div style="align-self:flex-end;max-width:85%;padding:8px 12px;border:1px solid var(--glass-edge);border-radius:14px 14px 4px 14px;background:var(--white-7)">Résume rapport.pdf et range-le dans Documents</div>
+                    <div style="display:flex;align-items:center;gap:8px;color:var(--text-muted)">
+                      <span data-d="dot" style="flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:var(--glow-dot)"></span>
+                      <span style="position:relative;flex:1;height:20px">
+                        <span data-d="s1" style="position:absolute;inset:0;white-space:nowrap">Lecture de rapport.pdf…</span>
+                        <span data-d="s2" style="position:absolute;inset:0;white-space:nowrap;opacity:0">Commande en cours…</span>
+                      </span>
+                    </div>
+                  </sc-if>
+
+                  <sc-if value="{{ cell.isParle }}">
+                    <div style="align-self:flex-end;max-width:85%;padding:8px 12px;border:1px solid var(--glass-edge);border-radius:14px 14px 4px 14px;background:var(--white-7)">Comment libérer de la place sur C: ?</div>
+                    <div data-d="answer" style="display:flex;flex-direction:column;gap:8px">
+                      <sc-for list="{{ answer }}" as="b" hint-placeholder-count="4">
+                        <sc-if value="{{ b.isP }}">
+                          <p style="margin:0">
+                            <sc-for list="{{ b.words }}" as="w"><span data-w="{{ w.i }}" style="display:inline-block;opacity:0;white-space:pre"><sc-if value="{{ w.code }}"><code style="padding:1px 5px;border-radius:6px;background:var(--white-8);font-family:'Cascadia Code',Consolas,monospace;font-size:0.92em">{{ w.t }}</code>{{ w.tail }} </sc-if><sc-if value="{{ w.plain }}">{{ w.t }} </sc-if></span></sc-for>
+                          </p>
+                        </sc-if>
+                        <sc-if value="{{ b.isLi }}">
+                          <div style="display:flex;gap:8px;padding-left:6px">
+                            <span data-w="{{ b.first }}" style="opacity:0;color:var(--text-muted)">•</span>
+                            <span style="flex:1;min-width:0"><sc-for list="{{ b.words }}" as="w"><span data-w="{{ w.i }}" style="display:inline-block;opacity:0;white-space:pre"><sc-if value="{{ w.code }}"><code style="padding:1px 5px;border-radius:6px;background:var(--white-8);font-family:'Cascadia Code',Consolas,monospace;font-size:0.92em">{{ w.t }}</code>{{ w.tail }} </sc-if><sc-if value="{{ w.plain }}">{{ w.t }} </sc-if></span></sc-for></span>
+                          </div>
+                        </sc-if>
+                      </sc-for>
+                      <a data-d="link" href="#" style="align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-size:12px;opacity:0">Ouvrir dans Photon <i class="ph ph-arrow-square-out" style="font-size:13px"></i></a>
+                    </div>
+                  </sc-if>
+
+                  <sc-if value="{{ cell.isValid }}">
+                    <div style="display:flex;align-items:center;gap:6px;font-size:11px">
+                      <i class="ph-duotone ph-sparkle" style="font-size:14px;color:var(--accent)"></i>
+                      <span style="font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent)">Claude veut agir</span>
+                      <span style="margin-left:auto;color:var(--text-faint);font-variant-numeric:tabular-nums">{{ va.count }}</span>
+                    </div>
+                    <div role="alertdialog" aria-label="Claude demande ton accord" style="display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--border-accent-soft);border-radius:10px;background:color-mix(in srgb, var(--accent) 8%, transparent);font-size:12px">
+                      <p style="margin:0;font-size:14px;font-weight:600;letter-spacing:-0.01em;line-height:1.3">{{ va.title }}</p>
+                      <div style="max-height:8lh;padding:8px;overflow-x:hidden;overflow-y:auto;border-radius:8px;background:var(--black-30);font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:11px;line-height:1.45;color:var(--text-muted);user-select:text">
+                        <sc-for list="{{ va.lines }}" as="l" hint-placeholder-count="8"><div style="white-space:pre-wrap;overflow-wrap:anywhere;min-height:1lh">{{ l.t }}</div></sc-for>
+                      </div>
+                      <div style="display:flex;justify-content:flex-end;gap:6px">
+                        <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Chip" on-click="{{ refuse }}" hint-size="72px,26px">Refuser</x-import>
+                        <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Chip" variant="accent" on-click="{{ accept }}" hint-size="80px,26px">Accepter</x-import>
+                      </div>
+                    </div>
+                  </sc-if>
+
+                  <sc-if value="{{ cell.isErreur }}">
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <p style="margin:0;flex:1;color:var(--danger-text)">La mise en veille a échoué.</p>
+                      <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Chip" icon="arrow-counter-clockwise" on-click="{{ cell.replay }}" hint-size="96px,26px">Réessayer</x-import>
+                    </div>
+                  </sc-if>
+
+                  <sc-if value="{{ cell.isFerme }}">
+                    <div style="display:flex;align-items:flex-end;gap:8px;padding:6px 6px 6px 12px;border:1px solid var(--glass-edge);border-radius:10px;background:var(--black-22)">
+                      <div style="flex:1;min-height:22px;margin:4px 0;font-size:13px;line-height:22px;color:var(--text-faint)">Demande-moi quelque chose…</div>
+                      <span style="flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:var(--accent);color:var(--on-accent);opacity:0.4"><i class="ph-bold ph-arrow-up" style="font-size:16px"></i></span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Segmented" size="sm" label="Mode du compagnon" options="{{ modeOptions }}" value="{{ bubbleMode }}" on-change="{{ setBubbleMode }}" hint-size="130px,22px"></x-import>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ cell.isMenu }}">
+                <div data-d="menu" style="position:absolute;left:98px;bottom:80px;transform-origin:0 100%">
+                  <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Menu" label="Compagnon" hint-size="200px,214px">
+                    <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.MenuItem" icon="chat-circle-dots" on-click="{{ menuTalk }}" hint-size="188px,40px">Parler</x-import>
+                    <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.MenuItem" icon="plus" on-click="{{ menuTalk }}" hint-size="188px,40px">Nouvelle conversation</x-import>
+                    <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.MenuItem" icon="moon" on-click="{{ menuSleep }}" hint-size="188px,40px">Dormir</x-import>
+                    <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.MenuItem" icon="eye-slash" on-click="{{ menuHide }}" hint-size="188px,40px">Se cacher 1 h</x-import>
+                    <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.MenuItem" icon="gear-six" on-click="{{ menuNoop }}" hint-size="188px,40px">Réglages</x-import>
+                  </x-import>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ cell.hasHint }}">
+                <span style="position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgb(7 8 11 / 0.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:11px;color:var(--text);pointer-events:none"><i class="ph-duotone ph-hand-pointing" style="font-size:14px;color:var(--accent)"></i>{{ cell.hint }}</span>
+              </sc-if>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:10px">
+              <div style="position:relative;flex:1;height:6px;border-radius:3px;background:var(--white-8);overflow:hidden">
+                <span data-ph="1" style="position:absolute;inset:0;background:var(--accent);opacity:0.8;transform-origin:0 50%;transform:scaleX(0)"></span>
+                <sc-for list="{{ cell.cuts }}" as="ph"><span style="position:absolute;top:0;bottom:0;left:{{ ph.left }}%;width:2px;background:var(--bg)"></span></sc-for>
+              </div>
+              <span data-pt="1" style="min-width:64px;text-align:right;font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:11px;color:var(--text-muted);font-variant-numeric:tabular-nums">0 ms</span>
+              <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Button" size="sm" icon="arrow-counter-clockwise" on-click="{{ cell.replay }}" hint-size="100px,30px">Rejouer</x-import>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--text-faint)">
+              <sc-for list="{{ cell.phases }}" as="ph"><span style="white-space:nowrap"><span style="color:var(--text-muted)">{{ ph.label }}</span> {{ ph.range }}</span></sc-for>
+            </div>
+
+            <sc-if value="{{ showFiche }}">
+              <div style="display:flex;flex-direction:column;border-top:1px solid var(--line)">
+                <sc-for list="{{ cell.rows }}" as="row">
+                  <div style="display:grid;grid-template-columns:136px minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline">
+                    <span style="font-size:12px;line-height:1.35;color:var(--text-muted)">{{ row.label }} <span style="color:var(--text-faint);font-size:11px">{{ row.unit }}</span></span>
+                    <span style="font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:11px;line-height:1.6;color:var(--text);white-space:pre-wrap">{{ row.text }}</span>
+                  </div>
+                </sc-for>
+                <sc-for list="{{ cell.params }}" as="pr">
+                  <div style="display:grid;grid-template-columns:136px minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline">
+                    <span style="font-size:12px;line-height:1.35;color:var(--text)">{{ pr.label }}</span>
+                    <span style="font-size:12px;line-height:1.5;color:var(--text-muted);text-wrap:pretty">{{ pr.text }}</span>
+                  </div>
+                </sc-for>
+                <sc-if value="{{ cell.hasDemo }}">
+                  <span style="padding:12px 0 2px;font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-faint)">Contexte de la démo</span>
+                  <sc-for list="{{ cell.demoRows }}" as="row">
+                    <div style="display:grid;grid-template-columns:136px minmax(0,1fr);gap:12px;padding:6px 0;border-bottom:1px solid var(--line);align-items:baseline;opacity:0.7">
+                      <span style="font-size:12px;line-height:1.35;color:var(--text-faint)">{{ row.label }} <span style="font-size:11px">{{ row.unit }}</span></span>
+                      <span style="font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:11px;line-height:1.6;color:var(--text-muted);white-space:pre-wrap">{{ row.text }}</span>
+                    </div>
+                  </sc-for>
+                </sc-if>
+              </div>
+            </sc-if>
+          </article>
+        </sc-for>
+
+        <sc-if value="{{ sec.isAutres }}">
+          <article style="display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--white-4);min-width:0">
+            <header style="display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;align-items:baseline;gap:8px">
+                <span style="font-size:12px;color:var(--text-faint)">4.2</span>
+                <h3 style="margin:0;font-size:16px;font-weight:600;letter-spacing:-0.01em">Réglages › Compagnon</h3>
+              </div>
+              <p style="margin:0;font-size:12px;color:var(--text-muted)"><span style="color:var(--text-faint)">Déclencheur · </span>Roue des réglages de Photon, ou menu du compagnon › Réglages</p>
+            </header>
+            <div style="display:flex;justify-content:center;padding:20px 12px;border-radius:12px;background:#0b0d12">
+              <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Drawer" title="Réglages" on-close="{{ menuNoop }}" hint-size="360px,640px">
+                <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.DrawerSection" title="Compagnon" hint-size="100%,600px">
+                  <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Checkbox" checked="{{ set.enabled }}" on-change="{{ setEnabled }}" label="Activé" hint="Vit sur le bureau, hors de Photon" hint-size="100%,36px"></x-import>
+                  <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Select" label="Raccourci" options="{{ shortcutOptions }}" value="{{ set.shortcut }}" on-change="{{ setShortcut }}" hint-size="100%,64px"></x-import>
+                  <div style="display:flex;flex-direction:column;gap:8px">
+                    <span style="font-size:13px">Taille</span>
+                    <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Segmented" label="Taille" name="cmp-size" options="{{ sizeOptions }}" value="{{ set.size }}" on-change="{{ setSize }}" hint-size="100%,40px"></x-import>
+                    <canvas data-cell="set-prev" data-state="pose" data-scene="prev" data-size="{{ sizePx }}" data-off="{{ offFlag }}" width="318" height="120" style="display:block;width:318px;max-width:100%;height:auto;border-radius:12px"></canvas>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:8px">
+                    <span style="font-size:13px">Bavardage</span>
+                    <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Segmented" label="Bavardage" name="cmp-chatter" options="{{ chatterOptions }}" value="{{ set.chatter }}" on-change="{{ setChatter }}" hint-size="100%,40px"></x-import>
+                    <small style="font-size:12px;color:var(--text-faint)">{{ chatterHint }}</small>
+                  </div>
+                  <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Checkbox" checked="{{ set.announce }}" on-change="{{ setAnnounce }}" label="Annoncer les notifications" hint="Les résume dans sa bulle, en plus des cartes" hint-size="100%,36px"></x-import>
+                  <div style="display:flex;flex-direction:column;gap:8px">
+                    <span style="font-size:13px">Mode</span>
+                    <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Segmented" label="Mode" name="cmp-mode" options="{{ modeOptions }}" value="{{ set.mode }}" on-change="{{ setMode }}" hint-size="100%,40px"></x-import>
+                    <small style="font-size:12px;color:var(--text-faint)">{{ setModeHint }}</small>
+                  </div>
+                </x-import>
+              </x-import>
+            </div>
+            <div style="display:flex;flex-direction:column;border-top:1px solid var(--line);font-size:12px;line-height:1.5">
+              <div style="display:grid;grid-template-columns:136px minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line)"><span>Activé</span><span style="color:var(--text-muted)">Décoché : Caché (1.8), puis plus rien jusqu’à réactivation.</span></div>
+              <div style="display:grid;grid-template-columns:136px minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line)"><span>Raccourci</span><span style="color:var(--text-muted)">Ouvre la bulle Écoute (3.1). Distinct de Win+Alt+Espace (Photon) et Alt+Espace (barre).</span></div>
+              <div style="display:grid;grid-template-columns:136px minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line)"><span>Taille</span><span style="color:var(--text-muted)">Change R ; toutes les mesures suivent. Changement : échelle au ressort, 450 ms.</span></div>
+              <div style="display:grid;grid-template-columns:136px minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line)"><span>Mode</span><span style="color:var(--text-muted)">Même choix que le widget Claude ; Bypass n’est pas proposé sur le bureau.</span></div>
+            </div>
+          </article>
+
+          <article style="grid-column:1 / -1;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--white-4);min-width:0">
+            <header style="display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;align-items:baseline;gap:8px">
+                <span style="font-size:12px;color:var(--text-faint)">4.3</span>
+                <h3 style="margin:0;font-size:16px;font-weight:600;letter-spacing:-0.01em">Variantes d’accent</h3>
+              </div>
+              <p style="margin:0;font-size:12px;color:var(--text-muted)"><span style="color:var(--text-faint)">Déclencheur · </span>Couleur d’accent du thème de Photon (Réglages › Couleur d’accent). Les yeux restent #07080B.</p>
+            </header>
+            <div style="display:flex;flex-wrap:wrap;gap:16px">
+              <sc-for list="{{ accents }}" as="ac" hint-placeholder-count="4">
+                <figure style="margin:0;display:flex;flex-direction:column;gap:8px">
+                  <canvas data-cell="{{ ac.id }}" data-state="pose" data-scene="mini" data-accent="{{ ac.hex }}" width="200" height="140" style="display:block;width:200px;height:140px;border-radius:12px"></canvas>
+                  <figcaption style="display:flex;justify-content:space-between;font-size:12px"><span>{{ ac.name }}</span><span style="font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:11px;color:var(--text-faint)">{{ ac.hex }}</span></figcaption>
+                </figure>
+              </sc-for>
+            </div>
+          </article>
+
+          <article style="grid-column:1 / -1;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--white-4);min-width:0">
+            <header style="display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
+                <span style="font-size:12px;color:var(--text-faint)">4.4</span>
+                <h3 style="margin:0;font-size:16px;font-weight:600;letter-spacing:-0.01em">Mouvement réduit</h3>
+                <span style="margin-left:auto">
+                  <x-import component-from-global-scope="PhotonDesignSystem_d1dfae.Button" size="sm" icon="arrow-counter-clockwise" on-click="{{ replayReduced }}" hint-size="100px,30px">Rejouer</x-import>
+                </span>
+              </div>
+              <p style="margin:0;font-size:12px;color:var(--text-muted)"><span style="color:var(--text-faint)">Déclencheur · </span>Réglages › Général › Réduire les animations, ou effets d’animation coupés dans Windows</p>
+            </header>
+            <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+              <figure style="margin:0;display:flex;flex-direction:column;gap:8px">
+                <canvas data-cell="rm-std" data-state="saut" data-reduced="0" width="440" height="260" style="display:block;width:440px;max-width:100%;height:auto;border-radius:12px"></canvas>
+                <figcaption style="font-size:12px;color:var(--text-muted)">Saut standard (1.3)</figcaption>
+              </figure>
+              <figure style="margin:0;display:flex;flex-direction:column;gap:8px">
+                <canvas data-cell="rm-red" data-state="saut" data-reduced="1" width="440" height="260" style="display:block;width:440px;max-width:100%;height:auto;border-radius:12px"></canvas>
+                <figcaption style="font-size:12px;color:var(--text-muted)">Même saut en mouvement réduit</figcaption>
+              </figure>
+              <ul style="flex:1;min-width:260px;margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;font-size:13px;line-height:1.45;color:var(--text-muted)">
+                <li>Ni traînée ni étirement de vitesse.</li>
+                <li>Ni rebond ni ressort : les ressorts deviennent « sortie », sans dépassement.</li>
+                <li>Échelles bornées à 0,97–1,03, halo à 0,94–1,06 ; aucune rotation.</li>
+                <li>Déplacement en fondu : opacité 1 → 0 en 150 ms, saut de position, 0 → 1 en 150 ms.</li>
+                <li>Émotions : yeux, halo et teinte seulement, sans saut ni tremblement.</li>
+                <li>Bulle et menu : fondu seul. Clignement et regard conservés.</li>
+                <li>Le réglage « Mouvement réduit » de la planche applique cette variante à toutes les cases et à leurs fiches.</li>
+              </ul>
+            </div>
+          </article>
+        </sc-if>
+      </div>
+    </section>
+  </sc-for>
+
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#7CC4FF&quot;,&quot;options&quot;:[&quot;#7CC4FF&quot;,&quot;#B69CFF&quot;,&quot;#FFB86B&quot;,&quot;#6EF2C2&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Compagnon&quot;},&quot;taille&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;Moyen&quot;,&quot;options&quot;:[&quot;Petit&quot;,&quot;Moyen&quot;,&quot;Grand&quot;],&quot;tsType&quot;:&quot;'Petit' | 'Moyen' | 'Grand'&quot;,&quot;section&quot;:&quot;Compagnon&quot;},&quot;fond&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;Sombre&quot;,&quot;options&quot;:[&quot;Sombre&quot;,&quot;Clair&quot;],&quot;tsType&quot;:&quot;'Sombre' | 'Clair'&quot;,&quot;section&quot;:&quot;Scènes&quot;},&quot;mouvementReduit&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Scènes&quot;},&quot;fiches&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Planche&quot;}}">
+const ACTIONS = [
+  {
+    title: 'Mettre le PC en veille',
+    lines: ['Outil : PowerShell', 'Dossier : %USERPROFILE%', ' ', 'Add-Type -AssemblyName System.Windows.Forms', '$etat = [System.Windows.Forms.PowerState]::Suspend', '[System.Windows.Forms.Application]::SetSuspendState(', '  $etat,', '  $false,  # forcer', '  $false   # désactiver les réveils', ')']
+  },
+  { title: 'Vider la corbeille', lines: ['Outil : PowerShell', 'Dossier : %USERPROFILE%', ' ', 'Clear-RecycleBin -DriveLetter C -Force'] }
+];
+const MODE_HINT = { question: 'Lit les fichiers donnés, ne modifie et ne lance rien', agent: 'Agit sur le PC, chaque action te sera demandée' };
+const CHATTER_HINT = { silencieux: 'Ne parle que si tu lui demandes', normal: 'Annonce la fin des tâches et les rappels' };
+const SIZE_PX = { petit: 32, moyen: 40, grand: 56 };
+
+class Component extends DCLogic {
+  state = { ready: false, va: 0, bubbleMode: 'question', set: { enabled: true, shortcut: 'Super+Alt+C', size: 'moyen', chatter: 'normal', announce: true, mode: 'agent' } };
+  rootRef = React.createRef();
+
+  componentDidMount() {
+    const go = () => {
+      const PC = window.PhotonCompanion;
+      if (!PC) { this.timer = setTimeout(go, 60); return; }
+      this.setState({ ready: true }, () => { PC.mount(this.rootRef.current || document.body, () => this.opts()); });
+    };
+    go();
+  }
+  componentWillUnmount() {
+    clearTimeout(this.timer);
+    if (window.PhotonCompanion) window.PhotonCompanion.unmount();
+  }
+  opts() {
+    const p = this.props;
+    return {
+      accent: p.accent ?? '#7CC4FF',
+      R: { Petit: 16, Moyen: 20, Grand: 28 }[p.taille ?? 'Moyen'] || 20,
+      theme: (p.fond ?? 'Sombre') === 'Clair' ? 'light' : 'dark',
+      reduced: !!p.mouvementReduit
+    };
+  }
+  patch(o) { this.setState((s) => ({ set: Object.assign({}, s.set, o) })); }
+
+  renderVals() {
+    const PC = this.state.ready ? window.PhotonCompanion : null;
+    const p = this.props;
+    const reduced = !!p.mouvementReduit;
+    const set = this.state.set;
+    const mk = (id) => {
+      const f = PC.fiche(id, reduced);
+      f.answerWords = null;
+      return Object.assign(f, {
+        replay: () => PC.replay(id),
+        isBubble: !!f.bubble,
+        isEcoute: f.bubble === 'ecoute',
+        isReflechit: f.bubble === 'reflechit',
+        isParle: f.bubble === 'parle',
+        isValid: f.bubble === 'valid',
+        isErreur: f.bubble === 'erreur',
+        isFerme: f.bubble === 'ferme',
+        isMenu: id === 'menu'
+      });
+    };
+    const sections = PC ? [
+      { label: '1 Corps', n: '1', title: 'Corps', minCol: '472px', isAutres: false, intro: 'Huit états et deux gestes guidés par l’IA. Scènes à l’échelle 1 ; le compagnon suit la taille et l’accent choisis dans les réglages de la planche.', cells: PC.ids('corps').map(mk) },
+      { label: '2 Émotions', n: '2', title: 'Émotions', minCol: '472px', isAutres: false, intro: 'Combinables avec Posé : une émotion ne remplace que les propriétés qu’elle anime. Yeux en arc, trait ou croix : calques en fondu croisé avec les yeux ouverts.', cells: PC.ids('emo').map(mk) },
+      { label: '3 Bulle', n: '3', title: 'Bulle', minCol: '552px', isAutres: false, intro: 'Accrochée au compagnon par une pointe, elle s’ouvre du côté de l’écran qui a le plus de place. Verre de Photon : flou 24 px, saturation 1,7, liseré clair en haut, coins 14 px, 360 px de large au plus.', cells: PC.ids('bulle').map(mk) },
+      { label: '4 Autres écrans', n: '4', title: 'Autres écrans', minCol: '472px', isAutres: true, intro: 'Menu du clic droit, réglages, variantes d’accent et mouvement réduit.', cells: PC.ids('autres').map(mk) }
+    ] : [];
+    const action = ACTIONS[this.state.va];
+    const answer = PC ? PC.answer.map((b) => Object.assign({}, b, { words: b.words.map((w) => Object.assign({}, w, { plain: !w.code })) })) : [];
+    const next = () => this.setState((s) => ({ va: (s.va + 1) % ACTIONS.length }));
+    return {
+      rootRef: this.rootRef,
+      accent: p.accent ?? '#7CC4FF',
+      showFiche: p.fiches ?? true,
+      legend: PC ? PC.legend : [],
+      sections,
+      answer,
+      va: { title: action.title, count: `${this.state.va + 1} sur ${ACTIONS.length}`, lines: action.lines.map((t) => ({ t })) },
+      accept: () => { if (PC) PC.trigger('b-valid', 'content', 1600); next(); },
+      refuse: () => { if (PC) PC.trigger('b-valid', 'neutre', 1600); next(); },
+      modeOptions: [{ value: 'question', label: 'Question', hint: MODE_HINT.question }, { value: 'agent', label: 'Agent', hint: MODE_HINT.agent }],
+      bubbleMode: this.state.bubbleMode,
+      bubbleModeHint: this.state.bubbleMode === 'agent' ? 'Chaque action te sera demandée' : 'Ne modifie et ne lance rien',
+      setBubbleMode: (v) => this.setState({ bubbleMode: v }),
+      menuTalk: () => PC && PC.trigger('menu', 'content', 1500),
+      menuSleep: () => PC && PC.trigger('menu', 'sommeil', 6500),
+      menuHide: () => PC && PC.trigger('menu', 'cache', 3200),
+      menuNoop: () => {},
+      set,
+      sizePx: String(SIZE_PX[set.size] || 40),
+      offFlag: set.enabled ? '0' : '1',
+      shortcutOptions: [{ value: 'Super+Alt+C', label: 'Win+Alt+C' }, { value: 'Ctrl+Alt+C', label: 'Ctrl+Alt+C' }, { value: 'Super+Shift+C', label: 'Win+Maj+C' }],
+      sizeOptions: [{ value: 'petit', label: 'Petit' }, { value: 'moyen', label: 'Moyen' }, { value: 'grand', label: 'Grand' }],
+      chatterOptions: [{ value: 'silencieux', label: 'Silencieux' }, { value: 'normal', label: 'Normal' }],
+      chatterHint: CHATTER_HINT[set.chatter],
+      setModeHint: MODE_HINT[set.mode],
+      setEnabled: (v) => this.patch({ enabled: v }),
+      setShortcut: (v) => this.patch({ shortcut: v }),
+      setSize: (v) => this.patch({ size: v }),
+      setChatter: (v) => this.patch({ chatter: v }),
+      setAnnounce: (v) => this.patch({ announce: v }),
+      setMode: (v) => this.patch({ mode: v }),
+      accents: [
+        { id: 'acc-blue', name: 'Bleu', hex: '#7CC4FF' },
+        { id: 'acc-violet', name: 'Violet', hex: '#B69CFF' },
+        { id: 'acc-orange', name: 'Orange', hex: '#FFB86B' },
+        { id: 'acc-mint', name: 'Menthe', hex: '#6EF2C2' }
+      ],
+      replayReduced: () => { if (PC) { PC.replay('rm-std'); PC.replay('rm-red'); } }
+    };
+  }
+}
+</script>
+</body>
+</html>
