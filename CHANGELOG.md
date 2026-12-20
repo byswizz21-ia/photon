@@ -1,6 +1,6 @@
 # Mises à jour
 
-## 1.7.0 · 20 décembre 2026
+## 1.7.0 · 21 décembre 2026
 
 ### Nouveau
 

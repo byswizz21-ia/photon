@@ -4,10 +4,8 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 
 ## État actuel
 
-Fait : v1.7.0 dans main (dock v2, retouches de la maquette « Dock Photon », capsule Goutte/Horizon à la taille du titre sans paroles), installée chez Hugo, non poussée
-Fait : compagnon V0 à V5 de `origin/compagnon-planche` fusionné sur la branche `compagnon-v5` (remplace le V0 fait ici) ; typecheck, lint et 743 tests au vert
-À tester à la main : compagnon dans l'app (bulle Super+Alt+C, outils, annonces, brief, V5 « il vibe » jamais validé), visualiseur sur la vraie musique
-Prochaine étape : Hugo teste `compagnon-v5`, puis fusion dans main, push, tag v1.7.0 et release GitHub
+Fait : v1.7.0 publiée le 21/12 (release GitHub) : compagnon V0 à V5, dock v2 et retouches de la maquette « Dock Photon », verre sur fond clair
+À tester à la main : V5 « il vibe » (casque, danse) jamais validé par Hugo, visualiseur sur la vraie musique
 Prochaine étape : animations du V5 d'après la planche Claude Design (design/compagnon/REPRISE.md)
 Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, gardé en local : le repo est public)
 
@@ -35,6 +33,7 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 
 ## Journal
 
+- 2026-12-21 : bulle du compagnon fermée par un clic ailleurs (sauf accord en attente) ; `compagnon-v5` fusionné dans main, tag v1.7.0 et release GitHub → tester le V5 en vrai.
 - 2026-12-21 : fusion de `origin/compagnon-planche` (compagnon V0 à V5 + connexion Google de la musique) sur `compagnon-v5` ; conflits résolus dans model, api, index, ipc, backdrop (capture du compagnon + verre de l'îlot), notify, clipboard (`isPrivate` ajouté), Réglages (une seule section Compagnon) ; CHANGELOG 1.7.0 réécrit → Hugo teste le compagnon, puis main et release.
 - 2026-12-20 : retouches de la maquette « Dock Photon » vérifiées et finies (widgets, couleurs `--island-deep-*`, lecteur Obsidienne, Goutte coupée à sa case, Horizon en fondu, fond clair) ; corrigés : formatage, carte du survol sur fond clair, grille de Réseau/Pomodoro, ordre des widgets Horizon ; `brightness` testée dans src/shared/glass.ts → Hugo teste, puis push et release 1.7.0.
 - 2026-12-20 : version 1.7.0 (fusion de `island-dock` et `companion` dans main, dist installé chez Hugo) → Hugo teste le compagnon et le dock v2, puis tag v1.7.0 et release GitHub.
