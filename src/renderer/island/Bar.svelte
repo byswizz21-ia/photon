@@ -16,7 +16,14 @@
   import PlusIcon from 'phosphor-svelte/lib/PlusIcon'
   import { tick } from 'svelte'
   import { isImage, type AppState } from '../../shared/api'
-  import { BAR_ROOM, MAX_BAR, barWidgets, barWidth, type BarEdge } from '../../shared/bar'
+  import {
+    BAR_ROOM,
+    MAX_BAR,
+    barWidgets,
+    barWidth,
+    type BarEdge,
+    type BarItem
+  } from '../../shared/bar'
   import { syncShared } from '../lib/shared.svelte'
   import { app } from '../state.svelte'
   import { widgets } from '../widgets/registry'
@@ -34,7 +41,7 @@
   const SAVE_DELAY = 300 // ms : une écriture par rafale de réglages
   const DROP_STALE_MS = 1000 // plus de dragover depuis 1 s : glisser annulé (Échap)
 
-  type Item = { id: string; width: number }
+  type Item = BarItem
 
   let editing = $state(false)
   let adding = $state(false)
@@ -50,7 +57,14 @@
     barWidgets(app.profile.widgets).filter((w) => Object.hasOwn(widgets, w.type))
   )
   const items = $derived(
-    (draft ?? saved.map((w) => ({ id: w.id, width: w.bar?.width ?? barWidth(undefined) })))
+    (
+      draft ??
+      saved.map((w) => ({
+        id: w.id,
+        width: w.bar?.width ?? barWidth(undefined),
+        ...(w.bar?.dock && { dock: w.bar.dock })
+      }))
+    )
       .map((item) => ({ ...item, widget: saved.find((w) => w.id === item.id) }))
       .filter((item) => item.widget !== undefined)
   )
@@ -132,7 +146,8 @@
   })
 
   // --- Ranger, élargir, retirer, ajouter ---
-  const current = (): Item[] => items.map(({ id, width }) => ({ id, width }))
+  const current = (): Item[] =>
+    items.map(({ id, width, dock }) => ({ id, width, ...(dock && { dock }) }))
   const capOf = (id: string): HTMLElement | null | undefined =>
     zone?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)
   // Nombre de capsules dont le centre est à gauche de x : rang d'insertion.
@@ -158,14 +173,18 @@
   function startResize(event: PointerEvent, id: string): void {
     ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
     draft = current()
-    resizing = { id, x: event.clientX, width: draft.find((i) => i.id === id)?.width ?? 0 }
+    const item = draft.find((i) => i.id === id)
+    // Dock : part de sa largeur à l'écran tant qu'elle suit son contenu.
+    const width = dock ? (item?.dock ?? capOf(id)?.offsetWidth) : item?.width
+    resizing = { id, x: event.clientX, width: width ?? 0 }
   }
 
   function move(event: PointerEvent): void {
     if (resizing && draft) {
       const { id, x, width } = resizing
       const next = barWidth(width - (event.clientX - x)) // poignée à gauche : vers la gauche = plus large
-      draft = draft.map((item) => (item.id === id ? { ...item, width: next } : item))
+      const key = dock ? 'dock' : 'width'
+      draft = draft.map((item) => (item.id === id ? { ...item, [key]: next } : item))
       return
     }
     if (!drag || !draft) return
@@ -189,6 +208,12 @@
     if (!drag && !resizing) return
     drag = null
     resizing = null
+    commit()
+  }
+
+  // Dock, double-clic sur la poignée : la capsule reprend la largeur de son contenu.
+  function fitWidth(id: string): void {
+    draft = current().map((i) => (i.id === id ? { id: i.id, width: i.width } : i))
     commit()
   }
 
@@ -281,7 +306,7 @@
         <BarCapsule
           {widget}
           manifest={widgets[widget.type]!}
-          width={item.width}
+          width={dock ? item.dock : item.width}
           {editing}
           fit={dock}
           dragged={drag?.id === item.id}
@@ -289,6 +314,7 @@
           onsave={(settings) => saveSettings(widget.id, settings)}
           ongrab={(event) => grab(event, widget.id)}
           onresize={(event) => startResize(event, widget.id)}
+          onfit={() => fitWidth(widget.id)}
           onremove={() => remove(widget.id)}
         />
       {/each}

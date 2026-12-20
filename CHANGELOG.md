@@ -54,6 +54,11 @@
     En musique, l'îlot du dock porte les paroles (même en « auto » quand le lecteur est dans le
     dock) avec son décor : vagues aux couleurs de la pochette (Obsidienne), îlot et lecteur fondus
     en une seule goutte (Goutte), égaliseur (Horizon).
+    - Repère sous chaque app ouverte (trait), plus long et lumineux sous celle au premier plan.
+    - Widgets redimensionnables dans le dock (Modifier › poignée à gauche ; double-clic : largeur
+      du contenu), l'image comprise.
+  - **Mélangeur** : un clic sur le volume de la barre ou du dock ouvre le mélangeur (volume
+    général, sortie audio, volume de chaque app).
   - **Lecteur de la barre et du dock** redessiné : pochette, titre qui défile s'il est long,
     artiste et progression ; au survol, précédent, lecture et suivant prennent leur place.
 - **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur

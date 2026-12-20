@@ -2,7 +2,7 @@
   // Capsule d'un widget dans la barre : sa version compacte (manifest.bar.component) ou, à défaut,
   // son composant normal. Un widget qui plante n'affiche une erreur que dans sa capsule. En
   // édition : le contenu ne capte plus la souris (on le saisit pour le ranger), poignée de
-  // largeur à gauche et bouton pour le retirer.
+  // largeur à gauche (dock : double-clic = largeur du contenu) et bouton pour le retirer.
   import { glass } from './glass'
   import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon'
   import XIcon from 'phosphor-svelte/lib/XIcon'
@@ -21,18 +21,20 @@
     onsave,
     ongrab,
     onresize,
+    onfit,
     onremove
   }: {
     widget: WidgetInstance
     manifest: WidgetManifest
-    width: number
+    width: number | undefined // px ; dock sans largeur choisie : celle du contenu
     editing: boolean
-    fit?: boolean // dock : largeur du contenu (pas de poignée de largeur)
+    fit?: boolean // dock : à même son verre
     dragged: boolean
     shift: number // px : décalage de la capsule saisie (transform)
     onsave: (settings: WidgetSettings) => void
     ongrab: (event: PointerEvent) => void
     onresize: (event: PointerEvent) => void
+    onfit: () => void
     onremove: () => void
   } = $props()
 
@@ -61,7 +63,7 @@
   class:dragged
   data-id={widget.id}
   class:fit
-  style:width={fit ? undefined : `${width}px`}
+  style:width={width === undefined ? undefined : `${width}px`}
   style:transform={shift ? `translateX(${shift}px)` : undefined}
   aria-label={manifest.name}
   role="group"
@@ -80,16 +82,17 @@
       {/snippet}
     </svelte:boundary>
   </div>
-  {#if editing && !fit}
+  {#if editing}
     <span
       class="grip"
       role="separator"
       aria-label="Largeur de {manifest.name}"
-      title="Largeur"
+      title={fit ? 'Largeur · double-clic : celle du contenu' : 'Largeur'}
       onpointerdown={(event) => {
         event.stopPropagation()
         onresize(event)
       }}
+      ondblclick={fit ? onfit : undefined}
     ></span>
   {/if}
   {#if editing}

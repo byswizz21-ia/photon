@@ -120,6 +120,23 @@ describe('barre : gestes', () => {
     expect(list.find((w) => w.id === 'grid')?.bar).toBeUndefined()
   })
 
+  it('garde la largeur dans le dock, l’oublie quand le geste ne la donne plus', () => {
+    expect(parseBarSlot({ order: 1, width: 80, dock: 9999 })).toEqual({
+      order: 1,
+      width: 80,
+      dock: BAR_WIDTH.max
+    })
+    const list = [widget('a', { order: 0, width: 80 }), widget('b', { order: 1, width: 80 })]
+    const items = [{ id: 'a', width: 80, dock: 300 }]
+    applyBarPatch(list, parseBarPatch({ kind: 'layout', items })!, create)
+    expect(list.map((w) => w.bar)).toEqual([
+      { order: 0, width: 80, dock: 300 },
+      { order: 1, width: 80 }
+    ])
+    applyBarPatch(list, { kind: 'layout', items: [{ id: 'a', width: 80 }] }, create)
+    expect(list[0]?.bar).toEqual({ order: 0, width: 80 })
+  })
+
   it('refuse un type inconnu et une barre pleine', () => {
     const list = Array.from({ length: MAX_BAR }, (_, i) => widget(`w${i}`, { order: i, width: 80 }))
     expect(applyBarPatch(list, { kind: 'add', type: 'image', at: 0 }, create)).toBe(false)

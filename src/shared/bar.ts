@@ -15,6 +15,7 @@ export type BarEdge = 'top' | 'bottom'
 export interface BarSlot {
   order: number
   width: number
+  dock?: number // px dans le dock ; absent : largeur de son contenu
 }
 
 interface Rect {
@@ -38,7 +39,11 @@ export const barWidth = (v: unknown, fallback = 160): number =>
 // Champ `bar` lu sur disque. Absent ou abîmé : le widget n'est pas dans la barre.
 export function parseBarSlot(v: unknown): BarSlot | null {
   if (!isRecord(v)) return null
-  return { order: int(v.order, 0, 1000, 0), width: barWidth(v.width) }
+  return {
+    order: int(v.order, 0, 1000, 0),
+    width: barWidth(v.width),
+    ...(typeof v.dock === 'number' && { dock: barWidth(v.dock) })
+  }
 }
 
 // Bande de la barre sur un écran : bord haut ou bas de `area` (écran entier ou zone utile).
@@ -69,10 +74,13 @@ export function barWindow(area: Rect, edge: BarEdge, height: number, gap = 0): R
 export const barWidgets = <W extends Pick<WidgetInstance, 'bar'>>(widgets: W[]): W[] =>
   widgets.filter((w) => w.bar).sort((a, b) => a.bar!.order - b.bar!.order)
 
+// Capsule dans un geste « layout » : largeurs dans la barre et dans le dock.
+export type BarItem = { id: string; width: number; dock?: number }
+
 // Gestes faits dans la barre, confiés à la fenêtre de Photon (seule à écrire le profil).
 export type BarPatch =
   | { kind: 'add'; type: string; at: number; settings?: Record<string, unknown> }
-  | { kind: 'layout'; items: { id: string; width: number }[] } // ordre = ordre de la liste
+  | { kind: 'layout'; items: BarItem[] } // ordre = ordre de la liste
   | { kind: 'remove'; id: string }
   | { kind: 'settings'; id: string; settings: Record<string, unknown> }
 
@@ -107,7 +115,11 @@ export function parseBarPatch(raw: unknown): BarPatch | null {
       const items = raw.items.filter((i): i is Record<string, unknown> => isRecord(i) && isId(i.id))
       return {
         kind: 'layout',
-        items: items.map((i) => ({ id: i.id as string, width: barWidth(i.width) }))
+        items: items.map((i) => ({
+          id: i.id as string,
+          width: barWidth(i.width),
+          ...(typeof i.dock === 'number' && { dock: barWidth(i.dock) })
+        }))
       }
     }
     case 'remove':
@@ -130,7 +142,7 @@ export function applyBarPatch(
 ): boolean {
   const inBar = barWidgets(widgets)
   const renumber = (list: WidgetInstance[]): void =>
-    list.forEach((w, order) => (w.bar = { order, width: w.bar?.width ?? barWidth(undefined) }))
+    list.forEach((w, order) => (w.bar = { width: barWidth(undefined), ...w.bar, order }))
   switch (patch.kind) {
     case 'add': {
       if (inBar.length >= MAX_BAR) return false
@@ -144,10 +156,9 @@ export function applyBarPatch(
     case 'layout': {
       const listed = patch.items
         .map((item) => ({ item, widget: inBar.find((w) => w.id === item.id) }))
-        .filter(
-          (e): e is { item: { id: string; width: number }; widget: WidgetInstance } => !!e.widget
-        )
-      for (const { item, widget } of listed) widget.bar = { order: 0, width: item.width }
+        .filter((e): e is { item: BarItem; widget: WidgetInstance } => !!e.widget)
+      for (const { item, widget } of listed)
+        widget.bar = { order: 0, width: item.width, ...(item.dock && { dock: item.dock }) }
       const rest = inBar.filter((w) => !listed.some((e) => e.widget === w))
       renumber([...listed.map((e) => e.widget), ...rest])
       return listed.length > 0

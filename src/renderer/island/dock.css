@@ -76,12 +76,12 @@
   transform: scale(0.95);
 }
 
-/* Repère : point sous une app ouverte, trait lumineux sous celle au premier plan. */
+/* Repère : trait court sous une app ouverte, long et lumineux sous celle au premier plan. */
 [data-look] .strip.dock .tb .app .mark {
-  bottom: -6px;
-  width: 4px;
-  height: 4px;
-  margin-left: -2px;
+  bottom: -4px;
+  width: 8px;
+  height: 3px;
+  margin-left: -4px;
   background: var(--dock-mark);
   transform: none;
 }

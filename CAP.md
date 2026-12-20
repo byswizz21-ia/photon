@@ -28,6 +28,7 @@ Fait : toutes les branches poussées sur GitHub le 14/12 (repo public, pas de re
 
 ## Journal
 
+- 2026-12-20 : dock : repères d'apps plus visibles, mélangeur au clic sur le volume (BarVolume), largeur des widgets dans le dock (`bar.dock`) → compteur de fenêtres par app et épinglage au clic droit.
 - 2026-12-20 : dock en 3 styles (dock.css, tokens --dock-*, PhotonButton, widgets sans capsule) → Hugo teste en vrai avec de la musique, puis fusion de `island-dock` dans `integration`.
 - 2026-12-20 : mode Dock (pilule flottante centrée : apps, îlot, widgets), branche `island-dock` depuis `integration` → design Claude Design (verre translucide, widgets sans capsules, bouton Photon), puis l'implémenter.
 - 2026-12-14 : toutes les branches poussées sur GitHub sans release, pour travailler depuis un autre PC → suite du travail sur `integration`, puis main + 1.6.0.
