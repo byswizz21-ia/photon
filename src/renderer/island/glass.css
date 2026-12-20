@@ -1,0 +1,42 @@
+/* Verre de l'îlot et de la barre. À poser sur chaque surface (pilule, carte, capsule) avec
+   l'action `glass` (glass.ts), qui cale l'arrière-plan flouté sur l'écran. Couches, du fond vers
+   le dessus : arrière-plan flouté (repli : verre plein), fumée, couleurs (--island-glass-tone,
+   vide par défaut), reflet spéculaire, grain ; liseré en dégradé dans la bordure ; relief
+   intérieur et ombre portée en box-shadow. */
+.glass-surface {
+  border: 1px solid transparent;
+  background:
+    var(--grain) padding-box,
+    var(--island-glass-sheen) padding-box,
+    var(--island-glass-tone, linear-gradient(transparent 0 0)) padding-box,
+    linear-gradient(var(--island-glass-fill) 0 0) padding-box,
+    var(--island-glass-backdrop, linear-gradient(var(--island-glass-fill-solid) 0 0))
+      var(--glass-x, 0) var(--glass-y, 0) / 100vw 100vh no-repeat padding-box,
+    var(--island-glass-edge) border-box;
+  box-shadow: var(--island-glass-rim), var(--island-glass-shadow);
+  text-shadow: var(--island-glass-text-shadow);
+}
+
+/* Surface cliquable : s'éclaire au survol, s'enfonce à l'appui (opacity et transform). */
+:where(.glass-interactive) {
+  position: relative;
+}
+
+.glass-interactive::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--island-glass-highlight);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-hover) var(--ease-out);
+}
+
+.glass-interactive:hover::after {
+  opacity: 1;
+}
+
+.glass-interactive:active {
+  transform: scale(var(--press-scale));
+}

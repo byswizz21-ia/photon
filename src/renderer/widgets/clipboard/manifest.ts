@@ -1,18 +1,18 @@
-// Widget « Presse-papiers » : derniers textes copiés (en mémoire, src/main/clipboard.ts) et
-// textes épinglés (gardés sur le disque, partagés entre profils). Un clic recopie.
+// Widget « Presse-papiers » : textes, liens, images et fichiers copiés (src/main/clipboard.ts),
+// gardés après un redémarrage sauf réglage contraire ; épinglés en tête. Un clic recopie.
 import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardTextIcon'
 import type { WidgetManifest } from '../types'
 import Clipboard from './Clipboard.svelte'
 
-export type ClipboardSettings = Record<string, never>
+export type ClipboardSettings = { keep: boolean } // false : seuls les épinglés restent au redémarrage
 
 const manifest: WidgetManifest<ClipboardSettings> = {
   name: 'Presse-papiers',
   category: 'tools',
-  description: 'Derniers textes copiés et textes épinglés.',
+  description: 'Textes, liens, images et fichiers copiés, avec recherche et épinglés.',
   icon: ClipboardTextIcon,
   size: { w: 3, h: 4, minW: 2, minH: 1 },
-  defaults: {},
+  defaults: { keep: true },
   component: Clipboard
 }
 

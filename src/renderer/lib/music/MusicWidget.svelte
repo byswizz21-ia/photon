@@ -18,7 +18,7 @@
     save
   }: WidgetProps<MusicSettings> & {
     service: MusicService
-    custom: Component<{ source: MusicSource; track: MusicTrack }>
+    custom: Component<{ source: MusicSource; track: MusicTrack; lyrics: boolean }>
   } = $props()
 
   // Le service d'un widget ne change jamais : lu une fois.
@@ -36,6 +36,12 @@
     ytmusic: ['var(--brand-ytmusic)', 'var(--white)']
   }
   const isCustom = $derived(settings.design === 'custom')
+  // Paroles : réglage du widget ; jamais réglé, seul le design « Adapté » de Spotify les montre.
+  // « Teinter selon la pochette » : accent du widget et voile de fond pris sur la pochette.
+  const cover = $derived(settings.tint ? source.colors : null)
+  const lyrics = $derived(
+    settings.lyrics === 'auto' ? service === 'spotify' && isCustom : settings.lyrics === 'on'
+  )
   let width = $state(0)
   let height = $state(0)
   const roomy = $derived(width >= CUSTOM_MIN.width && height >= CUSTOM_MIN.height)
@@ -75,6 +81,12 @@
       settings.notify,
       (notify) => save({ ...settings, notify })
     )}
+    {@render toggle('Afficher les paroles', lyrics, (value) =>
+      save({ ...settings, lyrics: value ? 'on' : 'off' })
+    )}
+    {@render toggle('Teinter selon la pochette', settings.tint, (tint) =>
+      save({ ...settings, tint })
+    )}
     {@render toggle(
       "Accent de l'app pris sur la pochette pendant la lecture",
       settings.accent,
@@ -108,22 +120,41 @@
 {:else}
   <div
     class="fit"
-    style:--accent={isCustom ? BRAND[service][0] : null}
-    style:--on-accent={isCustom ? BRAND[service][1] : null}
+    class:tinted={!!cover?.vibrant}
+    style:--accent={cover?.vibrant ?? (isCustom ? BRAND[service][0] : null)}
+    style:--on-accent={cover?.vibrant ? cover.ink : isCustom ? BRAND[service][1] : null}
+    style:--cover={cover?.glass}
     bind:clientWidth={width}
     bind:clientHeight={height}
   >
     {#if isCustom && roomy}
-      <Custom {source} track={source.track} />
+      <Custom {source} track={source.track} {lyrics} />
     {:else}
-      <MusicPlayer {source} track={source.track} />
+      <MusicPlayer {source} track={source.track} {lyrics} />
     {/if}
   </div>
 {/if}
 
 <style>
   .fit {
+    position: relative;
+    isolation: isolate;
     height: 100%;
+  }
+
+  /* Voile de la couleur de la pochette (assombrie : texte blanc lisible), sous le lecteur. */
+  .tinted::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--cover) 85%, transparent),
+      color-mix(in srgb, var(--cover) 35%, transparent)
+    );
+    pointer-events: none;
   }
 
   .box {

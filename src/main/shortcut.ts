@@ -25,7 +25,8 @@ export function registerShortcut(
     lastPress = now
     if (!repeated) onPress()
   }
-  const candidates = [preferred, ...fallbacks.filter((s) => s !== preferred)]
+  // '' : raccourci désactivé, l'ancien est seulement libéré.
+  const candidates = [preferred, ...fallbacks.filter((s) => s !== preferred)].filter(Boolean)
   for (const accelerator of candidates.filter((s) => !taken.has(s))) {
     try {
       if (globalShortcut.register(accelerator, press)) {
@@ -38,4 +39,12 @@ export function registerShortcut(
     console.warn(`[photon] raccourci indisponible : ${accelerator}`)
   }
   return null
+}
+
+// Fonction désactivée (barre de jeu) : son raccourci est rendu à Windows.
+// Raccourci retiré (réglage vidé) : libéré pour Windows et les autres rôles.
+export function unregisterShortcut(role: string): void {
+  const previous = active.get(role)
+  if (previous) globalShortcut.unregister(previous)
+  active.delete(role)
 }

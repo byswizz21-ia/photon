@@ -1,6 +1,19 @@
 // Modèle de données de Photon : types, valeurs par défaut et validation des JSON lus sur disque.
 // Les fonctions parse* reçoivent du JSON brut (non fiable) et renvoient un objet valide :
 // champ absent ou invalide → valeur par défaut ; racine invalide → erreur (le store passe au .bak).
+import { HUD_KINDS, defaultHud, type HudKind, type HudSettings } from './hud'
+import { parseBridge, type BridgeSettings } from './bridge'
+import {
+  GAMEBAR_CORNERS,
+  GAMEBAR_ITEMS,
+  defaultGameBar,
+  type GameBarItem,
+  type GameBarSettings
+} from './gamebar'
+import { WAVE_STRENGTH } from './wave' // --- wave ---
+import { BAR_HEIGHT, parseBarSlot, type BarEdge, type BarSlot } from './bar' // --- bar ---
+import { ISLAND_GLASS, type IslandGlass } from './glass' // --- glass ---
+import { defaultTaskbar, parseTaskbar, type TaskbarSettings } from './taskbar' // --- taskbar ---
 
 export type WindowMode = 'fullscreen' | 'window'
 
@@ -28,6 +41,156 @@ export interface Settings {
   notifications: NotifySettings
   introSeen: boolean // animation de première ouverture déjà vue (ou passée)
   favorites: string[] // types de widgets en favori (étoile), en tête du menu « Ajouter »
+  island: IslandSettings // Îlot : pilule en haut de l'écran (src/main/island.ts)
+  // --- Point d'entrée local et micro ---
+  bridge: BridgeSettings // serveur HTTP local (src/main/bridge.ts), désactivé par défaut
+  micShortcut: string // couper / rétablir le micro, '' = aucun raccourci
+  windowsNotifications: WinNotifySettings
+  gameBar: GameBarSettings // barre d'infos par-dessus les jeux (src/main/gamebar.ts)
+  plugins: boolean // widgets externes (dossier plugins/) autorisés ; désactivé par défaut
+}
+
+// --- Îlot ---
+// Ce que devient l'îlot sur un écran : affiché, réduit à un point, ou caché.
+export type IslandRule = 'show' | 'dot' | 'hide'
+
+export interface IslandSettings {
+  enabled: boolean // désactivé par défaut
+  shape: 'float' | 'notch' // pilule flottante, ou encoche collée au bord haut
+  screen: 'primary' | 'mouse' | 'all' // all : un îlot par écran
+  offset: number // px entre le bord haut et la pilule flottante
+  show: { clock: boolean; music: boolean; timer: boolean } // contenu au repos
+  fullscreen: Exclude<IslandRule, 'show'> // app en plein écran (jeu, visio, vidéo)
+  apps: Record<string, IslandRule> // « jeu.exe » → règle, prioritaire sur la précédente
+  hud: HudSettings // pop-ups système affichés dans l'îlot (src/main/hud.ts)
+  // --- wave ---
+  wave: { enabled: boolean; strength: number } // onde musicale sur la pilule (src/main/wave.ts)
+  // --- actions ---
+  image: string // image ou GIF de la pilule : copie dans images/ (photon://images/<nom>), '' : aucune
+  // --- music ---
+  cover: boolean // îlot teinté par la pochette du morceau en cours
+  lyrics: 'auto' | 'on' | 'off' // paroles en direct ; auto : comme les widgets de musique
+  // --- bar ---
+  // pilule seule, barre en verre sur tout le bord, ou dock : grande pilule flottante centrée
+  // (apps et widgets dedans)
+  layout: 'island' | 'bar' | 'dock'
+  dockLook: 'obsidian' | 'drop' | 'horizon' // look du dock : Obsidienne, Goutte, Horizon
+  dockTint: string // '#rrggbb' : couleur du verre du dock ; '' : celle du look
+  dockOpacity: number // 0..1, opacité de cette couleur (ignorée sans dockTint)
+  edge: BarEdge // bord de la barre
+  height: number // px, hauteur de la barre (BAR_HEIGHT)
+  autoHide: boolean // barre ou dock cachés, sortis quand la souris touche le bord ; rien réservé
+  // --- glass ---
+  glass: IslandGlass // verre : fond d'écran flouté (léger) ou écran filmé (flou réel)
+  // --- taskbar ---
+  taskbar: TaskbarSettings // remplacer la barre des tâches de Windows (src/main/taskbar.ts)
+}
+
+export const defaultIsland = (): IslandSettings => ({
+  enabled: false,
+  shape: 'float',
+  screen: 'primary',
+  offset: 8,
+  show: { clock: true, music: true, timer: true },
+  fullscreen: 'hide',
+  apps: {},
+  hud: defaultHud(),
+  // --- wave ---
+  wave: { enabled: true, strength: WAVE_STRENGTH.default },
+  // --- actions ---
+  image: '',
+  // --- music ---
+  cover: true,
+  lyrics: 'auto',
+  // --- bar ---
+  layout: 'island',
+  dockLook: 'obsidian',
+  dockTint: '',
+  dockOpacity: 0.35,
+  edge: 'bottom',
+  height: BAR_HEIGHT.default,
+  autoHide: true,
+  // --- glass ---
+  glass: 'wallpaper',
+  // --- taskbar ---
+  taskbar: defaultTaskbar()
+})
+
+const ISLAND_RULES = ['show', 'dot', 'hide'] as const
+const MAX_ISLAND_APPS = 50
+
+function parseIsland(v: unknown): IslandSettings {
+  const d = defaultIsland()
+  if (!isObject(v)) return d
+  const show = isObject(v.show) ? v.show : {}
+  const apps = isObject(v.apps)
+    ? Object.entries(v.apps)
+        .filter(([exe, rule]) => isExeName(exe) && ISLAND_RULES.includes(rule as IslandRule))
+        .map(([exe, rule]) => [exe.toLowerCase(), rule as IslandRule] as const)
+        .slice(0, MAX_ISLAND_APPS)
+    : []
+  return {
+    enabled: v.enabled === true,
+    shape: oneOf(v.shape, ['float', 'notch'], d.shape),
+    screen: oneOf(v.screen, ['primary', 'mouse', 'all'], d.screen),
+    offset: int(v.offset, 0, 200, d.offset),
+    show: {
+      clock: show.clock !== false,
+      music: show.music !== false,
+      timer: show.timer !== false
+    },
+    fullscreen: oneOf(v.fullscreen, ['hide', 'dot'], d.fullscreen),
+    apps: Object.fromEntries(apps),
+    hud: parseHud(v.hud),
+    // --- wave ---
+    wave: parseWave(v.wave),
+    // --- actions ---
+    image: typeof v.image === 'string' && ISLAND_IMAGE.test(v.image) ? v.image : d.image,
+    // --- music ---
+    cover: v.cover !== false,
+    lyrics: oneOf(v.lyrics, ['auto', 'on', 'off'], d.lyrics),
+    // --- bar ---
+    layout: oneOf(v.layout, ['island', 'bar', 'dock'], d.layout),
+    dockLook: oneOf(v.dockLook, ['obsidian', 'drop', 'horizon'], d.dockLook),
+    dockTint: isHex(v.dockTint) ? v.dockTint : d.dockTint,
+    dockOpacity:
+      typeof v.dockOpacity === 'number' && Number.isFinite(v.dockOpacity)
+        ? Math.min(1, Math.max(0, v.dockOpacity))
+        : d.dockOpacity,
+    edge: oneOf(v.edge, ['top', 'bottom'], d.edge),
+    height: int(v.height, BAR_HEIGHT.min, BAR_HEIGHT.max, d.height),
+    autoHide: v.autoHide !== false,
+    // --- glass ---
+    glass: oneOf(v.glass, ISLAND_GLASS, d.glass),
+    // --- taskbar ---
+    taskbar: parseTaskbar(v.taskbar)
+  }
+}
+
+// --- wave ---
+// Onde musicale : active sauf si coupée (false), force bornée.
+function parseWave(v: unknown): IslandSettings['wave'] {
+  const wave = isObject(v) ? v : {}
+  const { min, max, default: d } = WAVE_STRENGTH
+  return { enabled: wave.enabled !== false, strength: num(wave.strength, min, max, d) }
+}
+
+// Nom d'une copie faite par importFile (src/main/background.ts) : jamais un chemin.
+const ISLAND_IMAGE = /^[\w-]{1,64}\.(jpg|jpeg|png|webp|gif|avif|bmp)$/
+
+// Pop-ups système : chacun actif sauf s'il est explicitement coupé (false).
+function parseHud(v: unknown): HudSettings {
+  const hud = isObject(v) ? v : {}
+  const kinds = Object.keys(HUD_KINDS) as HudKind[]
+  return Object.fromEntries(kinds.map((k) => [k, hud[k] !== false])) as HudSettings
+}
+
+// --- Notifications Windows ---
+// Notifications des autres apps lues dans la base de Windows (src/main/winnotify.ts), en mémoire
+// seulement. Coupé par défaut : rien n'est lu tant que l'utilisateur ne l'a pas activé.
+export interface WinNotifySettings {
+  enabled: boolean
+  relay: string[] // AUMID des apps dont chaque nouvelle notification devient une carte de Photon
 }
 
 // Notifications de Photon, par source : [nom, quand elle arrive]. L'avertissement du
@@ -43,7 +206,14 @@ export const NOTIFY_SOURCES = {
   music: ['Musique', 'Changement de morceau (option de chaque lecteur)'],
   profiles: ['Profils automatiques', 'Bascule vers un autre profil'],
   birthdays: ['Anniversaires', 'La veille et le jour J, à partir de 9 h'],
-  subscriptions: ['Abonnements', 'La veille d’un prélèvement, 7 jours avant un abonnement annuel']
+  subscriptions: ['Abonnements', 'La veille d’un prélèvement, 7 jours avant un abonnement annuel'],
+  // --- Point d'entrée local et micro ---
+  bridge: ['Point d’entrée local', 'Messages envoyés par tes scripts (POST /notify)'],
+  agents: ['Claude Code', 'Une session attend ta réponse ou a fini (hooks)'],
+  call: ['Micro', 'Micro coupé par le raccourci, tant qu’il le reste'],
+  // --- Widgets du lot 6 ---
+  sites: ['Sites en ligne', 'Site en panne puis revenu (option de chaque site)'],
+  windows: ['Notifications Windows', 'Apps relayées depuis le widget Notifications']
 } as const
 export type NotifySource = keyof typeof NOTIFY_SOURCES
 
@@ -103,6 +273,7 @@ export interface Theme {
   tint: string // '#rrggbb', couleur du verre du panneau (fond derrière les widgets)
   panelWidth: number // plein écran : largeur du panneau, 0,5 à 1 (part de l'écran)
   fill: boolean // plein écran : le panneau remplit tout l'écran, sans marge
+  musicTint: boolean // le verre prend la teinte de la pochette pendant la lecture
 }
 
 export interface WidgetInstance {
@@ -113,6 +284,8 @@ export interface WidgetInstance {
   w: number
   h: number
   settings: Record<string, unknown>
+  desk?: Bounds // épinglé sur le bureau : position et taille de sa fenêtre (px, écran virtuel)
+  bar?: BarSlot // dans la barre (src/shared/bar.ts), pas dans la grille
 }
 
 // Bascule automatique vers un profil (réglage autoProfiles) : au lancement d'une de ces apps,
@@ -170,7 +343,13 @@ export const defaultSettings = (): Settings => ({
   sound: defaultSound(),
   notifications: { enabled: true, style: 'photon', sources: {} },
   introSeen: false,
-  favorites: []
+  favorites: [],
+  island: defaultIsland(),
+  bridge: parseBridge(null),
+  micShortcut: '', // raccourci global : seulement si on le choisit
+  windowsNotifications: { enabled: false, relay: [] },
+  gameBar: defaultGameBar(),
+  plugins: false
 })
 
 export const defaultSound = (): SoundSettings => ({
@@ -192,7 +371,8 @@ export const defaultTheme = (): Theme => ({
   font: { family: '', weight: 0, scale: 1 },
   tint: DEFAULT_TINT,
   panelWidth: 0.7,
-  fill: false
+  fill: false,
+  musicTint: false
 })
 
 export const defaultProfile = (): Profile => ({
@@ -309,8 +489,47 @@ export function parseSettings(raw: unknown): Settings {
     // Types inconnus gardés (widget d'une version plus récente) ; doublons retirés.
     favorites: Array.isArray(v.favorites)
       ? [...new Set(v.favorites.filter(isName))].slice(0, 200)
-      : []
+      : [],
+    island: parseIsland(v.island),
+    bridge: parseBridge(v.bridge),
+    micShortcut:
+      typeof v.micShortcut === 'string' && v.micShortcut.length <= 60
+        ? v.micShortcut
+        : d.micShortcut,
+    windowsNotifications: parseWinNotify(v.windowsNotifications),
+    gameBar: parseGameBar(v.gameBar),
+    plugins: v.plugins === true
   }
+}
+
+// --- Barre de jeu ---
+export function parseGameBar(v: unknown): GameBarSettings {
+  const d = defaultGameBar()
+  if (!isObject(v)) return d
+  const apps = Array.isArray(v.apps) ? v.apps.filter(isExeName).map((a) => a.toLowerCase()) : []
+  const isItem = (item: unknown): item is GameBarItem =>
+    typeof item === 'string' && Object.hasOwn(GAMEBAR_ITEMS, item)
+  return {
+    enabled: v.enabled === true,
+    trigger: oneOf(v.trigger, ['fullscreen', 'apps'], d.trigger),
+    apps: [...new Set(apps)].slice(0, MAX_AUTO_APPS),
+    corner: oneOf(v.corner, GAMEBAR_CORNERS, d.corner),
+    opacity: num(v.opacity, 0.3, 1, d.opacity),
+    scale: num(v.scale, 0.8, 1.6, d.scale),
+    items: Array.isArray(v.items) ? [...new Set(v.items.filter(isItem))] : d.items,
+    background: typeof v.background === 'boolean' ? v.background : d.background,
+    shortcut: typeof v.shortcut === 'string' && v.shortcut ? v.shortcut : d.shortcut
+  }
+}
+
+// AUMID d'une app (« com.squirrel.Discord.Discord », « Microsoft.Pkg_8wekyb3d8bbwe!App »…).
+export const isAumid = (v: unknown): v is string =>
+  typeof v === 'string' && /^[\w.!{}\\-]{1,300}$/.test(v)
+
+function parseWinNotify(v: unknown): WinNotifySettings {
+  if (!isObject(v)) return { enabled: false, relay: [] }
+  const relay = Array.isArray(v.relay) ? [...new Set(v.relay.filter(isAumid))].slice(0, 50) : []
+  return { enabled: v.enabled === true, relay }
 }
 
 function parseBackground(v: unknown): Background {
@@ -352,21 +571,43 @@ export function parseTheme(raw: unknown): Theme {
     font: parseFont(v.font),
     tint: isHex(v.tint) ? v.tint : d.tint,
     panelWidth: num(v.panelWidth, 0.5, 1, d.panelWidth),
-    fill: v.fill === true
+    fill: v.fill === true,
+    musicTint: v.musicTint === true
+  }
+}
+
+// Fenêtre d'un widget épinglé sur le bureau : taille bornée, position entière. Absente ou
+// abîmée : le widget n'est pas épinglé.
+export const DESK_SIZE = { minWidth: 120, minHeight: 80, max: 4000 }
+export const MAX_DESK = 8 // widgets épinglés à la fois (une fenêtre chacun)
+
+export function parseDesk(v: unknown): Bounds | null {
+  const b = parseBounds(v)
+  if (!b) return null
+  return {
+    x: int(b.x, -100_000, 100_000, 0),
+    y: int(b.y, -100_000, 100_000, 0),
+    width: int(b.width, DESK_SIZE.minWidth, DESK_SIZE.max, DESK_SIZE.minWidth),
+    height: int(b.height, DESK_SIZE.minHeight, DESK_SIZE.max, DESK_SIZE.minHeight)
   }
 }
 
 function parseWidget(v: unknown): WidgetInstance | null {
   if (!isObject(v) || typeof v.id !== 'string' || !v.id || !isName(v.type)) return null
+  const { desk: rawDesk, bar: rawBar, ...rest } = v
+  const desk = parseDesk(rawDesk)
+  const bar = parseBarSlot(rawBar)
   return {
-    ...v, // champs d'une autre version de Photon : gardés tels quels, ignorés ici
+    ...rest, // champs d'une autre version de Photon : gardés tels quels, ignorés ici
     id: v.id,
     type: v.type,
     x: int(v.x, 0, 1000, 0),
     y: int(v.y, 0, 1000, 0),
     w: int(v.w, 1, 12, 1),
     h: int(v.h, 1, 100, 1),
-    settings: isObject(v.settings) ? v.settings : {}
+    settings: isObject(v.settings) ? v.settings : {},
+    ...(desk && { desk }),
+    ...(bar && { bar })
   }
 }
 

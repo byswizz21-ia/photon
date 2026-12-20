@@ -191,6 +191,72 @@
   --glow-card: 0 0 40px -12px var(--accent);
   --glow-bar: 0 0 10px var(--accent);
   --glow-dot: 0 0 8px var(--accent);
+  /* Îlot pendant la lecture : couleurs de la pochette (src/renderer/island/music.svelte.ts) */
+  /* Lueur à plusieurs couleurs (--island-palette-1..4, la teinte à défaut) : gauche, centre, droite. */
+  --glow-island:
+    -16px 2px 30px -6px
+      color-mix(
+        in srgb,
+        var(--island-palette-1, var(--island-tint, var(--accent))) 85%,
+        transparent
+      ),
+    0 6px 30px -6px
+      color-mix(
+        in srgb,
+        var(--island-palette-2, var(--island-tint, var(--accent))) 70%,
+        transparent
+      ),
+    16px 2px 30px -6px
+      color-mix(
+        in srgb,
+        var(--island-palette-3, var(--island-tint, var(--accent))) 85%,
+        transparent
+      );
+  /* --- glass --- Verre de l'îlot et de la barre (src/renderer/island/glass.css) : arrière-plan
+     réel flouté, fumée légère, reflet spéculaire en haut, liseré clair en haut et sombre en bas. */
+  --island-glass-filter: blur(7px) saturate(2) brightness(0.72); /* au quart : ≈ 28 px à l'écran */
+  --island-glass-fill: rgb(10 12 18 / 0.5); /* fumée posée sur l'arrière-plan flouté */
+  --island-glass-fill-solid: var(--menu-bg-solid); /* pas d'image (fond uni, capture refusée) */
+  --island-glass-fill-tinted: color-mix(
+    in srgb,
+    var(--island-glass, transparent) 40%,
+    var(--island-glass-fill)
+  ); /* lecture : fumée aux couleurs de la pochette */
+  --island-glass-sheen: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.15),
+    rgb(255 255 255 / 0.05) 45%,
+    rgb(255 255 255 / 0) 55%,
+    rgb(255 255 255 / 0.025)
+  );
+  --island-glass-edge: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.55),
+    rgb(255 255 255 / 0.16) 30%,
+    rgb(255 255 255 / 0.06) 70%,
+    rgb(255 255 255 / 0.14)
+  );
+  --island-glass-edge-tinted: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.55),
+    color-mix(in srgb, var(--island-tint, var(--accent)) 45%, transparent) 40%,
+    color-mix(in srgb, var(--island-tint, var(--accent)) 25%, transparent)
+  );
+  --island-glass-rim:
+    inset 0 1px 1px rgb(255 255 255 / 0.18), inset 0 -1px 1px rgb(0 0 0 / 0.3),
+    inset 0 0 16px rgb(255 255 255 / 0.05);
+  --island-glass-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.5), 0 2px 6px -1px rgb(0 0 0 / 0.4),
+    0 16px 36px -12px rgb(0 0 0 / 0.7);
+  --island-glass-bead:
+    inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 -1px 0 rgb(0 0 0 / 0.25),
+    0 1px 3px rgb(0 0 0 / 0.3); /* petit bouton rond posé sur le verre */
+  --island-glass-text-shadow: 0 1px 2px rgb(0 0 0 / 0.35); /* texte lisible sur un fond clair */
+  --island-glass-highlight: radial-gradient(
+    120% 100% at 50% 0%,
+    rgb(255 255 255 / 0.16),
+    rgb(255 255 255 / 0) 70%
+  ); /* survol d'une surface cliquable */
   --halo-bypass: inset 0 0 0 1px rgb(255 77 94 / 0.55), inset 0 0 120px -40px rgb(255 77 94 / 0.5);
   --halo-bypass-card:
     inset 0 0 0 1px rgb(255 77 94 / 0.7), inset 0 0 40px -10px rgb(255 77 94 / 0.45);
@@ -293,7 +359,11 @@
   --dur-logo-flare: 1100ms; /* logo : éclat au clic (même durée que le minuteur de Logo.svelte) */
   --dur-swap: 420ms; /* lecteurs : titre qui change, cœur qui saute */
   --dur-burst: 560ms; /* lecteurs : éclats autour du cœur */
-  --dur-lyrics: 600ms; /* Spotify : défilement des paroles */
+  --dur-lyrics: 600ms; /* lecteurs : défilement des paroles */
+  --dur-wave: 3.6s; /* dock : vagues qui glissent sous les paroles */
+  --dur-marquee: 12s; /* lecteur de la barre : un aller du titre qui défile */
+  --dur-tint: 1.6s; /* verre teinté par la musique : passage d'une teinte à l'autre */
+  --dur-aurora: 14s; /* îlot : dérive des taches de couleur de la pochette (aller simple) */
   --dur-eq: 700ms; /* barres d'égaliseur */
   --dur-ripple: 2.6s; /* Deezer : ondes autour du Flow */
   --dur-beat: 860ms; /* Deezer : battement du Flow */
@@ -303,4 +373,200 @@
   --dur-drift: 12s; /* halo qui dérive au fond d'une carte */
   --press-scale: 0.97;
   --hover-lift: -2px;
+
+  /* --- Widgets du lot 6 --- */
+  /* Niveaux (qualité de l'air, pollens) : du très bon au très mauvais */
+  --level-1: var(--accent-mint);
+  --level-2: #b5e86b;
+  --level-3: #ffd56b;
+  --level-4: var(--accent-orange);
+  --level-5: var(--danger);
+  --level-6: var(--accent-violet);
+  /* Soleil et lune : heure dorée, face éclairée de la lune */
+  --sun-gold: #ffc56b;
+  --moon-light: #f1ead8;
+}
+
+/* --- dock --- Trois looks du dock (Réglages › Îlot › Style), posés par data-look sur la scène de
+   l'îlot et lus par src/renderer/island/dock.css. Couleurs de la pochette : --island-palette-1..4
+   (music.svelte.ts), l'accent du thème à défaut. */
+[data-look] {
+  --dock-art-1: var(--accent);
+  --dock-art-2: color-mix(in srgb, var(--accent) 60%, rgb(20 22 34));
+  --dock-art-4: rgb(20 22 34);
+  --dock-shadow: 0 22px 48px -20px rgb(0 0 0 / 0.7), 0 4px 14px -6px rgb(0 0 0 / 0.35);
+  --dock-rim: 0 0 transparent;
+  --dock-app: 40px;
+  --dock-app-img: 32px;
+  --dock-num-size: var(--text-14);
+  --dock-num-weight: var(--weight-semibold);
+  --dock-mark: rgb(255 255 255 / 0.75);
+  --dock-mark-active: var(--accent);
+  --dock-mark-active-w: 18px;
+  --dock-mark-glow: 0 0 8px var(--accent);
+  --dock-app-halo: none;
+}
+
+/* Musique en cours (.tinted, Island.svelte) : couleurs de la pochette. */
+.tinted[data-look] {
+  --dock-art-1: var(--island-palette-1, var(--accent));
+  --dock-art-2: var(--island-palette-2, var(--accent));
+  --dock-art-4: var(--island-palette-4, rgb(20 22 34));
+}
+
+/* Horizon sans musique : pas de lavis, l'îlot se fond dans le verre. */
+[data-look='horizon']:not(.tinted) {
+  --dock-isle-bg: none;
+}
+
+/* A · Obsidienne : verre fumé, îlot en creux, séparateur entre apps et îlot. */
+[data-look='obsidian'] {
+  --dock-radius: 22px;
+  --dock-tint: rgb(14 13 20 / 0.34);
+  --dock-sheen: linear-gradient(
+    172deg,
+    rgb(255 255 255 / 0.16),
+    rgb(255 255 255 / 0.04) 42%,
+    rgb(255 255 255 / 0.02)
+  );
+  --dock-edge: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.55),
+    rgb(255 255 255 / 0.12) 38%,
+    rgb(255 255 255 / 0.06) 64%,
+    rgb(255 255 255 / 0.26)
+  );
+  --dock-photon-radius: 14px;
+  --dock-photon-bg:
+    radial-gradient(
+      120% 90% at 78% 8%,
+      color-mix(in srgb, var(--accent) 38%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(160deg, rgb(42 44 56), rgb(11 12 18) 55%, rgb(21 24 36));
+  --dock-photon-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.34), inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 6px 14px -6px rgb(0 0 0 / 0.6);
+  --dock-isle-radius: 15px;
+  --dock-isle-bg: color-mix(in srgb, var(--dock-art-4) 56%, rgb(0 0 0 / 0.2));
+  --dock-isle-shadow:
+    inset 0 1px 3px rgb(0 0 0 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.13),
+    inset 0 -1px 0 rgb(255 255 255 / 0.12);
+  --dock-sep: linear-gradient(transparent, rgb(255 255 255 / 0.28) 25% 75%, transparent);
+}
+
+/* B · Goutte : verre clair et bombé, îlot en goutte aux couleurs de la pochette. */
+[data-look='drop'] {
+  --dock-radius: var(--radius-pill);
+  --dock-tint: linear-gradient(180deg, rgb(10 8 22 / 0.16), rgb(10 8 22 / 0.3));
+  --dock-sheen: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.26),
+    rgb(255 255 255 / 0) 46%,
+    rgb(255 255 255 / 0.1)
+  );
+  --dock-edge: linear-gradient(
+    176deg,
+    rgb(255 255 255 / 0.95),
+    rgb(255 255 255 / 0.22) 30%,
+    rgb(255 255 255 / 0.16) 66%,
+    rgb(255 255 255 / 0.75)
+  );
+  --dock-rim:
+    inset 0 0 14px rgb(255 255 255 / 0.28), inset 0 -10px 18px -12px rgb(255 255 255 / 0.55);
+  --dock-app: 38px;
+  --dock-photon-radius: 50%;
+  --dock-photon-bg:
+    radial-gradient(60% 34% at 50% 8%, rgb(255 255 255 / 0.85), transparent 70%),
+    radial-gradient(
+      closest-side,
+      rgb(8 16 40 / 0.8),
+      rgb(10 20 48 / 0.62) 66%,
+      rgb(40 80 130 / 0.3) 86%,
+      rgb(255 255 255 / 0.55) 100%
+    );
+  --dock-photon-shadow:
+    inset 0 -6px 12px -4px color-mix(in srgb, var(--accent) 80%, transparent),
+    0 6px 14px -5px rgb(0 0 0 / 0.5);
+  --dock-isle-radius: var(--radius-pill);
+  --dock-isle-bg: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--dock-art-4) 80%, transparent),
+    color-mix(in srgb, var(--dock-art-2) 82%, transparent) 45%,
+    color-mix(in srgb, var(--dock-art-1) 86%, transparent)
+  );
+  --dock-isle-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    inset 0 -5px 10px -5px rgb(255 255 255 / 0.5), 0 8px 20px -10px rgb(0 0 0 / 0.6);
+  --dock-mark-active-w: 14px;
+  /* Îlot + lecteur en une goutte : moitié gauche (îlot), moitié droite (lecteur). */
+  --dock-drop-left: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--dock-art-4) 80%, transparent),
+    color-mix(in srgb, var(--dock-art-2) 82%, transparent)
+  );
+  --dock-drop-right: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--dock-art-2) 82%, transparent),
+    color-mix(in srgb, var(--dock-art-1) 86%, transparent)
+  );
+  --dock-drop-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.6), inset 0 -5px 10px -5px rgb(255 255 255 / 0.5);
+  --dock-app-halo: radial-gradient(
+    closest-side,
+    rgb(255 255 255 / 0.62),
+    color-mix(in srgb, var(--accent) 34%, transparent) 58%,
+    transparent
+  );
+}
+
+/* C · Horizon : verre teinté vers le bas, une ligne de lumière porte tout, grands chiffres. */
+[data-look='horizon'] {
+  --dock-radius: 20px;
+  --dock-tint: linear-gradient(180deg, rgb(34 18 66 / 0.12), rgb(20 10 42 / 0.56));
+  --dock-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.1), transparent 40%);
+  --dock-edge: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.34),
+    rgb(255 255 255 / 0.08) 50%,
+    rgb(255 255 255 / 0)
+  );
+  --dock-app: 38px;
+  --dock-photon-radius: 50%;
+  --dock-photon-bg: radial-gradient(
+    closest-side at 64% 36%,
+    color-mix(in srgb, var(--accent) 42%, transparent),
+    transparent
+  );
+  --dock-photon-shadow: none;
+  --dock-isle-radius: 14px;
+  --dock-isle-bg: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--dock-art-2) 60%, transparent) 30%,
+    color-mix(in srgb, var(--dock-art-1) 50%, transparent) 75%,
+    transparent
+  );
+  --dock-isle-shadow: none;
+  --dock-line: linear-gradient(
+    90deg,
+    transparent,
+    var(--accent) 5%,
+    color-mix(in srgb, var(--accent) 42%, transparent) 22%,
+    rgb(255 255 255 / 0.3) 60%,
+    color-mix(in srgb, var(--accent) 35%, transparent) 90%,
+    transparent
+  );
+  --dock-glow: radial-gradient(
+    120px 60px at 40px 100%,
+    color-mix(in srgb, var(--accent) 40%, transparent),
+    transparent
+  );
+  --dock-num-size: calc(24px * var(--font-scale));
+  --dock-num-weight: var(--weight-light);
+  --dock-mark: rgb(255 255 255);
+  --dock-mark-active: color-mix(in srgb, var(--accent) 30%, rgb(255 255 255));
+  --dock-mark-active-w: 30px;
+  --dock-mark-glow:
+    0 0 10px 1px var(--accent), 0 0 22px 4px color-mix(in srgb, var(--accent) 60%, transparent);
 }

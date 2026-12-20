@@ -35,6 +35,9 @@ const photon: PhotonApi = {
   fileIcon: (path) => ipcRenderer.invoke('photon:fileIcon', path),
   launch: (path) => ipcRenderer.invoke('photon:launch', path),
   pickApps: () => ipcRenderer.invoke('photon:pickApps'),
+  // --- taskbar ---
+  windowsPinned: () => ipcRenderer.invoke('photon:windowsPinned'),
+  onOpenSettings: listen('photon:openSettings'),
   pickAutoApps: () => ipcRenderer.invoke('photon:pickAutoApps'),
   pathForFile: (file) => webUtils.getPathForFile(file),
   calendar: (url) => ipcRenderer.invoke('photon:calendar', url),
@@ -79,7 +82,7 @@ const photon: PhotonApi = {
   audioAppVolume: (id, volume) => ipcRenderer.invoke('photon:audioAppVolume', id, volume),
   audioAppIcon: (id) => ipcRenderer.invoke('photon:audioAppIcon', id),
   claudeUsage: () => ipcRenderer.invoke('photon:claudeUsage'),
-  clipboardHistory: () => ipcRenderer.invoke('photon:clipboardHistory'),
+  clipboardHistory: (rev) => ipcRenderer.invoke('photon:clipboardHistory', rev),
   clipboardClear: () => ipcRenderer.send('photon:clipboardClear'),
   batteries: () => ipcRenderer.invoke('photon:batteries'),
   markets: (symbols) => ipcRenderer.invoke('photon:markets', symbols),
@@ -131,7 +134,82 @@ const photon: PhotonApi = {
   releases: (settings) => ipcRenderer.invoke('photon:releases', settings),
   twitch: (settings) => ipcRenderer.invoke('photon:twitch', settings),
   twitchLogin: () => ipcRenderer.send('photon:twitchLogin'),
-  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout')
+  twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout'),
+  // --- Point d'entrée local, agents Claude Code, micro ---
+  bridgeStatus: () => ipcRenderer.invoke('photon:bridgeStatus'),
+  bridgeNewToken: () => ipcRenderer.invoke('photon:bridgeNewToken'),
+  tiles: () => ipcRenderer.invoke('photon:tiles'),
+  onTiles: listen('photon:tiles'),
+  tileRemove: (id) => ipcRenderer.send('photon:tileRemove', id),
+  agents: () => ipcRenderer.invoke('photon:agents'),
+  onAgents: listen('photon:agents'),
+  agentForget: (id) => ipcRenderer.send('photon:agentForget', id),
+  call: () => ipcRenderer.invoke('photon:call'),
+  callMute: (muted) => ipcRenderer.invoke('photon:callMute', muted),
+  // --- Étagère et téléphone ---
+  shelf: () => ipcRenderer.invoke('photon:shelf'),
+  shelfAdd: (paths) => ipcRenderer.invoke('photon:shelfAdd', paths),
+  shelfRemove: (ids) => ipcRenderer.invoke('photon:shelfRemove', ids),
+  shelfOpen: (id) => ipcRenderer.invoke('photon:shelfOpen', id),
+  shelfShow: (id) => ipcRenderer.send('photon:shelfShow', id),
+  shelfDrag: (ids) => ipcRenderer.send('photon:shelfDrag', ids),
+  phoneState: () => ipcRenderer.invoke('photon:phoneState'),
+  phoneStart: (remote) => ipcRenderer.invoke('photon:phoneStart', remote),
+  phoneClose: () => ipcRenderer.send('photon:phoneClose'),
+  phoneStop: () => ipcRenderer.send('photon:phoneStop'),
+  phoneRemote: (remote) => ipcRenderer.send('photon:phoneRemote', remote),
+  phonePair: (code) => ipcRenderer.invoke('photon:phonePair', code),
+  // --- Chat Twitch ---
+  twitchChatOpen: (channel) => ipcRenderer.invoke('photon:twitchChatOpen', channel),
+  twitchChat: (channel, version) => ipcRenderer.invoke('photon:twitchChat', channel, version),
+  twitchChatClose: (channel) => ipcRenderer.send('photon:twitchChatClose', channel),
+  // --- Presse-papiers complet ---
+  clipboardCopy: (id) => ipcRenderer.invoke('photon:clipboardCopy', id),
+  clipboardPin: (id, pinned) => ipcRenderer.send('photon:clipboardPin', id, pinned),
+  clipboardOpen: (id) => ipcRenderer.send('photon:clipboardOpen', id),
+  clipboardDrag: (id) => ipcRenderer.send('photon:clipboardDrag', id),
+  // --- Accès rapides ---
+  quickState: () => ipcRenderer.invoke('photon:quickState'),
+  quickRadio: (radio, on) => ipcRenderer.invoke('photon:quickRadio', radio, on),
+  quickPower: (mode) => ipcRenderer.invoke('photon:quickPower', mode),
+  quickOpen: (page) => ipcRenderer.send('photon:quickOpen', page),
+  // --- Widgets du lot 6 ---
+  currencies: () => ipcRenderer.invoke('photon:currencies'),
+  airQuality: (settings) => ipcRenderer.invoke('photon:airQuality', settings),
+  place: (settings) => ipcRenderer.invoke('photon:place', settings),
+  sites: (settings) => ipcRenderer.invoke('photon:sites', settings),
+  // --- Notifications Windows ---
+  winNotifications: (known) => ipcRenderer.invoke('photon:winNotifications', known),
+  winNotifyDismiss: (ids, alsoWindows) =>
+    ipcRenderer.invoke('photon:winNotifyDismiss', ids, alsoWindows),
+  winNotifyOpen: (id) => ipcRenderer.invoke('photon:winNotifyOpen', id),
+  // --- Barre de jeu ---
+  gameBarFps: () => ipcRenderer.invoke('photon:gameBarFps'),
+  // --- Enregistrement d'écran ---
+  recordState: () => ipcRenderer.invoke('photon:recordState'),
+  recordSources: () => ipcRenderer.invoke('photon:recordSources'),
+  recordStart: (source, options) => ipcRenderer.invoke('photon:recordStart', source, options),
+  recordStop: () => ipcRenderer.invoke('photon:recordStop'),
+  recordOpen: (path) => ipcRenderer.send('photon:recordOpen', path),
+  onRecord: listen('photon:record'),
+  // --- Tiroir web ---
+  drawerOpen: (url, mobile, bounds) => ipcRenderer.send('photon:drawerOpen', url, mobile, bounds),
+  drawerBounds: (bounds) => ipcRenderer.send('photon:drawerBounds', bounds),
+  drawerCommand: (command) => ipcRenderer.send('photon:drawerCommand', command),
+  onDrawer: listen('photon:drawer'),
+  // --- Widgets sur le bureau ---
+  deskPin: (id, width, height) => ipcRenderer.send('photon:deskPin', id, width, height),
+  onDeskPatch: listen('photon:deskPatch'),
+  onBarPatch: listen('photon:barPatch'), // --- bar ---
+  onShared: listen('photon:shared'),
+  deskWidget: () => ipcRenderer.invoke('photon:deskWidget'),
+  onDesk: listen('photon:desk'),
+  deskSave: (settings) => ipcRenderer.send('photon:deskSave', settings),
+  deskResize: (width, height, done) => ipcRenderer.send('photon:deskResize', width, height, done),
+  deskUnpin: () => ipcRenderer.send('photon:deskUnpin'),
+  // --- Widgets externes ---
+  plugins: () => ipcRenderer.invoke('photon:plugins'),
+  pluginsOpen: () => ipcRenderer.send('photon:pluginsOpen')
 }
 
 contextBridge.exposeInMainWorld('photon', photon)

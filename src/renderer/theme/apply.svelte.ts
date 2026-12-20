@@ -19,6 +19,21 @@ export const borrowAccent = (color: string | null): void => {
   borrowed = color
 }
 
+// Teinte du verre prêtée par un widget de musique (réglage « Teinter Photon selon la musique »),
+// affichée à la place de celle du thème ; null la rend. `owner` : seul celui qui l'a prêtée la
+// rend (deux lecteurs : l'arrêt de l'un n'efface pas la teinte de l'autre).
+let borrowedTint = $state<string | null>(null)
+let tintOwner: unknown = null
+export const borrowTint = (color: string | null, owner: unknown): void => {
+  if (color) {
+    borrowedTint = color
+    tintOwner = owner
+  } else if (owner === tintOwner) {
+    borrowedTint = null
+    tintOwner = null
+  }
+}
+
 // Adresse de l'image de fond ; null pour un dégradé. Le chemin dans l'URL force le rechargement.
 export const backgroundUrl = (bg: Background): string | null =>
   bg.type === 'wallpaper'
@@ -101,7 +116,7 @@ export function useTheme(): void {
     style.setProperty('--glass', String(theme.opacity))
     style.setProperty('--radius', `${theme.radius}px`)
     style.setProperty('--blur', `${theme.blur}px`)
-    style.setProperty('--tint', theme.tint)
+    style.setProperty('--tint', (theme.musicTint && borrowedTint) || theme.tint)
     style.setProperty('--font-sans', fontStack(theme.font.family))
     style.setProperty('--weight-shift', String(theme.font.weight))
     style.setProperty('--font-scale', String(theme.font.scale))

@@ -35,6 +35,19 @@ import { startReminders } from './reminders'
 import { startFeeds } from './feeds'
 import { stopScripts } from './scripts'
 import { createToasts } from './toast'
+// --- Îlot ---
+import { refreshBar, startIsland, syncIsland } from './island'
+import { syncHud } from './hud'
+import { startIslandActions } from './islandActions'
+import { syncBridge } from './bridge'
+import { loadTiles } from './tiles'
+import { registerMicShortcut } from './mic'
+import { syncWinNotify } from './winnotify'
+import { applyGameBar } from './gamebar'
+import { stopRecording, syncRecorder } from './recorder'
+import { refreshDesks, startDesks } from './desk'
+import { servePlugins } from './plugins'
+import { startTaskbar, syncTaskbar } from './taskbar' // --- taskbar ---
 
 // Argument passé par le lancement au démarrage de Windows : rester caché dans la zone de notif.
 const HIDDEN_ARG = '--hidden'
@@ -57,7 +70,7 @@ function beforeQuit(event: Electron.Event): void {
   const visible = booted && isVisible()
   if (visible) hideWindow('Photon quitte')
   const settled = (visible ? delay(300) : Promise.resolve()).then(() =>
-    Promise.all([allWrites(), leaveFocus(), stopScripts()])
+    Promise.all([allWrites(), leaveFocus(), stopScripts(), stopRecording()])
   )
   void Promise.race([settled, delay(3000)]).finally(() => app.quit())
 }
@@ -78,6 +91,7 @@ const WINDOW_KEYS: readonly (keyof Settings)[] = ['mode', 'alwaysOnTop', 'liveBl
 async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   const previousShortcut = data.settings.shortcut
   const previousBar = data.settings.barShortcut
+  const previousMic = data.settings.micShortcut
   const settings = await saveSettings(patch)
   if (settings.shortcut !== previousShortcut) {
     activeShortcut = registerShortcut('photon', settings.shortcut, SHORTCUTS, toggleWindow)
@@ -85,10 +99,20 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   if (settings.barShortcut !== previousBar) {
     registerShortcut('bar', settings.barShortcut, BAR_SHORTCUTS, toggleBar)
   }
+  // --- Point d'entrée local et micro ---
+  if (settings.micShortcut !== previousMic) registerMicShortcut(settings.micShortcut)
+  if ('bridge' in patch) await syncBridge()
   // Favoris, sons, notifications… : la fenêtre ne bouge pas (applyMode la replacerait).
   if (WINDOW_KEYS.some((key) => key in patch)) applyMode()
+  if ('island' in patch || 'reduceMotion' in patch) syncIsland() // Îlot
+  if ('island' in patch) syncHud() // pop-ups système dans l'îlot
+  if ('island' in patch) syncTaskbar() // --- taskbar --- barre de Windows cachée ou rétablie
+  if ('windowsNotifications' in patch) syncWinNotify()
+  if ('gameBar' in patch) applyGameBar() // --- Barre de jeu ---
   refreshTray(activeShortcut)
   send('photon:settings', settings)
+  refreshDesks() // widgets sur le bureau : réglages et widgets externes à jour
+  refreshBar() // --- bar ---
   return settings
 }
 
@@ -108,6 +132,7 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(async () => {
     await Promise.all([loadAll(), loadClaude(), loadSearch()])
     serveBackgrounds()
+    servePlugins()
     registerIpc({ ready: onRendererReady, updateSettings })
     const win = createWindow().on('hide', leaveBypass) // Bypass ne survit pas à la fermeture
     startBackdrop(win)
@@ -133,5 +158,21 @@ if (!app.requestSingleInstanceLock()) {
     startAuto()
     startReminders()
     startFeeds()
+    startIsland(win) // Îlot : rien si désactivé
+    syncHud()
+    startIslandActions() // molette, dépôt, lecteur détaché
+    // --- taskbar --- : barre de Windows rétablie au démarrage si l'option est coupée
+    startTaskbar(win, {
+      update,
+      open: (settings) => void showWindow().then(() => settings && send('photon:openSettings'))
+    })
+    // --- Point d'entrée local et micro ---
+    await loadTiles()
+    await syncBridge()
+    registerMicShortcut(data.settings.micShortcut)
+    syncWinNotify()
+    applyGameBar() // --- Barre de jeu --- : rien si désactivée
+    syncRecorder() // raccourci du widget Enregistrer
+    startDesks() // widgets épinglés sur le bureau : fenêtres créées maintenant, puis gardées
   })
 }

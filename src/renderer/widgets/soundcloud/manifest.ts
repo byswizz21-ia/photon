@@ -5,6 +5,7 @@ import SoundcloudLogoIcon from 'phosphor-svelte/lib/SoundcloudLogoIcon'
 import { MUSIC_DEFAULTS, musicMinSize, type MusicSettings } from '../../lib/MusicPlayer.svelte'
 import type { WidgetManifest } from '../types'
 import SoundCloud from './SoundCloud.svelte'
+import BarSoundCloud from './BarSoundCloud.svelte'
 
 const manifest: WidgetManifest<MusicSettings> = {
   name: 'SoundCloud',
@@ -14,7 +15,8 @@ const manifest: WidgetManifest<MusicSettings> = {
   size: { w: 4, h: 2, minW: 2, minH: 2 },
   defaults: MUSIC_DEFAULTS,
   minSize: musicMinSize,
-  component: SoundCloud
+  component: SoundCloud,
+  bar: { width: 230, component: BarSoundCloud } // capsule de la barre
 }
 
 export default manifest

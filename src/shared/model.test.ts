@@ -205,3 +205,103 @@ test('parseSettings : style des notifications, Photon sauf « windows » explici
   expect(style('autre')).toBe('photon')
   expect(style(undefined)).toBe('photon')
 })
+
+test('parseSettings : notifications Windows coupées par défaut, AUMID validés', () => {
+  expect(parseSettings({}).windowsNotifications).toEqual({ enabled: false, relay: [] })
+  expect(
+    parseSettings({
+      windowsNotifications: {
+        enabled: true,
+        relay: [
+          'com.squirrel.Discord.Discord',
+          'Pkg_8wekyb3d8bbwe!App',
+          'a b',
+          '"x',
+          3,
+          'Pkg_8wekyb3d8bbwe!App'
+        ]
+      }
+    }).windowsNotifications
+  ).toEqual({ enabled: true, relay: ['com.squirrel.Discord.Discord', 'Pkg_8wekyb3d8bbwe!App'] })
+  expect(
+    parseSettings({ windowsNotifications: { enabled: 'oui' } }).windowsNotifications.enabled
+  ).toBe(false)
+})
+
+// --- Widgets sur le bureau et widgets externes ---
+test('épinglé au bureau : absent par défaut, bornes, abîmé → retiré', () => {
+  const widget = (desk: unknown): unknown =>
+    parseProfile({
+      widgets: [{ id: 'a', type: 'clock', x: 0, y: 0, w: 3, h: 2, settings: {}, desk }]
+    }).widgets[0]
+  expect(widget(undefined)).not.toHaveProperty('desk')
+  expect(widget({ x: 10, y: 'a', width: 1, height: 2 })).not.toHaveProperty('desk')
+  expect(widget({ x: -1920.4, y: 20, width: 300, height: 200 })).toMatchObject({
+    desk: { x: -1920, y: 20, width: 300, height: 200 }
+  })
+  expect(widget({ x: 1e9, y: 0, width: 5, height: 1e6 })).toMatchObject({
+    desk: { x: 100_000, y: 0, width: 120, height: 4000 }
+  })
+})
+
+test('ancien profil sans « desk » : rien ne change, profil récent relu à l’identique', () => {
+  const old = { widgets: [{ id: 'a', type: 'clock', x: 1, y: 2, w: 3, h: 2, settings: { z: 1 } }] }
+  const profile = parseProfile(old)
+  expect(profile.widgets[0]).toEqual(old.widgets[0])
+  expect(parseProfile(JSON.parse(JSON.stringify(profile)))).toEqual(profile)
+})
+
+test('widgets externes : désactivés par défaut, seul true les active', () => {
+  expect(parseSettings({}).plugins).toBe(false)
+  expect(parseSettings({ plugins: 'yes' }).plugins).toBe(false)
+  expect(parseSettings({ plugins: true }).plugins).toBe(true)
+})
+
+test("parseSettings : image de l'îlot, nom de copie seulement", () => {
+  expect(parseSettings({}).island.image).toBe('')
+  expect(parseSettings({ island: { image: 'avatar-3f2b9c1a.gif' } }).island.image).toBe(
+    'avatar-3f2b9c1a.gif'
+  )
+  expect(parseSettings({ island: { image: '../secret.png' } }).island.image).toBe('')
+  expect(parseSettings({ island: { image: 'C:\\x.png' } }).island.image).toBe('')
+  expect(parseSettings({ island: { image: 'video.mp4' } }).island.image).toBe('')
+})
+
+// --- bar ---
+test('îlot en barre : îlot seul par défaut, bord et hauteur bornés', () => {
+  const old = parseSettings({ island: { enabled: true } }).island
+  expect([old.layout, old.edge, old.height]).toEqual(['island', 'bottom', 56])
+  const bar = parseSettings({ island: { layout: 'bar', edge: 'top', height: 500 } }).island
+  expect([bar.layout, bar.edge, bar.height]).toEqual(['bar', 'top', 80])
+  expect(parseSettings({ island: { layout: 'side', edge: 'left' } }).island).toMatchObject({
+    layout: 'island',
+    edge: 'bottom'
+  })
+  expect(parseSettings({ island: { layout: 'dock' } }).island.layout).toBe('dock')
+  expect(parseSettings({ island: {} }).island.dockLook).toBe('obsidian')
+  expect(parseSettings({ island: { dockLook: 'horizon' } }).island.dockLook).toBe('horizon')
+  expect(parseSettings({ island: { dockLook: 'neon' } }).island.dockLook).toBe('obsidian')
+  const glass = parseSettings({ island: { dockTint: '#102030', dockOpacity: 3 } }).island
+  expect([glass.dockTint, glass.dockOpacity]).toEqual(['#102030', 1])
+  expect(parseSettings({ island: { dockTint: 'red' } }).island.dockTint).toBe('')
+})
+
+test('widget dans la barre : champ gardé et borné, abîmé → retiré', () => {
+  const widget = (bar: unknown): unknown =>
+    parseProfile({
+      widgets: [{ id: 'a', type: 'image', x: 0, y: 0, w: 3, h: 2, settings: {}, bar }]
+    }).widgets[0]
+  expect(widget(undefined)).not.toHaveProperty('bar')
+  expect(widget('oui')).not.toHaveProperty('bar')
+  expect(widget({ order: 1, width: 180 })).toMatchObject({ bar: { order: 1, width: 180 } })
+  const profile = parseProfile({ widgets: [widget({ order: 0, width: 5000 })] })
+  expect(profile.widgets[0]).toMatchObject({ bar: { order: 0, width: 640 } })
+  expect(parseProfile(JSON.parse(JSON.stringify(profile)))).toEqual(profile)
+})
+
+// --- glass ---
+test("parseSettings : verre de l'îlot, fond d'écran par défaut", () => {
+  expect(parseSettings({}).island.glass).toBe('wallpaper')
+  expect(parseSettings({ island: { glass: 'live' } }).island.glass).toBe('live')
+  expect(parseSettings({ island: { glass: 'acrylic' } }).island.glass).toBe('wallpaper')
+})

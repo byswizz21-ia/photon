@@ -4,6 +4,10 @@
 //   volume <0-100>   mute <0|1>   device <id>   → même réponse que state
 //   apps             → {"apps":[{"id":"spotify","name":"Spotify","volume":80,"muted":false,"path":…}]}
 //   appvolume <id> <0-100>   → même réponse que apps (toutes les sessions de cette app)
+//   mic              → {"muted":true|false|null}  micro par défaut (null : aucun micro)
+//   micmute <0|1>    → même réponse que mic (micro par défaut et micro de communication)
+//   micuse           → {"users":[{"key":…,"packaged":true,"since":<ms>}]}  apps qui
+//                      utilisent le micro (registre ConsentStore, LastUsedTimeStop = 0)
 // Changer de sortie passe par IPolicyConfig, interface non documentée mais stable depuis
 // Windows 7 (utilisée par SoundSwitch, AudioDeviceCmdlets…).
 using System;
@@ -118,15 +122,17 @@ namespace Photon {
   }
 
   public static class Audio {
-    const int RENDER = 0, ACTIVE = 1, CLSCTX_ALL = 23;
+    const int RENDER = 0, CAPTURE = 1, ACTIVE = 1, CLSCTX_ALL = 23;
 
     [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropVariant value);
 
     static IMMDeviceEnumerator Enumerator() { return (IMMDeviceEnumerator)new MMDeviceEnumerator(); }
 
-    static IAudioEndpointVolume Volume() {
+    static IAudioEndpointVolume Volume() { return EndpointVolume(RENDER, 0); }
+
+    static IAudioEndpointVolume EndpointVolume(int flow, int role) {
       IMMDevice device;
-      Enumerator().GetDefaultAudioEndpoint(RENDER, 0, out device);
+      Enumerator().GetDefaultAudioEndpoint(flow, role, out device);
       Guid iid = typeof(IAudioEndpointVolume).GUID;
       object result;
       device.Activate(ref iid, CLSCTX_ALL, IntPtr.Zero, out result);
@@ -261,6 +267,67 @@ namespace Photon {
       return "{\"apps\":[" + list + "]}";
     }
 
+    // Micro par défaut (rôle console). Aucun micro branché : GetDefaultAudioEndpoint échoue.
+    static string Mic() {
+      try {
+        bool muted;
+        EndpointVolume(CAPTURE, 0).GetMute(out muted);
+        return "{\"muted\":" + (muted ? "true" : "false") + "}";
+      } catch (Exception) {
+        return "{\"muted\":null}";
+      }
+    }
+
+    // Micro par défaut et micro de communication (Discord, Teams…), souvent le même.
+    static void MicMute(bool mute) {
+      Guid context = Guid.Empty;
+      for (int role = 0; role < 3; role += 2) {
+        try { EndpointVolume(CAPTURE, role).SetMute(mute, ref context); } catch (Exception) { }
+      }
+    }
+
+    const string CONSENT = @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone";
+
+    // Une app fermée de force laisse LastUsedTimeStop à 0 pour toujours (vieilles versions de
+    // Discord…) : on ne garde une app classique que si son exe existe et tourne encore.
+    static bool Running(string path) {
+      try {
+        return System.IO.File.Exists(path) &&
+          Process.GetProcessesByName(System.IO.Path.GetFileNameWithoutExtension(path)).Length > 0;
+      } catch (Exception) {
+        return false;
+      }
+    }
+
+    // Une app utilise le micro tant que LastUsedTimeStop vaut 0 (Windows l'écrit à l'arrêt).
+    static void Users(Microsoft.Win32.RegistryKey parent, bool packaged, StringBuilder list) {
+      if (parent == null) return;
+      foreach (string name in parent.GetSubKeyNames()) {
+        if (name == "NonPackaged") continue;
+        using (Microsoft.Win32.RegistryKey key = parent.OpenSubKey(name)) {
+          if (key == null) continue;
+          object start = key.GetValue("LastUsedTimeStart"), stop = key.GetValue("LastUsedTimeStop");
+          if (!(start is long) || !(stop is long) || (long)stop != 0 || (long)start <= 0) continue;
+          if (!packaged && !Running(name.Replace('#', '\\'))) continue;
+          long since = ((long)start - 116444736000000000L) / 10000; // FILETIME → ms depuis 1970
+          if (list.Length > 0) list.Append(',');
+          list.Append("{\"key\":").Append(Quote(name)).Append(",\"packaged\":").Append(packaged ? "true" : "false")
+            .Append(",\"since\":").Append(since).Append('}');
+        }
+      }
+    }
+
+    static string MicUse() {
+      StringBuilder list = new StringBuilder();
+      using (Microsoft.Win32.RegistryKey root = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(CONSENT)) {
+        if (root != null) {
+          Users(root, true, list);
+          using (Microsoft.Win32.RegistryKey classic = root.OpenSubKey("NonPackaged")) Users(classic, false, list);
+        }
+      }
+      return "{\"users\":[" + list + "]}";
+    }
+
     public static string Run(string line) {
       try {
         string[] parts = line.Split(new[] { ' ' }, 2);
@@ -269,6 +336,13 @@ namespace Photon {
         switch (parts[0]) {
           case "apps":
             return Apps(ListApps());
+          case "mic":
+            return Mic();
+          case "micmute":
+            MicMute(arg == "1");
+            return Mic();
+          case "micuse":
+            return MicUse();
           case "appvolume": {
             string[] args = arg.Split(' ');
             float level = Math.Max(0, Math.Min(100, int.Parse(args[1]))) / 100f;

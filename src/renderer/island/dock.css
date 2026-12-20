@@ -1,0 +1,209 @@
+/* Dock (Réglages › Îlot › Affichage : Dock) : un seul objet de verre, sans capsule par widget.
+   Trois looks (Obsidienne, Goutte, Horizon) posés par data-look sur la scène de l'îlot
+   (Island.svelte) ; valeurs : tokens --dock-* (tokens.css). Les sélecteurs sont longs exprès :
+   ils passent devant les styles des composants (Bar, AppsStrip, BarCapsule, Island). */
+
+/* --- Verre : les couches de glass.css, réglées par look --- */
+[data-look] .strip.dock {
+  --island-glass-fill: var(--dock-tint-user, var(--dock-tint)); /* Réglages › Couleur du verre */
+  --island-glass-sheen: var(--dock-sheen);
+  --island-glass-edge: var(--dock-edge);
+  --island-glass-rim: var(--dock-rim);
+  --island-glass-shadow: var(--dock-shadow);
+  gap: 12px;
+  border-radius: var(--dock-radius);
+}
+
+/* Contenu au-dessus du reflet et de la ligne d'horizon. */
+[data-look] .strip.dock > * {
+  position: relative;
+}
+
+/* --- Bouton Photon --- */
+[data-look] .strip.dock .photon {
+  margin-right: 2px;
+  border-radius: var(--dock-photon-radius);
+  background: var(--dock-photon-bg);
+  box-shadow: var(--dock-photon-shadow);
+}
+
+/* --- Apps : à même le verre, grossissement au survol façon macOS --- */
+[data-look] .strip.dock .start .strip.tb {
+  height: auto;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+[data-look] .strip.dock .tb .app {
+  width: var(--dock-app);
+  height: var(--dock-app);
+  border-radius: var(--radius-icon);
+  transform-origin: 50% 100%;
+  transition: transform var(--dur-spring) var(--ease-spring);
+}
+
+[data-look] .strip.dock .tb .app::before {
+  inset: -6px;
+  border-radius: 50%;
+  background: var(--dock-app-halo);
+  opacity: 0;
+}
+
+[data-look] .strip.dock .tb .app.active::before {
+  opacity: 1;
+}
+
+[data-look] .strip.dock .tb .app img,
+[data-look] .strip.dock .tb .app .letter {
+  width: var(--dock-app-img);
+  height: var(--dock-app-img);
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.28));
+}
+
+[data-look] .strip.dock .tb .app:hover {
+  transform: translateY(-3px) scale(1.2);
+}
+
+[data-look] .strip.dock .tb .app:hover + .app,
+[data-look] .strip.dock .tb .app:has(+ .app:hover) {
+  transform: translateY(-1px) scale(1.08);
+}
+
+[data-look] .strip.dock .tb .app:active {
+  transform: scale(0.95);
+}
+
+/* Repère : trait court sous une app ouverte, long et lumineux sous celle au premier plan. */
+[data-look] .strip.dock .tb .app .mark {
+  bottom: -4px;
+  width: 8px;
+  height: 3px;
+  margin-left: -4px;
+  background: var(--dock-mark);
+  transform: none;
+}
+
+[data-look] .strip.dock .tb .app.active .mark {
+  width: var(--dock-mark-active-w);
+  height: 3px;
+  margin-left: calc(var(--dock-mark-active-w) / -2);
+  background: var(--dock-mark-active);
+  box-shadow: var(--dock-mark-glow);
+}
+
+/* Séparateur entre les apps et l'îlot : Obsidienne seulement. */
+[data-look] .strip.dock .sep {
+  display: none;
+}
+
+[data-look='obsidian'] .strip.dock .sep {
+  display: block;
+  width: 1px;
+  height: 26px;
+  margin-left: 8px;
+  background: var(--dock-sep);
+}
+
+/* --- Widgets : à même le verre, icône, valeur forte, libellé discret --- */
+[data-look] .strip.dock .widgets {
+  gap: 0;
+}
+
+[data-look] .strip.dock .cap .line {
+  text-shadow: var(--island-glass-text-shadow);
+}
+
+/* Lecteur (lib/music/BarMusic.svelte) : grande pochette arrondie (Obsidienne, Horizon), disque
+   dans un anneau de progression, à droite du texte (Goutte). */
+[data-look] .strip.dock .cap {
+  --music-cover: calc(var(--cap-h) - 2px);
+  --music-cover-radius: 12px;
+}
+
+[data-look='drop'] .strip.dock .cap {
+  --music-cover: calc(var(--cap-h) - 4px);
+  --music-cover-inner: 78%;
+  --music-cover-radius: 50%;
+  --music-ring: block;
+}
+
+[data-look='drop'] .strip.dock .cap .line:has(.ring) {
+  flex-direction: row-reverse;
+}
+
+[data-look='drop'] .strip.dock .cap .line:has(.ring) .meta {
+  align-items: flex-end;
+  text-align: right;
+}
+
+[data-look='drop'] .strip.dock .cap .line:has(.ring) .ctl {
+  justify-content: flex-end;
+}
+
+[data-look] .strip.dock .cap .line .num {
+  font-size: var(--dock-num-size);
+  font-weight: var(--dock-num-weight);
+  letter-spacing: -0.01em;
+}
+
+/* --- Îlot dans sa case : creux (Obsidienne), goutte colorée (Goutte), lavis (Horizon) --- */
+.stage.dock[data-look] > .pill.hit.glass-surface {
+  border-color: transparent;
+  border-radius: var(--dock-isle-radius);
+  background: var(--dock-isle-bg);
+  box-shadow: var(--dock-isle-shadow);
+}
+
+/* --- Horizon : ligne de lumière en bas du verre, halo sous le bouton Photon --- */
+[data-look='horizon'] .strip.dock::before,
+[data-look='horizon'] .strip.dock::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+[data-look='horizon'] .strip.dock::before {
+  inset: 0;
+  border-radius: inherit;
+  background: var(--dock-glow);
+}
+
+[data-look='horizon'] .strip.dock::after {
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 1.5px;
+  background: var(--dock-line);
+}
+
+[data-look='horizon'] .strip.dock .tb .app .mark {
+  bottom: calc((var(--dock-app) - var(--bar-h)) / 2); /* posé sur la ligne d'horizon */
+}
+
+/* --- Musique en cours : l'îlot porte les paroles, assez large pour une ligne --- */
+.stage.dock.tinted[data-look] > .pill.hit.glass-surface {
+  min-width: 240px;
+  justify-content: center;
+}
+
+/* Goutte : l'îlot et le lecteur qui le suit (premier widget) ne font qu'une goutte colorée. */
+.stage.dock.tinted[data-look='drop']:has(.widgets > .cap:first-child .ring)
+  > .pill.hit.glass-surface {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+  background: var(--dock-drop-left);
+  box-shadow: var(--dock-drop-shadow);
+}
+
+.stage.dock.tinted[data-look='drop'] .strip.dock .right:has(> .widgets > .cap:first-child .ring) {
+  margin-left: -12px; /* colle le lecteur à l'îlot (écart de la grille du dock) */
+}
+
+.stage.dock.tinted[data-look='drop'] .strip.dock .widgets > .cap:first-child:has(.ring) {
+  margin-right: 14px;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--dock-drop-right);
+  box-shadow: var(--dock-drop-shadow);
+}

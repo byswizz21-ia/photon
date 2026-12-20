@@ -8,6 +8,7 @@
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
+    "dev:test": "node scripts/dev-test.mjs",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && svelte-check --tsconfig ./tsconfig.web.json --fail-on-warnings",
@@ -41,6 +42,7 @@
   },
   "dependencies": {
     "chess.js": "1.4.0",
-    "ical.js": "^2.2.1"
+    "ical.js": "^2.2.1",
+    "qrcode-generator": "2.0.4"
   }
 }

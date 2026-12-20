@@ -17,16 +17,20 @@ export interface NotifyOptions {
   silent?: boolean
   sticky?: boolean // reste jusqu'au clic et passe Ne pas déranger (rappel, arrêt du PC)
   actions?: { label: string; run: () => void }[] // boutons, cartes de Photon seulement
+  // Carte de Photon ou rien : une notification Windows relayée ne repart pas vers Windows.
+  photonOnly?: boolean
 }
 
-type Source = NotifySource | 'always' | 'test'
+type Source = NotifySource | 'always' | 'test' | 'record'
 
 const MAX_KEPT = 20 // celles restées dans le centre de notifications : les plus anciennes partent
 const kept = new Set<Notification>()
 
 export const notifyAllowed = (source: Source): boolean => {
   const { enabled, sources } = data.settings.notifications
-  return source === 'always' || source === 'test' || (enabled && sources[source] !== false)
+  // Enregistrement d'écran : l'indicateur part toujours (on doit savoir qu'on est filmé).
+  if (source === 'always' || source === 'test' || source === 'record') return true
+  return enabled && sources[source] !== false
 }
 
 // Où l'afficher. Photon ouvert : toujours chez lui (il est au premier plan, même plein écran).
@@ -56,7 +60,7 @@ export function notify(
     const quiet = notifications.style === 'photon' && !visible ? await quietState() : null
     if (delivery(notifications, quiet, visible, options.sticky === true) === 'photon') {
       showToast(source, options, onClick)
-    } else windowsNotify(options, onClick)
+    } else if (!options.photonOnly) windowsNotify(options, onClick)
   })()
 }
 

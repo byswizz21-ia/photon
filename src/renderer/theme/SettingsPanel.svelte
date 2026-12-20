@@ -10,6 +10,8 @@
     shortcutLabel,
     type Background,
     type FontSettings,
+    type IslandRule,
+    type IslandSettings,
     type NotifySettings,
     type Settings,
     type SoundPreset,
@@ -18,8 +20,20 @@
   } from '../../shared/model'
   import type { DisplayInfo } from '../../shared/api'
   import { play, type SoundName } from '../sound.svelte'
+  import { HUD_KINDS, type HudKind } from '../../shared/hud'
   import { app, reducedMotion, saveTheme } from '../state.svelte'
   import { importedFamily, importedFontName, resolvedAccent } from './apply.svelte'
+  import BridgeSettings from './BridgeSettings.svelte'
+  import IslandImageSetting from './IslandImageSetting.svelte' // --- actions ---
+  import { BAR_HEIGHT } from '../../shared/bar' // --- bar ---
+  import TaskbarSettings from './TaskbarSettings.svelte' // --- taskbar ---
+  import {
+    GAMEBAR_ITEMS,
+    GAMEBAR_SHORTCUTS,
+    type FpsState,
+    type GameBarItem,
+    type GameBarSettings
+  } from '../../shared/gamebar'
 
   let { onclose, onintro }: { onclose: () => void; onintro: () => void } = $props()
 
@@ -61,6 +75,7 @@
 
   const px = (value: number): string => `${value} px`
   const percent = (value: number): string => `${Math.round(value * 100)} %`
+  const DOCK_TINT = '#0e0d14' // couleur proposée au premier réglage du verre du dock (Obsidienne)
   const fileName = (path: string): string => path.split(/[\\/]/).pop() ?? path
 
   const initial = app.theme.background
@@ -194,7 +209,8 @@
 
   async function setting(patch: Partial<Settings>): Promise<void> {
     try {
-      app.settings = await window.photon.saveSettings(patch)
+      // Copie simple : un sous-objet encore réactif (proxy) ne passe pas l'IPC.
+      app.settings = await window.photon.saveSettings($state.snapshot(patch) as Partial<Settings>)
     } catch (error) {
       console.error('[photon] réglage non enregistré', error)
     }
@@ -226,6 +242,46 @@
     demo(false)
   }
 
+  // --- Barre de jeu ---
+  const gameBar = $derived(app.settings.gameBar)
+  const gameBarItems = Object.entries(GAMEBAR_ITEMS) as [GameBarItem, string][]
+  const gameBarShortcuts = $derived(withCurrent(app.settings.gameBar.shortcut, GAMEBAR_SHORTCUTS))
+  const CORNERS = [
+    ['top-left', 'Haut gauche'],
+    ['top-right', 'Haut droite'],
+    ['bottom-left', 'Bas gauche'],
+    ['bottom-right', 'Bas droite']
+  ] as const
+  let fpsCheck = $state<FpsState | null>(null) // droits du compteur FPS, vérifiés à l'activation
+  let fpsHelp = $state(false)
+
+  // Curseurs : appliqués tout de suite à l'écran, enregistrés une fois lâchés.
+  let gameBarTimer: ReturnType<typeof setTimeout> | undefined
+  function patchGameBar(patch: Partial<GameBarSettings>, later = false): void {
+    const next = { ...app.settings.gameBar, ...patch }
+    app.settings.gameBar = next
+    clearTimeout(gameBarTimer)
+    if (!later) return void setting({ gameBar: next })
+    gameBarTimer = setTimeout(() => void setting({ gameBar: next }), 250)
+  }
+
+  // Ordre d'affichage : celui de la liste, quel que soit l'ordre des clics.
+  function toggleGameBarItem(item: GameBarItem, on: boolean): void {
+    const chosen = on ? [...gameBar.items, item] : gameBar.items.filter((i) => i !== item)
+    patchGameBar({ items: gameBarItems.map(([id]) => id).filter((id) => chosen.includes(id)) })
+  }
+
+  async function addGameBarApps(): Promise<void> {
+    const names = await window.photon.pickAutoApps()
+    patchGameBar({ apps: [...new Set([...gameBar.apps, ...names])].slice(0, 20) })
+  }
+
+  $effect(() => {
+    if (gameBar.enabled && gameBar.items.includes('fps') && fpsCheck === null) {
+      void window.photon.gameBarFps().then((state) => (fpsCheck = state))
+    }
+  })
+
   function patchSound(patch: Partial<SoundSettings>, later = false): void {
     const next = { ...app.settings.sound, ...patch }
     app.settings.sound = next
@@ -235,6 +291,42 @@
       void setting({ sound: next })
       play('toggleOn', true)
     }, 250)
+  }
+
+  // --- Îlot ---
+  const island = $derived(app.settings.island)
+  const ISLAND_RULES = [
+    ['show', 'Toujours afficher'],
+    ['dot', 'Réduire à un point'],
+    ['hide', 'Cacher']
+  ] as const
+  const ISLAND_SHOW = [
+    ['clock', 'Heure'],
+    ['music', 'Musique en cours'],
+    ['timer', 'Pomodoro ou compte à rebours']
+  ] as const
+  const MAX_ISLAND_APPS = 50
+  const HUD_ITEMS = Object.entries(HUD_KINDS) as [HudKind, string][]
+
+  function patchIsland(patch: Partial<IslandSettings>): void {
+    void setting({ island: { ...app.settings.island, ...patch } })
+  }
+
+  async function addIslandApps(): Promise<void> {
+    const names = await window.photon.pickAutoApps()
+    const added = names.filter((name) => !(name in island.apps))
+    const apps = {
+      ...island.apps,
+      ...Object.fromEntries(added.map((n) => [n, 'show' as IslandRule]))
+    }
+    patchIsland({ apps: Object.fromEntries(Object.entries(apps).slice(0, MAX_ISLAND_APPS)) })
+  }
+
+  function setIslandApp(name: string, rule: IslandRule | null): void {
+    const apps = { ...island.apps }
+    if (rule) apps[name] = rule
+    else delete apps[name]
+    patchIsland({ apps })
   }
 </script>
 
@@ -330,6 +422,15 @@
         >
       {/if}
     </div>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={app.theme.musicTint}
+        onchange={(event) => patchTheme({ musicTint: event.currentTarget.checked })}
+      />
+      <span>Teinter Photon selon la musique</span>
+      <small>Le verre prend la couleur de la pochette pendant la lecture</small>
+    </label>
   </section>
 
   <section>
@@ -629,6 +730,432 @@
     <button type="button" class="action" onclick={() => window.photon.notifyTest()}>
       Envoyer une notification d'essai
     </button>
+  </section>
+
+  <section>
+    <h3>Îlot</h3>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={island.enabled}
+        onchange={(event) => patchIsland({ enabled: event.currentTarget.checked })}
+      />
+      <span>Îlot ou barre sur le bord de l'écran</span>
+      <small>Heure, musique et minuteur toujours visibles ; survol pour les contrôles</small>
+    </label>
+    {#if island.enabled}
+      <!-- --- bar --- -->
+      <div class="field">
+        <span class="line" aria-hidden="true">Affichage</span>
+        {@render segmented(
+          "Affichage de l'îlot",
+          'islandLayout',
+          [
+            ['island', 'Îlot'],
+            ['dock', 'Dock'],
+            ['bar', 'Barre']
+          ],
+          island.layout,
+          (id) => patchIsland({ layout: id === 'bar' || id === 'dock' ? id : 'island' })
+        )}
+        {#if island.layout === 'dock'}
+          <small>
+            Pilule flottante avec tes apps (Réglages › Barre des tâches) et tes widgets ; crayon au
+            bout pour en ajouter
+          </small>
+        {:else if island.layout === 'bar'}
+          <small>Crayon au bout de la barre : ajouter, ranger et élargir des widgets</small>
+        {/if}
+      </div>
+      {#if island.layout === 'dock'}
+        <div class="field">
+          <span class="line" aria-hidden="true">Style</span>
+          {@render segmented(
+            'Style du dock',
+            'dockLook',
+            [
+              ['obsidian', 'Obsidienne'],
+              ['drop', 'Goutte'],
+              ['horizon', 'Horizon']
+            ],
+            island.dockLook,
+            (id) => patchIsland({ dockLook: id === 'drop' || id === 'horizon' ? id : 'obsidian' })
+          )}
+        </div>
+        <div class="row">
+          {@render picker('Couleur du verre', island.dockTint || DOCK_TINT, (dockTint) =>
+            patchIsland({ dockTint })
+          )}
+          {#if island.dockTint}
+            <button type="button" class="action" onclick={() => patchIsland({ dockTint: '' })}
+              >Celle du style</button
+            >
+          {/if}
+        </div>
+        {@render range('Opacité du verre', island.dockOpacity, 0, 1, 0.01, percent, (dockOpacity) =>
+          patchIsland({ dockOpacity, dockTint: island.dockTint || DOCK_TINT })
+        )}
+      {/if}
+      {#if island.layout !== 'island'}
+        <div class="field">
+          <span class="line" aria-hidden="true">Bord</span>
+          {@render segmented(
+            island.layout === 'dock' ? 'Bord du dock' : 'Bord de la barre',
+            'islandEdge',
+            [
+              ['top', 'En haut'],
+              ['bottom', 'En bas']
+            ],
+            island.edge,
+            (id) => patchIsland({ edge: id === 'top' ? 'top' : 'bottom' })
+          )}
+        </div>
+        {@render range(
+          island.layout === 'dock' ? 'Hauteur du dock' : 'Hauteur de la barre',
+          island.height,
+          BAR_HEIGHT.min,
+          BAR_HEIGHT.max,
+          2,
+          px,
+          (height) => patchIsland({ height })
+        )}
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={island.autoHide}
+            onchange={(event) => patchIsland({ autoHide: event.currentTarget.checked })}
+          />
+          <span>Masquer automatiquement</span>
+          <small>
+            Les apps prennent tout l'écran ; souris tout {island.edge === 'top'
+              ? 'en haut'
+              : 'en bas'}
+            pour faire sortir {island.layout === 'dock' ? 'le dock' : 'la barre'}
+          </small>
+        </label>
+      {:else}
+        <div class="field">
+          <span class="line" aria-hidden="true">Forme</span>
+          {@render segmented(
+            "Forme de l'îlot",
+            'islandShape',
+            [
+              ['float', 'Îlot flottant'],
+              ['notch', 'Encoche']
+            ],
+            island.shape,
+            (id) => patchIsland({ shape: id === 'notch' ? 'notch' : 'float' })
+          )}
+        </div>
+      {/if}
+      <label class="field">
+        <span class="line">Écran de l'îlot</span>
+        <select
+          value={island.screen}
+          onchange={(event) =>
+            patchIsland({ screen: event.currentTarget.value as IslandSettings['screen'] })}
+        >
+          <option value="primary">Écran principal</option>
+          <option value="mouse">Écran de la souris</option>
+          <option value="all">Tous les écrans</option>
+        </select>
+      </label>
+      <!-- --- glass --- -->
+      <label class="field">
+        <span class="line">Verre de l'îlot</span>
+        <select
+          value={island.glass}
+          onchange={(event) =>
+            patchIsland({ glass: event.currentTarget.value as IslandSettings['glass'] })}
+        >
+          <option value="wallpaper">Fond d'écran flouté (léger)</option>
+          <option value="live">Flou réel de l'écran</option>
+        </select>
+        <small>
+          {island.glass === 'live'
+            ? "Les fenêtres derrière l'îlot transparaissent. L'îlot filme son écran : il n'apparaît plus dans les captures et les vidéos (OBS, Discord)"
+            : "Aucun calcul, l'îlot reste visible dans les captures et les vidéos"}
+        </small>
+      </label>
+      <IslandImageSetting />
+      {#if island.layout === 'dock' || (island.shape === 'float' && island.layout === 'island')}
+        {@render range('Distance du bord', island.offset, 0, 64, 1, px, (offset) =>
+          patchIsland({ offset })
+        )}
+      {/if}
+      <fieldset class="field plain">
+        <legend class="line">Au repos</legend>
+        {#each ISLAND_SHOW as [key, label] (key)}
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={island.show[key]}
+              onchange={(event) =>
+                patchIsland({ show: { ...island.show, [key]: event.currentTarget.checked } })}
+            />
+            <span>{label}</span>
+          </label>
+        {/each}
+      </fieldset>
+      <!-- --- wave --- -->
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={island.wave.enabled}
+          onchange={(event) =>
+            patchIsland({ wave: { ...island.wave, enabled: event.currentTarget.checked } })}
+        />
+        <span>Onde musicale</span>
+        <small>Le bas de la pilule ondule au rythme de la musique en cours</small>
+      </label>
+      {#if island.wave.enabled}
+        {@render range('Force', island.wave.strength, 0, 2, 0.1, percent, (strength) =>
+          patchIsland({ wave: { ...island.wave, strength } })
+        )}
+      {/if}
+      <!-- --- music --- -->
+      <fieldset class="field plain">
+        <legend class="line">Musique dans l'îlot</legend>
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={island.cover}
+            onchange={(event) => patchIsland({ cover: event.currentTarget.checked })}
+          />
+          <span>Couleurs de la pochette</span>
+          <small>Pendant la lecture, l'îlot prend la teinte du morceau</small>
+        </label>
+        <label class="field">
+          <span class="line">Paroles en direct</span>
+          <select
+            value={island.lyrics}
+            onchange={(event) =>
+              patchIsland({ lyrics: event.currentTarget.value as IslandSettings['lyrics'] })}
+          >
+            <option value="auto">Comme les widgets de musique</option>
+            <option value="on">Toujours</option>
+            <option value="off">Jamais</option>
+          </select>
+          <small>Titre et artiste envoyés à LRCLIB pour trouver les paroles synchronisées</small>
+        </label>
+      </fieldset>
+      <fieldset class="field plain">
+        <legend class="line">Pop-ups système</legend>
+        {#each HUD_ITEMS as [key, label] (key)}
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={island.hud[key]}
+              onchange={(event) =>
+                patchIsland({ hud: { ...island.hud, [key]: event.currentTarget.checked } })}
+            />
+            <span>{label}</span>
+          </label>
+        {/each}
+        <small>Affichés dans l'îlot quand il est visible</small>
+      </fieldset>
+      <div class="field">
+        <span class="line" aria-hidden="true">Jeu, vidéo ou visio en plein écran</span>
+        {@render segmented(
+          'Îlot pendant une app en plein écran',
+          'islandFullscreen',
+          [
+            ['hide', 'Cacher'],
+            ['dot', 'Réduire à un point']
+          ],
+          island.fullscreen,
+          (id) => patchIsland({ fullscreen: id === 'dot' ? 'dot' : 'hide' })
+        )}
+      </div>
+      <div class="field">
+        <span class="line">Règles par app</span>
+        {#each Object.entries(island.apps) as [name, rule] (name)}
+          <div class="row">
+            <span class="file" title={name}>{name}</span>
+            <select
+              value={rule}
+              aria-label="Îlot avec {name}"
+              onchange={(event) => setIslandApp(name, event.currentTarget.value as IslandRule)}
+            >
+              {#each ISLAND_RULES as [id, label] (id)}
+                <option value={id}>{label}</option>
+              {/each}
+            </select>
+            <button
+              type="button"
+              class="action icon"
+              aria-label="Retirer {name}"
+              title="Retirer"
+              onclick={() => setIslandApp(name, null)}
+            >
+              <XIcon size={14} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+        {/each}
+        <button type="button" class="action" onclick={addIslandApps}>Ajouter une app…</button>
+        <small>Appliquées quand l'app est au premier plan ou en plein écran</small>
+      </div>
+    {/if}
+  </section>
+  <!-- --- taskbar --- -->
+  <TaskbarSettings />
+  <!-- Point d'entrée local et micro -->
+  <BridgeSettings />
+  <!-- --- Notifications Windows --- -->
+  <section>
+    <h3>Notifications Windows</h3>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={app.settings.windowsNotifications.enabled}
+        onchange={(event) =>
+          setting({
+            windowsNotifications: {
+              ...$state.snapshot(app.settings.windowsNotifications),
+              enabled: event.currentTarget.checked
+            }
+          })}
+      />
+      <span>Afficher les notifications Windows dans Photon</span>
+      <small>
+        Widget Notifications. Lues sur ce PC et gardées en mémoire seulement : rien n'est envoyé ni
+        enregistré.
+      </small>
+    </label>
+    <!-- --- Barre de jeu --- -->
+    <section>
+      <h3>Barre de jeu</h3>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={gameBar.enabled}
+          onchange={(event) => patchGameBar({ enabled: event.currentTarget.checked })}
+        />
+        <span>Barre d'infos par-dessus les jeux</span>
+        <small>
+          Jeux en plein écran fenêtré ou sans bordure. Windows ne laisse rien s'afficher par-dessus
+          un jeu en plein écran exclusif.
+        </small>
+      </label>
+      {#if gameBar.enabled}
+        <div class="field">
+          <span class="line" aria-hidden="true">Apparaît</span>
+          {@render segmented(
+            'Quand la barre apparaît',
+            'gameBarTrigger',
+            [
+              ['fullscreen', 'App en plein écran'],
+              ['apps', 'Apps choisies']
+            ],
+            gameBar.trigger,
+            (id) => patchGameBar({ trigger: id === 'apps' ? 'apps' : 'fullscreen' })
+          )}
+          <small class="hint">
+            {gameBar.trigger === 'apps'
+              ? 'Quand une de ces apps est au premier plan.'
+              : 'Quand l’app au premier plan couvre tout son écran (jeu, vidéo en plein écran).'}
+          </small>
+        </div>
+        {#if gameBar.trigger === 'apps'}
+          <div class="row">
+            {#each gameBar.apps as name (name)}
+              <button
+                type="button"
+                class="action"
+                title="Retirer"
+                onclick={() => patchGameBar({ apps: gameBar.apps.filter((a) => a !== name) })}
+              >
+                {name}
+                <XIcon size={12} weight="bold" aria-hidden="true" />
+              </button>
+            {/each}
+            <button type="button" class="action" onclick={addGameBarApps}>Ajouter une app…</button>
+          </div>
+        {/if}
+        <fieldset class="presets">
+          <legend>Éléments affichés</legend>
+          {#each gameBarItems as [item, label] (item)}
+            <label>
+              <input
+                type="checkbox"
+                checked={gameBar.items.includes(item)}
+                onchange={(event) => toggleGameBarItem(item, event.currentTarget.checked)}
+              />
+              <span>{label}</span>
+              {#if item === 'fps' && fpsCheck === 'denied'}
+                <small>FPS : droits requis</small>
+              {:else if item === 'fps' && fpsCheck === 'error'}
+                <small>FPS indisponible sur ce PC</small>
+              {:else if item === 'cpuTemp'}
+                <small>Avec LibreHardwareMonitor ouvert (serveur web activé)</small>
+              {/if}
+            </label>
+          {/each}
+        </fieldset>
+        {#if fpsCheck === 'denied' || fpsCheck === 'error'}
+          <button type="button" class="action" onclick={() => (fpsHelp = !fpsHelp)}>
+            {fpsHelp ? 'Masquer l’aide' : 'Pourquoi le FPS ne marche pas ?'}
+          </button>
+          {#if fpsHelp}
+            <small class="hint">
+              Le FPS se lit comme PresentMon ou la Xbox Game Bar : avec le suivi d’événements de
+              Windows, réservé aux administrateurs et au groupe « Utilisateurs du journal de
+              performances ». Le plus simple : ouvrir la Xbox Game Bar (Win+G), widget Performances,
+              onglet FPS, « Demander l’accès », puis redémarrer le PC. Photon ne change jamais vos
+              droits lui-même.
+            </small>
+          {/if}
+        {/if}
+        <div class="field">
+          <span class="line" aria-hidden="true">Coin</span>
+          {@render segmented('Coin de l’écran', 'gameBarCorner', CORNERS, gameBar.corner, (id) =>
+            patchGameBar({ corner: CORNERS.find(([corner]) => corner === id)?.[0] ?? 'top-left' })
+          )}
+        </div>
+        {@render range('Opacité', gameBar.opacity, 0.3, 1, 0.05, percent, (opacity) =>
+          patchGameBar({ opacity }, true)
+        )}
+        {@render range('Taille', gameBar.scale, 0.8, 1.6, 0.05, percent, (scale) =>
+          patchGameBar({ scale }, true)
+        )}
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={gameBar.background}
+            onchange={(event) => patchGameBar({ background: event.currentTarget.checked })}
+          />
+          <span>Fond sombre derrière les chiffres</span>
+        </label>
+        <label class="field">
+          <span class="line">Afficher ou cacher</span>
+          <select
+            value={gameBar.shortcut}
+            onchange={(event) => patchGameBar({ shortcut: event.currentTarget.value })}
+          >
+            {#each gameBarShortcuts as shortcut (shortcut)}
+              <option value={shortcut}>{shortcutLabel(shortcut)}</option>
+            {/each}
+          </select>
+          <small>Jusqu’à ce qu’une autre app passe au premier plan</small>
+        </label>
+      {/if}
+    </section>
+    <!-- Widgets externes (src/main/plugins.ts) : coupés par défaut. -->
+    <section>
+      <h3>Widgets externes</h3>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={app.settings.plugins}
+          onchange={(event) => setting({ plugins: event.currentTarget.checked })}
+        />
+        <span>Autoriser les widgets externes</span>
+        <small>Isolés, sans réseau ni accès à Windows. Menu « Ajouter », rubrique Externes</small>
+      </label>
+      <button type="button" class="action" onclick={() => window.photon.pluginsOpen()}>
+        Ouvrir le dossier des plugins
+      </button>
+    </section>
   </section>
 </div>
 
@@ -965,6 +1492,13 @@
   .field small {
     color: var(--text-faint);
     font-size: var(--text-12);
+  }
+
+  /* Îlot : groupe de cases sans cadre de fieldset. */
+  .plain {
+    margin: 0;
+    padding: 0;
+    border: none;
   }
 
   .check:has(input:disabled) {

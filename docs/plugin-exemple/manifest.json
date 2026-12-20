@@ -1,0 +1,6 @@
+{
+  "name": "Compteur",
+  "description": "Exemple de widget externe : un compteur qui garde sa valeur et suit le thème.",
+  "version": "1.0.0",
+  "size": { "w": 3, "h": 2 }
+}

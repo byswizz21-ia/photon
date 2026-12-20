@@ -67,6 +67,27 @@ Idées proposées le 3 novembre 2026 et pas encore faites. Effort : facile (une 
 - **Captures** : renommer, ouvrir dans l'outil Capture pour annoter.
 - **Scripts** : ouvrir le dossier dans VS Code, relancer tout seul après un plantage.
 
+## Îlot : refonte du design (11 décembre)
+
+Hugo le trouve pas assez stylé : maquette à faire dans Claude Design, puis intégration. Contraintes :
+fenêtre fixe de 460 × 260 (`src/main/island.ts`), contenu dans `src/renderer/island/`, animations sur
+`transform` et `opacity` seulement, couleurs par `tokens.css`. États à dessiner : repos (heure,
+musique, pomodoro, compte à rebours), carte ouverte au survol, activité (avec ou sans barre), pop-ups
+système, point, encoche. Tester avec `npm run dev:test` › Debug › Îlot et Pop-ups système.
+
+Inspiration : Lucent Obsidian (github.com/Ayoub-Yone/Lucent-Obsidian, licence MIT, barre des tâches
+en verre). On reprend des idées, pas son nom, ses visuels ni ses icônes.
+
+- **Design** : verre « liquide » avec un liseré clair sur le bord haut (reflet), formes en pilule,
+  chaque info dans sa propre capsule de même hauteur, texte gras très lisible, fond très sombre.
+- **Îlot qui vit avec la musique** : prend les couleurs de la pochette (déjà calculées par
+  media-plus) et pulse au son (niveau de sortie lu par audio.cs, pas de capture).
+- **Paroles en direct dans l'îlot** : une ligne sous le titre (lyrics.ts existe déjà).
+- **Molette sur l'îlot = volume** du lecteur en cours (`appvolume` existe dans audio.cs).
+- **Déposer des fichiers sur l'îlot** → Étagère (shelf.ts existe).
+- **Détacher le lecteur** de l'îlot pour le poser sur le bureau (desk.ts existe).
+- **Ton image ou GIF** dans l'îlot (logo, avatar) : très visible en vidéo.
+
 ## Améliorations visuelles (revue des 55 widgets, 3 novembre)
 
 Photos prises à la taille par défaut, widgets vides, thème sombre. Rien n'est encore corrigé.

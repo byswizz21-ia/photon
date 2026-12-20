@@ -4,6 +4,7 @@ import SpeakerHighIcon from 'phosphor-svelte/lib/SpeakerHighIcon'
 import { cardPx } from '../../lib/DesignPicker.svelte'
 import type { WidgetManifest } from '../types'
 import Volume from './Volume.svelte'
+import BarVolume from './BarVolume.svelte'
 
 export type VolumeSettings = { design: string }
 
@@ -22,7 +23,8 @@ const manifest: WidgetManifest<VolumeSettings> = {
   defaults: { design: 'classic' },
   minSize: ({ design }) =>
     design === 'knob' ? cardPx(3, 3) : design === 'mixer' ? cardPx(6, 3) : null,
-  component: Volume
+  component: Volume,
+  bar: { width: 150, component: BarVolume } // capsule de la barre
 }
 
 export default manifest

@@ -1,5 +1,12 @@
 // Côté Windows du pont : un canal par fonction de window.photon, entrées validées ici.
-import { clipboard, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import {
+  clipboard,
+  ipcMain,
+  shell,
+  type IpcMainEvent,
+  type IpcMainInvokeEvent,
+  type WebContents
+} from 'electron'
 import type { AppState } from '../shared/api'
 import type { Settings } from '../shared/model'
 import {
@@ -15,6 +22,7 @@ import { awake, awakeStart, awakeStop, syncAwake } from './awake'
 import { eyes, eyesSet, syncEyes } from './eyes'
 import { notifyTest } from './notify'
 import { setToastLook } from './toast'
+import { checkFps } from './gamebar'
 import { pickColor } from './colorpicker'
 import { portClose, ports } from './ports'
 import { shutdownCancel, shutdownStart, shutdownState, syncShutdown } from './shutdown'
@@ -34,7 +42,15 @@ import {
   stopAnswer,
   validFiles
 } from './claude'
-import { clipboardClear, clipboardHistory, syncClipboard } from './clipboard'
+import {
+  clipboardClear,
+  clipboardCopy,
+  clipboardDrag,
+  clipboardHistory,
+  clipboardOpen,
+  clipboardPin,
+  syncClipboard
+} from './clipboard'
 import { gitOpen, gitStatus } from './git'
 import { createProfile, data, deleteProfile, saveProfile, saveTheme, switchProfile } from './data'
 import { markets, onMarketsProfile } from './markets'
@@ -56,6 +72,7 @@ import { processClose, processes, processIcon } from './processes'
 import { recentFiles } from './search/files'
 import { openResult, resultIcon, search } from './search/search'
 import { sharedLoad, sharedSave } from './shared'
+import { windowsPinned } from './taskbar' // --- taskbar ---
 import { cpuRam, disks, fileIcon, launch, network, pickApps, pickFolders } from './system'
 import { temperatures } from './temperatures'
 import { displayList } from './screens'
@@ -63,10 +80,19 @@ import { syncFocus } from './focus'
 import { pickAutoApps } from './auto'
 import { claudeUsage } from './usage'
 import { onWeatherProfile, weather } from './weather'
-import { hideWindow, logShown, ownsSender, resizeBar, setIntro } from './window'
+import {
+  hideWindow,
+  isMirror,
+  logShown,
+  ownsSender,
+  resizeBar,
+  sendOthers,
+  setIntro
+} from './window'
 import { syncFeeds } from './feeds'
 import { freeGames } from './freegames'
 import { twitch, twitchLogin, twitchLogout } from './twitch'
+import { twitchChat, twitchChatClose, twitchChatOpen } from './twitchChat'
 import { footTeams, matches } from './matches'
 import { releases } from './releases'
 import { screenshotCopy, screenshotDelete, screenshotDrag, screenshots } from './screenshots'
@@ -75,6 +101,38 @@ import { transit, transitLines, transitStops } from './transit'
 import { translate } from './translate'
 import { trash, trashEmpty, trashOpen } from './trash'
 import { httpsHref } from './web'
+import { bridgeStatus, newToken } from './bridge'
+import { removeTile, tiles } from './tiles'
+import { agents, forgetAgent } from './agents'
+import { call, setMic } from './mic'
+import { shelf, shelfAdd, shelfDrag, shelfOpen, shelfRemove, shelfShow } from './shelf'
+import {
+  phoneClose,
+  phonePair,
+  phoneRemote,
+  phoneStart,
+  phoneState,
+  phoneStop
+} from './phone/server'
+import { quickOpen, quickPower, quickRadio, quickState } from './quick'
+// --- Widgets du lot 6 ---
+import { airQuality } from './airquality'
+import { currencies } from './currency'
+import { place } from './places'
+import { sites } from './uptime'
+import { syncWinNotify, winNotifications, winNotifyDismiss, winNotifyOpen } from './winnotify'
+import {
+  recordOpen,
+  recordSources,
+  recordStart,
+  recordState,
+  recordStop,
+  syncRecorder
+} from './recorder'
+import { drawerBounds, drawerCommand, drawerOpen } from './webdrawer'
+import { deskPin, deskResize, deskSave, deskUnpin, deskWidget, refreshDesks } from './desk'
+import { refreshBar } from './island' // --- bar ---
+import { openPluginsDir, plugins } from './plugins'
 
 interface IpcActions {
   ready: () => void
@@ -100,7 +158,14 @@ const EDITABLE: readonly string[] = [
   'sound',
   'notifications',
   'introSeen',
-  'favorites'
+  'favorites',
+  'island', // Îlot (validé par parseSettings)
+  // --- Point d'entrée local et micro ---
+  'bridge',
+  'micShortcut',
+  'windowsNotifications',
+  'gameBar', // --- Barre de jeu --- (validé par parseGameBar)
+  'plugins' // widgets externes
 ]
 
 const editable = (patch: unknown): Partial<Settings> =>
@@ -108,17 +173,36 @@ const editable = (patch: unknown): Partial<Settings> =>
     ? Object.fromEntries(Object.entries(patch).filter(([key]) => EDITABLE.includes(key)))
     : {}
 
-// Seule la fenêtre de Photon peut appeler le pont.
+// Seule la fenêtre de Photon peut appeler le pont ; les widgets épinglés sur le bureau
+// (src/main/desk.ts) aussi, sauf ce qui change profil, thème, réglages ou fenêtre de Photon.
+const MAIN_ONLY: ReadonlySet<string> = new Set([
+  'photon:ready',
+  'photon:saveSettings',
+  'photon:saveTheme',
+  'photon:saveProfile',
+  'photon:switchProfile',
+  'photon:createProfile',
+  'photon:deleteProfile',
+  'photon:hide',
+  'photon:shown',
+  'photon:intro',
+  'photon:barResize',
+  'photon:deskPin'
+])
+
+const allowed = (sender: WebContents, channel: string): boolean =>
+  ownsSender(sender) || (isMirror(sender) && !MAIN_ONLY.has(channel))
+
 function handle(channel: string, run: (...args: unknown[]) => unknown): void {
   ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
-    if (!ownsSender(event.sender)) throw new Error(`Appel refusé : ${channel}`)
+    if (!allowed(event.sender, channel)) throw new Error(`Appel refusé : ${channel}`)
     return run(...args)
   })
 }
 
 function on(channel: string, run: (...args: unknown[]) => void): void {
   ipcMain.on(channel, (event: IpcMainEvent, ...args: unknown[]) => {
-    if (ownsSender(event.sender)) run(...args)
+    if (allowed(event.sender, channel)) run(...args)
   })
 }
 
@@ -126,7 +210,11 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:load', (): AppState => ({ ...data }))
   on('photon:ready', actions.ready)
   handle('photon:saveSettings', (patch) => actions.updateSettings(editable(patch)))
-  handle('photon:saveTheme', (raw) => saveTheme(raw)) // validé par parseTheme
+  handle('photon:saveTheme', async (raw) => {
+    await saveTheme(raw) // validé par parseTheme
+    refreshDesks()
+    refreshBar() // --- bar ---
+  })
   handle('photon:saveProfile', async (raw) => {
     await saveProfile(raw) // validé par parseProfile
     void syncFocus(data.profile.focus) // option Focus cochée ou décochée
@@ -141,6 +229,10 @@ export function registerIpc(actions: IpcActions): void {
     syncAwake()
     syncShutdown()
     syncFeeds()
+    syncWinNotify()
+    syncRecorder() // raccourci du widget Enregistrer
+    refreshDesks()
+    refreshBar() // --- bar ---
   })
   // Profil changé : agendas et lecteurs de musique suivent les widgets du nouveau profil.
   const switched = (ok: boolean): AppState | null => {
@@ -157,6 +249,10 @@ export function registerIpc(actions: IpcActions): void {
     syncAwake()
     syncShutdown()
     syncFeeds()
+    syncWinNotify()
+    syncRecorder()
+    refreshDesks()
+    refreshBar() // --- bar ---
     return { ...data }
   }
   handle('photon:switchProfile', async (id) => switched(await switchProfile(id)))
@@ -177,6 +273,7 @@ export function registerIpc(actions: IpcActions): void {
     return launched
   })
   handle('photon:pickApps', pickApps)
+  handle('photon:windowsPinned', windowsPinned) // --- taskbar ---
   handle('photon:pickAutoApps', pickAutoApps)
   handle('photon:calendar', calendar)
   handle('photon:claudeState', claudeState)
@@ -218,7 +315,13 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:importFile', importFile) // type, extension et taille vérifiés dans background.ts
   handle('photon:importUrl', importUrl) // https seulement, type et taille vérifiés (download.ts)
   handle('photon:sharedLoad', sharedLoad) // clé = nom de fichier validé, taille bornée
-  handle('photon:sharedSave', sharedSave)
+  // Enregistré : les autres fenêtres (widgets épinglés sur le bureau) reprennent la valeur.
+  ipcMain.handle('photon:sharedSave', async (event, key, value) => {
+    if (!allowed(event.sender, 'photon:sharedSave')) throw new Error('Appel refusé')
+    await sharedSave(key, value)
+    const saved = await sharedLoad(key)
+    if (saved !== null) sendOthers(event.sender, 'photon:shared', { key, value: saved })
+  })
   handle('photon:pomodoro', pomodoro)
   handle('photon:pomodoroControl', pomodoroControl) // commande et durées validées
   handle('photon:weather', weather)
@@ -236,7 +339,7 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:audioAppIcon', audioAppIcon)
   handle('photon:claudeUsage', claudeUsage)
   handle('photon:clipboardHistory', clipboardHistory)
-  on('photon:clipboardClear', clipboardClear)
+  on('photon:clipboardClear', () => void clipboardClear())
   handle('photon:batteries', batteries)
   handle('photon:markets', markets) // symboles validés dans markets.ts
   handle('photon:news', news) // sujets validés dans news.ts
@@ -305,5 +408,89 @@ export function registerIpc(actions: IpcActions): void {
     twitchLogin()
   })
   handle('photon:twitchLogout', twitchLogout)
+  // --- Chat Twitch --- (pseudo validé dans twitchChat.ts)
+  handle('photon:twitchChatOpen', twitchChatOpen)
+  handle('photon:twitchChat', twitchChat)
+  on('photon:twitchChatClose', twitchChatClose)
   on('photon:toastLook', setToastLook)
+  // --- Point d'entrée local, agents Claude Code, micro ---
+  handle('photon:bridgeStatus', bridgeStatus)
+  handle('photon:bridgeNewToken', () =>
+    actions.updateSettings({ bridge: { ...data.settings.bridge, token: newToken() } })
+  )
+  handle('photon:tiles', tiles)
+  on('photon:tileRemove', removeTile) // id validé contre la liste
+  handle('photon:agents', agents)
+  on('photon:agentForget', forgetAgent)
+  handle('photon:call', call)
+  handle('photon:callMute', setMic) // booléen validé dans mic.ts
+  // --- Étagère et téléphone ---
+  handle('photon:shelf', shelf)
+  handle('photon:shelfAdd', shelfAdd) // chemins locaux absolus, fichiers existants seulement
+  handle('photon:shelfRemove', shelfRemove)
+  handle('photon:shelfOpen', async (id) => {
+    const opened = await shelfOpen(id) // identifiant d'un fichier de l'étagère, jamais un chemin
+    if (opened) hideWindow('fichier ouvert')
+    return opened
+  })
+  on('photon:shelfShow', (id) => {
+    hideWindow('dossier ouvert')
+    void shelfShow(id)
+  })
+  ipcMain.on('photon:shelfDrag', (event, ids) => {
+    if (ownsSender(event.sender)) shelfDrag(event.sender, ids)
+  })
+  handle('photon:phoneState', phoneState)
+  handle('photon:phoneStart', phoneStart)
+  on('photon:phoneClose', phoneClose)
+  on('photon:phoneStop', phoneStop)
+  on('photon:phoneRemote', phoneRemote)
+  handle('photon:phonePair', phonePair) // 4 chiffres, seulement une demande en attente
+  // --- Presse-papiers complet --- (identifiants validés contre l'historique dans clipboard.ts)
+  handle('photon:clipboardCopy', clipboardCopy)
+  on('photon:clipboardPin', (id, pinned) => void clipboardPin(id, pinned))
+  on('photon:clipboardOpen', (id) => {
+    void clipboardOpen(id).then((opened) => opened && hideWindow('lien ouvert'))
+  })
+  ipcMain.on('photon:clipboardDrag', (event, id) => {
+    if (ownsSender(event.sender)) void clipboardDrag(event.sender, id)
+  })
+  // --- Accès rapides --- (commandes validées dans quick.ts)
+  handle('photon:quickState', quickState)
+  handle('photon:quickRadio', quickRadio)
+  handle('photon:quickPower', quickPower)
+  on('photon:quickOpen', (page) => {
+    if (quickOpen(page)) hideWindow('paramètres de Windows')
+  })
+  // --- Widgets du lot 6 : caches seulement, réglages validés par chaque source ---
+  handle('photon:currencies', currencies)
+  handle('photon:airQuality', airQuality)
+  handle('photon:place', place)
+  handle('photon:sites', sites)
+  // --- Notifications Windows ---
+  handle('photon:winNotifications', winNotifications)
+  handle('photon:winNotifyDismiss', winNotifyDismiss) // seulement des ids de la dernière lecture
+  handle('photon:winNotifyOpen', winNotifyOpen) // app de la dernière lecture, AUMID validé
+  // --- Barre de jeu ---
+  handle('photon:gameBarFps', checkFps)
+  // --- Enregistrement d'écran ---
+  handle('photon:recordState', recordState)
+  handle('photon:recordSources', recordSources)
+  handle('photon:recordStart', recordStart) // source et options validées dans recorder.ts
+  handle('photon:recordStop', recordStop)
+  on('photon:recordOpen', recordOpen) // seulement un fichier de la dernière liste
+  // --- Tiroir web ---
+  on('photon:drawerOpen', drawerOpen) // http(s) seulement, place bornée (webdrawer.ts)
+  on('photon:drawerBounds', drawerBounds)
+  on('photon:drawerCommand', drawerCommand)
+  // --- Widgets sur le bureau ---
+  on('photon:deskPin', deskPin) // id validé contre le profil, 8 au plus
+  // Depuis la fenêtre d'un widget épinglé : le widget est celui de l'expéditeur, jamais un id reçu.
+  ipcMain.handle('photon:deskWidget', (event) => deskWidget(event.sender))
+  ipcMain.on('photon:deskSave', (event, settings) => deskSave(event.sender, settings))
+  ipcMain.on('photon:deskResize', (event, w, h, done) => deskResize(event.sender, w, h, done))
+  ipcMain.on('photon:deskUnpin', (event) => deskUnpin(event.sender))
+  // --- Widgets externes ---
+  handle('photon:plugins', plugins)
+  on('photon:pluginsOpen', () => void openPluginsDir())
 }

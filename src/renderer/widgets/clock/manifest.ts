@@ -4,6 +4,7 @@ import ClockIcon from 'phosphor-svelte/lib/ClockIcon'
 import { cardPx } from '../../lib/DesignPicker.svelte'
 import type { WidgetManifest } from '../types'
 import Clock from './Clock.svelte'
+import BarClock from './BarClock.svelte'
 
 export type ClockSettings = { seconds: boolean; design: string }
 
@@ -22,7 +23,8 @@ const manifest: WidgetManifest<ClockSettings> = {
   defaults: { seconds: false, design: 'classic' },
   minSize: ({ design }) =>
     design === 'day' ? cardPx(6, 2) : design === 'dial' ? cardPx(3, 3) : null,
-  component: Clock
+  component: Clock,
+  bar: { width: 150, component: BarClock } // capsule de la barre
 }
 
 export default manifest

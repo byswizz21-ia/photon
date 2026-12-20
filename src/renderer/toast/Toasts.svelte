@@ -9,7 +9,7 @@
   import ToastCard from './ToastCard.svelte'
 
   const MAX = 4
-  const REPLACED = ['music', 'test'] // une seule carte à la fois pour ces sources
+  const REPLACED = ['music', 'test', 'record'] // une seule carte à la fois pour ces sources
 
   let toasts = $state<Toast[]>([])
   let leaving = $state<number[]>([]) // cartes en train de sortir
@@ -39,6 +39,8 @@
     if (shown.length > MAX) leave((shown.find((t) => !t.sticky) ?? shown[0]!).id)
     ring('notify', toast.sound, toast.preset)
   })
+
+  window.toasts.onHide((id) => leave(id))
 
   // Sortie animée ; Photon sait tout de suite que la carte est fermée.
   function leave(id: number, action?: number): void {

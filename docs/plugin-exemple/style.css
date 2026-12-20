@@ -1,0 +1,57 @@
+/* Couleurs, arrondi et police viennent de Photon (message photon:theme) via ces variables. */
+:root {
+  --accent: #7cc4ff;
+  --on-accent: #0b0d12;
+  --text: #f4f6fb;
+  --muted: #b4b9c4;
+  --radius: 24px;
+  font-family: var(--font, system-ui, sans-serif);
+  color: var(--text);
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: transparent; /* la carte de Photon est derrière */
+}
+
+body {
+  box-sizing: border-box;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: none;
+}
+
+.label {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+output {
+  font-size: 40px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+button {
+  min-width: 40px;
+  min-height: 32px;
+  border: 0;
+  border-radius: calc(var(--radius) * 0.45);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}

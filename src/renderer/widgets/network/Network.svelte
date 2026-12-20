@@ -6,6 +6,7 @@
   import { pollWhileVisible } from '../../lib/poll.svelte'
   import type { WidgetProps } from '../types'
   import type { NetworkSettings } from './manifest'
+  import { formatRate } from './rate'
 
   // Aucun réglage : props déclarées pour le type seulement (voir System.svelte).
   // eslint-disable-next-line no-empty-pattern
@@ -23,12 +24,7 @@
     history = [...history, next.down].slice(-POINTS)
   }, 1_000)
 
-  // 1 Mo = 1000² octets, comme le Gestionnaire des tâches ; débit en octets, pas en bits.
-  function format(bytes: number): string {
-    if (bytes < 1000) return `${Math.round(bytes)} o/s`
-    if (bytes < 1000 ** 2) return `${Math.round(bytes / 1000)} Ko/s`
-    return `${(bytes / 1000 ** 2).toFixed(1).replace('.', ',')} Mo/s`
-  }
+  const format = formatRate
 
   // Courbe dans un repère 100 × 30, mise à l'échelle du pic visible.
   const path = $derived.by(() => {

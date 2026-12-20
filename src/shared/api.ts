@@ -1,5 +1,12 @@
 // Contrat du pont : seules ces fonctions passent entre l'interface et Windows (window.photon).
-import type { Profile, ProfileInfo, Settings, SoundPreset, Theme } from './model'
+import type { ClipView } from './clipboard'
+import type { FpsState } from './gamebar'
+import type { Bounds, Profile, ProfileInfo, Settings, SoundPreset, Theme } from './model'
+import type { AgentSession, Tile } from './bridge'
+import type { CallState } from './call'
+import type { WinNotifyState } from './winnotify'
+import type { PluginInfo } from './plugins'
+import type { BarPatch } from './bar' // --- bar ---
 
 export interface AppState {
   settings: Settings
@@ -515,6 +522,48 @@ export interface Release {
   url: string
 }
 
+// --- Widgets du lot 6 : Devises, Qualité de l'air, Soleil et lune, Sites en ligne ---
+// Taux de la BCE (src/main/currency.ts) : unités pour 1 euro, euro compris.
+export interface CurrencyRates {
+  date: string // « 2026-11-18 », jour des taux
+  rates: Record<string, number>
+  previous: Record<string, number> // jour ouvré d'avant ; {} si inconnu
+}
+
+// Air et pollens (src/main/airquality.ts) : valeurs absentes = null.
+export interface AirQuality {
+  place: string
+  time: number // heure de la mesure (ms)
+  aqi: number | null // indice européen (0 = très bon, plus de 100 = extrêmement mauvais)
+  pm25: number | null // µg/m³
+  pm10: number | null
+  ozone: number | null
+  no2: number | null
+  pollens: Record<string, number | null> // grains/m³ : alder, birch, grass, mugwort, olive, ragweed
+}
+
+// Coordonnées d'une ville (géocodage Open-Meteo de src/main/weather.ts, lu par src/main/places.ts).
+export interface GeoPlace {
+  name: string
+  latitude: number
+  longitude: number
+  timezone: string // « Europe/Paris » ; '' si inconnu
+}
+
+// Site surveillé (src/main/uptime.ts).
+export interface SiteCheck {
+  at: number // ms
+  up: boolean
+  status: number | null // code HTTP ; null : pas de réponse
+  ms: number | null // latence jusqu'aux en-têtes
+}
+export interface SiteStatus {
+  url: string
+  last: SiteCheck
+  history: SiteCheck[] // plus ancien d'abord, 30 au plus
+  since: number // début de l'état actuel (en ligne ou en panne)
+}
+
 export interface PhotonApi {
   // Fenêtre et données
   load(): Promise<AppState>
@@ -545,6 +594,9 @@ export interface PhotonApi {
   fileIcon(path: string): Promise<string | null> // data URL PNG 32 px, null si introuvable
   launch(path: string): Promise<boolean> // ouvre puis cache Photon ; false si Windows échoue
   pickApps(): Promise<string[]> // boîte de dialogue ; [] si annulée
+  // --- taskbar ---
+  windowsPinned(): Promise<string[]> // raccourcis épinglés à la barre de Windows (import)
+  onOpenSettings(callback: () => void): () => void // menu du bouton Démarrer › Réglages
   pickAutoApps(): Promise<string[]> // idem, noms d'exécutables (règles de bascule auto)
   pathForFile(file: File): string // chemin d'un fichier glissé-déposé ; '' si inconnu
   // Agenda : cache seulement, aucun appel réseau ; null si l'adresse n'est pas en https/webcal
@@ -596,8 +648,9 @@ export interface PhotonApi {
   audioAppIcon(id: string): Promise<string | null> // icône de l'exe (data URL)
   // Widgets ajoutés après la V3
   claudeUsage(): Promise<ClaudeUsage> // 1re lecture lente (journaux), ensuite incrémentale
-  clipboardHistory(): Promise<string[]> // textes copiés, le plus récent d'abord (en mémoire)
-  clipboardClear(): void
+  // Historique (src/main/clipboard.ts) ; null : rien n'a changé depuis la version `rev`
+  clipboardHistory(rev: number): Promise<{ rev: number; items: ClipView[] } | null>
+  clipboardClear(): void // les épinglés restent
   batteries(): Promise<Battery[] | null> // null : outil natif indisponible
   markets(symbols: string): Promise<MarketFeed> // cache seulement, aucun appel réseau
   news(topics: string): Promise<NewsFeed> // cache seulement, aucun appel réseau
@@ -657,7 +710,166 @@ export interface PhotonApi {
   ): Promise<{ feed: Feed<TwitchStream>; signedIn: boolean }>
   twitchLogin(): void // fenêtre de connexion de Twitch
   twitchLogout(): Promise<void>
+  // --- Point d'entrée local, agents Claude Code, micro ---
+  bridgeStatus(): Promise<BridgeStatus>
+  bridgeNewToken(): Promise<Settings> // nouveau jeton : les anciens scripts sont refusés
+  tiles(): Promise<Tile[]>
+  onTiles(callback: (tiles: Tile[]) => void): () => void
+  tileRemove(id: string): void
+  agents(): Promise<AgentSession[]>
+  onAgents(callback: (sessions: AgentSession[]) => void): () => void
+  agentForget(id: string): void
+  call(): Promise<CallState>
+  callMute(muted: boolean): Promise<CallState | null>
+  // --- Étagère et téléphone ---
+  shelf(): Promise<ShelfFile[]>
+  shelfAdd(paths: string[]): Promise<number> // fichiers seulement ; renvoie le nombre ajouté
+  shelfRemove(ids: string[]): Promise<void>
+  shelfOpen(id: string): Promise<boolean>
+  shelfShow(id: string): void // dans l'Explorateur
+  shelfDrag(ids: string[]): void // pendant dragstart : vrai glisser de fichiers vers une autre app
+  phoneState(): Promise<PhoneState>
+  phoneStart(remote: boolean): Promise<PhoneState> // QR affiché : serveur local démarré
+  phoneClose(): void // QR fermé : partage arrêté (le serveur reste pour une télécommande)
+  phoneStop(): void // tout arrêter, télécommande comprise
+  phoneRemote(remote: boolean): void // option Télécommande changée
+  phonePair(code: string): Promise<boolean> // code à 4 chiffres affiché sur le téléphone
+  // --- Chat Twitch (src/main/twitchChat.ts) ---
+  twitchChatOpen(channel: string): Promise<string | null> // pseudo retenu ; null : refusé
+  twitchChat(channel: string, version: number): Promise<TwitchChat | null> // null : pas ouvert
+  twitchChatClose(channel: string): void
+  // --- Presse-papiers complet ---
+  clipboardCopy(id: string): Promise<boolean> // texte, image ou fichiers de l'historique
+  clipboardPin(id: string, pinned: boolean): void
+  clipboardOpen(id: string): void // lien de l'historique (http/https) ; Photon se cache
+  clipboardDrag(id: string): void // à appeler pendant dragstart : image ou fichiers glissés
+  // --- Accès rapides --- (src/main/quick.ts ; null : outil natif indisponible)
+  quickState(): Promise<QuickState | null>
+  quickRadio(radio: 'wifi' | 'bluetooth', on: boolean): Promise<QuickState | null>
+  quickPower(mode: Exclude<PowerMode, 'other'>): Promise<QuickState | null>
+  quickOpen(page: QuickPage): void // page des Paramètres de Windows ; Photon se cache
+  // --- Widgets du lot 6 (caches lus en fond, aucun appel réseau ici) ---
+  currencies(): Promise<Feed<CurrencyRates>>
+  airQuality(settings: Record<string, unknown>): Promise<Feed<AirQuality> | null> // null : pas de ville
+  place(settings: Record<string, unknown>): Promise<Feed<GeoPlace> | null> // null : pas de ville
+  sites(settings: Record<string, unknown>): Promise<Feed<SiteStatus> | null> // null : aucun site
+  // --- Notifications Windows ---
+  // null : liste inchangée depuis `known` (version déjà reçue)
+  winNotifications(known: number): Promise<WinNotifyState | null>
+  winNotifyDismiss(ids: number[], alsoWindows: boolean): Promise<void>
+  winNotifyOpen(id: number): Promise<boolean> // ouvre l'app qui l'a envoyée
+  // --- Barre de jeu ---
+  gameBarFps(): Promise<FpsState> // le compteur FPS peut-il marcher (droits) ?
+  // --- Enregistrement d'écran ---
+  recordState(): Promise<RecordState>
+  recordSources(): Promise<RecordSource[]> // écrans et fenêtres, avec miniature (sur clic)
+  // source : id de recordSources, null = écran sous la souris. Photon se cache s'il démarre.
+  recordStart(source: string | null, options: RecordOptions): Promise<RecordState>
+  recordStop(): Promise<RecordState>
+  recordOpen(path: string | null): void // un enregistrement de la liste, null = le dossier
+  onRecord(callback: (state: RecordState) => void): () => void
+  // --- Tiroir web ---
+  drawerOpen(url: string, mobile: boolean, bounds: DrawerBounds): void // http(s) seulement
+  drawerBounds(bounds: DrawerBounds): void // place de la page dans le tiroir (px de la fenêtre)
+  drawerCommand(command: DrawerCommand): void
+  onDrawer(callback: (state: DrawerState) => void): () => void
+  // --- Widgets sur le bureau (src/main/desk.ts) ---
+  // Fenêtre de Photon : propose une place au bureau (taille actuelle de la carte, px) ; la
+  // réponse arrive par onDeskPatch, comme les gestes faits dans les fenêtres épinglées.
+  deskPin(id: string, width: number, height: number): void
+  onDeskPatch(callback: (patch: DeskPatch) => void): () => void
+  onBarPatch(callback: (patch: BarPatch) => void): () => void // --- bar --- geste fait dans la barre
+  onShared(callback: (update: SharedUpdate) => void): () => void // donnée partagée enregistrée ailleurs
+  // Fenêtre d'un widget épinglé seulement.
+  deskWidget(): Promise<string | null>
+  onDesk(callback: (event: DeskEvent) => void): () => void
+  deskSave(settings: Record<string, unknown>): void
+  deskResize(width: number, height: number, done: boolean): void
+  deskUnpin(): void
+  // --- Widgets externes (src/main/plugins.ts) ---
+  plugins(): Promise<PluginInfo[]> // vide si le réglage est coupé
+  pluginsOpen(): void // ouvre le dossier des plugins dans l'Explorateur
 }
+
+// État du serveur local (Réglages › Point d'entrée local).
+export interface BridgeStatus {
+  listening: boolean
+  error: string | null // « Port 47615 déjà pris »
+}
+
+// --- Étagère et téléphone ---
+export interface ShelfFile {
+  id: string
+  name: string
+  path: string
+  size: number // octets
+  missing: boolean // fichier déplacé ou supprimé : grisé
+  icon: string | null // data URL
+}
+
+export interface PhoneState {
+  on: boolean // serveur lancé
+  url: string // adresse du QR (contient le jeton)
+  qr: string // QR code, data URL SVG
+  sharing: boolean // QR ouvert : fichiers et appairage acceptés
+  until: number // ms : fin du partage
+  visits: number // pages ouvertes par un téléphone
+  received: number // fichiers reçus
+  pairing: number // téléphones qui attendent leur code
+  remotes: number // télécommandes appairées actives
+  error: string // dernier échec de démarrage ('' sinon)
+}
+
+// --- Chat Twitch (src/main/twitchChat.ts) : lecture seule, anonyme ---
+export interface TwitchChatMessage {
+  id: string
+  login: string // pseudo en minuscules
+  user: string // pseudo affiché
+  color: string // '#rrggbb' choisi sur Twitch ; '' si aucun
+  text: string
+  action: boolean // « /me »
+  badges: string[] // broadcaster, moderator, vip, subscriber, partner
+}
+export interface TwitchChat {
+  state: 'connecting' | 'live' | 'error' // error : coupé, reconnexion en cours
+  version: number
+  messages?: TwitchChatMessage[] // absents si rien n'a changé depuis la version demandée
+}
+
+// --- Widgets sur le bureau ---
+// Changement d'un widget épinglé, appliqué et enregistré par la fenêtre de Photon.
+// desk : nouvelle place ; null : désépinglé. settings : réglages changés dans la fenêtre épinglée.
+export interface DeskPatch {
+  id: string
+  desk?: Bounds | null
+  settings?: Record<string, unknown>
+  // Îlot › lecteur détaché : type de widget à épingler (id ignoré) ; celui du profil s'il y est,
+  // sinon un nouveau, ajouté à la grille.
+  add?: string
+}
+
+// Widget à afficher par une fenêtre épinglée (null : aucun, fenêtre cachée) et état à jour.
+export interface DeskEvent {
+  id: string | null
+  state: AppState
+}
+
+export interface SharedUpdate {
+  key: string
+  value: unknown
+}
+
+// --- Accès rapides --- (src/main/quick.ts) ; null : lecture impossible
+export type RadioState = 'on' | 'off' | 'none' // none : pas de carte, ou carte désactivée
+export type PowerMode = 'eco' | 'balanced' | 'perf' | 'other' // other : mode personnalisé
+export interface QuickState {
+  wifi: RadioState | null
+  bluetooth: RadioState | null
+  night: boolean | null // lumière nocturne (lecture seule)
+  power: PowerMode | null
+  saver: boolean | null // économiseur de batterie ; null : pas de batterie
+}
+export type QuickPage = 'wifi' | 'bluetooth' | 'airplane' | 'night' | 'power' | 'saver' | 'dnd'
 
 // Fenêtre des notifications de Photon (src/main/toast.ts, src/renderer/toast/).
 export interface Toast {
@@ -686,6 +898,7 @@ export interface ToastLook {
 export interface ToastApi {
   onShow(callback: (toast: Toast) => void): () => void
   onLook(callback: (look: ToastLook) => void): () => void
+  onHide(callback: (id: number) => void): () => void // carte retirée par Photon
   click(id: number, action: number): void // action -1 : la carte elle-même
   close(id: number): void // fermée, ou temps écoulé
   hover(inside: boolean): void // souris sur une carte : la fenêtre capte les clics
@@ -697,4 +910,62 @@ declare global {
     photon: PhotonApi
     toasts: ToastApi // fenêtre des notifications seulement
   }
+}
+
+// --- Enregistrement d'écran ---
+export interface RecordSource {
+  id: string // identifiant de desktopCapturer (« screen:… », « window:… »)
+  name: string
+  screen: boolean
+  thumb: string // data: URL, '' si Windows n'en donne pas
+}
+
+export interface Recording {
+  path: string
+  name: string
+  size: number // octets
+  at: number // date de fin (ms)
+}
+
+export interface RecordOptions {
+  sound: boolean // son du PC (loopback de Windows)
+  mic: boolean // micro par défaut, mixé au son du PC
+}
+
+export interface RecordState {
+  status: 'idle' | 'starting' | 'recording' | 'stopping'
+  since: number | null // début de l'enregistrement (ms)
+  source: string // nom de la source filmée
+  error: string // dernier échec, '' sinon
+  shortcut: string | null // raccourci global actif
+  recent: Recording[] // les plus récents d'abord
+}
+
+// Fenêtre cachée qui filme (src/main/recorder.ts, src/renderer/recorder/) : window.recorder.
+export interface RecorderApi {
+  onStart(callback: (options: RecordOptions) => void): () => void
+  onStop(callback: () => void): () => void
+  started(): void
+  chunk(data: Uint8Array): void // morceau du fichier, dans l'ordre
+  done(): void // dernier morceau envoyé
+  fail(message: string): void
+}
+
+// --- Tiroir web ---
+export interface DrawerBounds {
+  x: number
+  y: number
+  width: number
+  height: number
+  radius: number
+}
+
+export type DrawerCommand = 'back' | 'reload' | 'external' | 'close'
+
+export interface DrawerState {
+  open: boolean
+  url: string
+  title: string
+  back: boolean // retour possible
+  loading: boolean
 }

@@ -1,5 +1,165 @@
 # Mises à jour
 
+## À venir
+
+### Nouveau
+
+- **Îlot** (Réglages › Îlot, désactivé par défaut) : petite pilule toujours visible en haut de
+  l'écran, façon Dynamic Island. Au repos : l'heure, le morceau en cours, le pomodoro ou un compte
+  à rebours proche. Au survol, elle s'ouvre en carte : lecture, pause, suivant, minuteur et
+  prochain événement de l'agenda. Un clic ouvre Photon.
+  - Forme îlot flottant ou encoche collée au bord, écran principal, de la souris ou tous les
+    écrans (un îlot par écran), distance du bord, contenu au repos.
+  - Pendant un jeu, une visio ou une vidéo en plein écran : caché ou réduit à un point, au choix.
+    Règles par app (toujours afficher, point, cacher).
+  - **Pop-ups système** dans l'îlot : volume et son coupé, luminosité (portable), sortie audio
+    changée, chargeur branché ou débranché, batterie faible (20 % et 10 %), Verr. Maj et Verr. Num.
+    Chacun se coupe dans Réglages › Îlot.
+  - **Onde musicale** : pendant la musique, le bas de la pilule ondule et bombe sur chaque coup,
+    au rythme du son de l'app qui joue (sans capture audio), aux couleurs de la pochette. Plus
+    marquée par défaut (force 1,5 ; les profils existants gardent la leur). Option et force dans
+    Réglages › Îlot.
+  - **Molette sur l'îlot = volume** du lecteur en cours (Spotify, Deezer, YT Music, SoundCloud),
+    ou de Windows si rien ne joue : 2 % par cran, affiché aussitôt dans l'îlot.
+  - **Dépose des fichiers sur l'îlot** depuis l'Explorateur : ils vont sur l'Étagère (l'îlot
+    s'élargit en zone de dépôt, puis dit combien de fichiers sont arrivés).
+  - **Détacher le lecteur** : depuis la carte de l'îlot (bouton, ou glisser la ligne du morceau
+    vers le bas), le lecteur en cours se pose sur le bureau en widget épinglé. Jamais en double :
+    le widget du profil est réutilisé, ou ajouté s'il n'y en a pas.
+  - **Ton image ou ton GIF dans l'îlot** (Réglages › Îlot › Image de l'îlot) : logo, avatar ou
+    GIF animé en petit rond à gauche de l'heure. Avec « Réduire les animations », le GIF reste figé.
+  - **Îlot aux couleurs de la musique** : pendant la lecture, 4 couleurs tirées de la pochette
+    dérivent lentement en taches floues derrière le texte (façon Apple Music), et le liseré, la
+    lueur et l'onde en prennent le dégradé. Fondu d'un morceau à l'autre, immobile avec « Réduire
+    les animations », effacé en pause. **Paroles en
+    direct** : la ligne chantée remplace le titre au repos et s'affiche dans la carte ouverte.
+    Réglages › Îlot › Musique dans l'îlot (paroles : comme les widgets de musique par défaut).
+  - **L'îlot devient une barre** (Réglages › Îlot › Affichage : Barre) : une bande de verre sur
+    tout le bord de l'écran, en haut ou en bas, de 40 à 80 px de haut. L'îlot garde tout ce qu'il
+    sait faire au centre, et la barre accueille les **widgets de Photon en capsules d'une ligne** :
+    Horloge, Météo, Spotify, Deezer, YT Music, SoundCloud, Système, Son, Réseau, Batteries,
+    Pomodoro, Agenda et Image. Crayon au bout de la barre : ajouter, ranger en glissant, élargir
+    à la poignée, retirer. **Glisse une image depuis l'Explorateur sur la barre** : elle devient
+    un widget Image à l'endroit du dépôt. Un widget qui plante n'affiche son erreur que dans sa
+    capsule. La barre est enregistrée dans le profil, à côté de la grille.
+  - **Dock** (Réglages › Îlot › Affichage : Dock) : grande pilule de verre translucide qui flotte
+    au-dessus du bord de l'écran, à la largeur de son contenu : bouton Photon (le logo fait un tour
+    au survol, clic : ouvre Photon), tes apps (épinglées dans Réglages › Barre des tâches, plus
+    celles qui sont ouvertes, grossies au survol), l'îlot, puis tes widgets posés à même le verre,
+    sans capsule. Trois styles au choix : **Obsidienne** (verre fumé, îlot en creux), **Goutte**
+    (verre clair et bombé, îlot en goutte aux couleurs de la pochette), **Horizon** (ligne de
+    lumière, grands chiffres). La barre de Windows reste en place, sauf si tu la remplaces.
+    Couleur et opacité du verre réglables (Réglages › Îlot). L'îlot ne répète pas ce que les
+    widgets montrent déjà : avec l'Horloge, pas d'heure ; avec un lecteur, seulement les paroles.
+    En musique, l'îlot du dock porte les paroles (même en « auto » quand le lecteur est dans le
+    dock) avec son décor : vagues aux couleurs de la pochette (Obsidienne), îlot et lecteur fondus
+    en une seule goutte (Goutte), égaliseur (Horizon).
+    - Repère sous chaque app ouverte (trait), plus long et lumineux sous celle au premier plan.
+    - Widgets redimensionnables dans le dock (Modifier › poignée à gauche ; double-clic : largeur
+      du contenu), l'image comprise.
+    - Clic droit sur une app : épingler ou détacher, nouvelle fenêtre (aussi Maj+clic ou clic
+      milieu), fermer ses fenêtres. Une app avec plusieurs fenêtres affiche leur nombre en pastille.
+    - **Icônes cachées** : quand Photon remplace la barre de Windows, une flèche ouvre les icônes
+      des apps en arrière-plan (Wallpaper Engine, Lightshot, Discord…). Clic, clic droit et
+      double-clic marchent comme dans la barre de Windows, qui reste à jour en dessous.
+  - **Masquer automatiquement** (activé par défaut) : la barre ou le dock se cachent et les apps
+    prennent tout l'écran ; la souris tout en bas (ou en haut) les fait sortir.
+  - **Mélangeur** : un clic sur le volume de la barre ou du dock ouvre le mélangeur (volume
+    général, sortie audio, volume de chaque app).
+  - **Lecteur de la barre et du dock** redessiné : pochette, titre qui défile s'il est long,
+    artiste et progression ; au survol, précédent, lecture et suivant prennent leur place.
+- **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur
+  127.0.0.1, avec un jeton. `POST /notify` affiche une notification, `POST /tile` remplit le
+  nouveau widget **Tuiles**. Exemple PowerShell prêt à copier.
+- **Agents** : Photon dit quand une session Claude Code attend ta réponse ou a fini, et le widget
+  liste les sessions récentes. Hooks à copier dans Réglages (Claude Code sous Windows ou dans WSL).
+- **Micro coupé** : un raccourci au choix (Réglages, aucun par défaut) coupe ou rétablit le
+  micro partout ; une carte reste affichée tant qu'il est coupé. Widget **Appel** : bouton micro, app qui l'utilise, durée.
+- **Étagère** : dépose des fichiers depuis l'Explorateur, ressors-les en les glissant vers une
+  autre app (plusieurs à la fois avec Ctrl ou Maj), ouvre-les, retire-les. Fichier déplacé ou
+  supprimé : grisé. Liste commune à tous les profils.
+- **Vers mon téléphone** (Étagère) : QR code à scanner sur le même Wi-Fi, rien à installer. Le
+  téléphone télécharge les fichiers de l'étagère et envoie les siens dans Téléchargements ›
+  Photon (2 Go par fichier, jamais d'écrasement). Partage arrêté à la fermeture du QR ou après
+  10 min ; refusé sur un réseau « Public ».
+- **Télécommande** (option de l'Étagère, désactivée par défaut) : après un code à 4 chiffres tapé
+  dans Photon, le téléphone gère la musique, le volume, le micro et lance les apps du Lanceur.
+- **Paroles synchronisées** dans tous les widgets de musique (Spotify, Deezer, SoundCloud,
+  YT Music, design sobre ou « Adapté ») : réglage « Afficher les paroles », ligne en cours au
+  milieu. Comme avant, seul le design « Adapté » de Spotify les montre sans réglage.
+- **Couleurs de la pochette** : « Teinter selon la pochette » (réglage de chaque widget de
+  musique) et « Teinter Photon selon la musique » (Réglages › Fond) : le verre prend la couleur
+  de la pochette pendant la lecture, en douceur, et revient à la teinte du thème à l'arrêt.
+- **Chat Twitch** dans le widget Twitch (bouton bulle) : le chat d'un live suivi ou de n'importe
+  quelle chaîne, en lecture seule, sans compte. Couleurs des pseudos, badges (réglable),
+  défilement en pause quand on remonte.
+- **Presse-papiers complet** : garde aussi les images (miniature, recopie, glisser vers une
+  autre app), les fichiers copiés dans l'Explorateur (recopiés comme des fichiers, glissables) et
+  les liens (bouton pour les ouvrir). Recherche, filtres par type, « Tout effacer » (les épinglés
+  restent). L'historique survit au redémarrage (réglage pour ne garder que les épinglés) ; les
+  copies des gestionnaires de mots de passe ne sont jamais gardées. Les épingles d'avant sont reprises.
+- **Accès rapides** : Wi-Fi, Bluetooth et mode d'alimentation d'un clic ; lumière nocturne,
+  mode avion, économiseur de batterie et Ne pas déranger ouvrent la bonne page des Paramètres
+  (clic droit sur une tuile : Paramètres).
+- **6 nouveaux widgets** :
+  - **Calculatrice** : calculs au clavier ou au pavé, derniers résultats à copier.
+  - **Devises** : conversion et paires favorites, au taux du jour de la BCE.
+  - **Qualité de l'air** : indice européen et pollens, avec un conseil (ville du widget Météo par défaut).
+  - **Soleil et lune** : lever, coucher, heure dorée, phase de la lune.
+  - **Progression** : part écoulée du jour, de la semaine, du mois, de l'année ou jusqu'à une date.
+  - **Sites en ligne** : vérifie que tes sites répondent, notification s'ils tombent puis reviennent.
+- **Notifications Windows** dans Photon (widget **Notifications**) : celles des autres apps,
+  groupées par app. Clic : ouvre l'app ; effacer dans Photon, ou aussi dans Windows. Par app :
+  la masquer ou la relayer en carte de Photon. Coupé par défaut (Réglages › Notifications
+  Windows) ; lues sur ce PC et gardées en mémoire seulement.
+- **Barre de jeu** (Réglages › Barre de jeu, coupée par défaut) : FPS, CPU, GPU, RAM,
+  températures et réseau par-dessus les jeux en plein écran fenêtré ou sans bordure. Apparaît
+  avec une app en plein écran ou des apps choisies ; coin, opacité, taille, fond et raccourci
+  réglables. Elle laisse passer les clics. Le FPS demande les droits du suivi de performances de
+  Windows (aide dans les réglages).
+- **Enregistrer** (widget) : filme un écran ou une fenêtre, avec le son du PC et le micro au
+  choix, en WebM dans `Vidéos\Photon`. Raccourci global pour démarrer ou arrêter ; une carte
+  reste affichée pendant l'enregistrement, hors de la vidéo. Derniers enregistrements à ouvrir
+  d'un clic.
+- **Sites épinglés** (widget) : tes sites favoris ouverts dans un tiroir de Photon, sans le
+  quitter (version mobile au choix). Isolé : aucun accès à Windows ; fermé quand Photon se cache.
+- **Widgets sur le bureau** : en mode édition, l'épingle d'une carte la pose aussi sur le bureau,
+  derrière les fenêtres (visible avec Win+D). Déplacer, redimensionner et désépingler au survol ;
+  place et taille gardées. 8 au plus, ils suivent le profil actif.
+- **Widgets externes** : plugins HTML dans `%APPDATA%\Photon\plugins\`, isolés (sans réseau ni
+  accès à Windows), rubrique « Externes » du menu Ajouter. Coupé par défaut (Réglages › Widgets
+  externes). Exemple dans `docs/plugin-exemple/`.
+- **Barre des tâches** (Réglages › Barre des tâches, coupé par défaut) : la barre de Photon
+  remplace celle de Windows, cachée sur tous les écrans. Bouton Démarrer (clic droit : ouvrir
+  Photon, réglages, rétablir la barre de Windows), apps épinglées puis ouvertes avec leur icône,
+  point sous l'app ouverte et trait sous celle au premier plan. Clic : lancer, passer à la
+  fenêtre ou la réduire ; clic milieu : nouvelle fenêtre ; survol : la liste de ses fenêtres.
+  - Les fenêtres agrandies ne passent pas sous la barre de Photon (place réservée par écran).
+  - Apps épinglées : ajouter, retirer, ou importer celles de la barre de Windows.
+  - Sécurité : la barre de Windows revient quand l'option est coupée, quand Photon quitte ou
+    plante, au démarrage suivant, et tout de suite avec **Ctrl+Alt+Maj+R**.
+
+### Amélioré
+
+- **Îlot en vrai verre** : on voit à travers la pilule, la carte et les pop-ups, flouté et
+  saturé, avec un liseré clair en haut et sombre en bas, un reflet, un grain léger et une ombre
+  douce. Les boutons de la carte deviennent de petites perles de verre. Réglages › Îlot › Verre
+  de l'îlot :
+  - **Fond d'écran flouté** (par défaut) : aucun calcul, et l'îlot reste visible dans les
+    captures et les vidéos.
+  - **Flou réel de l'écran** : les fenêtres derrière l'îlot transparaissent aussi (moins de 1 %
+    d'un cœur, seulement îlot visible). L'îlot n'apparaît alors plus dans les captures et les
+    vidéos (OBS, Discord).
+
+### Corrigé
+
+- **Lueurs** : la lueur des anneaux (Pomodoro, Cerveau, disque de YT Music) n'est plus coupée en
+  carré autour de l'anneau.
+- **Sorties** : un widget ajouté ou réglé à nouveau affiche ses données en quelques secondes,
+  au lieu de rester sur « Lecture… » jusqu'à une minute.
+- **Réglages** : les réglages à plusieurs options (Îlot, notifications par source, point d'entrée
+  local…) s'enregistrent à nouveau ; la case se décochait toute seule.
+
 ## 1.5.0 · 6 novembre 2026
 
 ### Amélioré

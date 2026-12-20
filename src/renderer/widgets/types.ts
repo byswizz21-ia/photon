@@ -14,7 +14,8 @@ export const CATEGORIES = {
   learn: 'Apprendre',
   tools: 'Raccourcis et outils',
   system: 'Système',
-  dev: 'Développement et IA'
+  dev: 'Développement et IA',
+  external: 'Externes' // widgets externes (plugins), un par dossier de plugin
 } as const
 
 export type WidgetCategory = keyof typeof CATEGORIES
@@ -38,4 +39,7 @@ export interface WidgetManifest<S extends WidgetSettings = WidgetSettings> {
   // null : celle de `size`. La grille la convertit en cases et agrandit la carte si besoin.
   minSize?(settings: S): { width: number; height: number } | null
   component: Component<WidgetProps<S>>
+  // Optionnel : proposé dans la barre (src/renderer/island/Bar.svelte), capsule d'une ligne de
+  // `width` px. component : version compacte ; absente, le composant normal remplit la capsule.
+  bar?: { width: number; component?: Component<WidgetProps<S>> }
 }

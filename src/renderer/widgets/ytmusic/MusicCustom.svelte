@@ -16,9 +16,11 @@
   import YoutubeLogoIcon from 'phosphor-svelte/lib/YoutubeLogoIcon'
   import type { MusicTrack } from '../../../shared/api'
   import { clock, ratioAt, type MusicSource } from '../../lib/music/source.svelte'
+  import Lyrics from '../../lib/music/Lyrics.svelte'
   import Volume from '../../lib/music/Volume.svelte'
 
-  let { source, track }: { source: MusicSource; track: MusicTrack } = $props()
+  let { source, track, lyrics }: { source: MusicSource; track: MusicTrack; lyrics: boolean } =
+    $props()
 
   let mode = $state<'disc' | 'cover'>('disc') // Titre ou Clip
 
@@ -83,7 +85,7 @@
   <div class="now">
     <div class="media">
       <div class="disc-box" class:shown={mode === 'disc'} aria-hidden={mode !== 'disc'}>
-        <span class="ring" style:--turn="{progress}turn"></span>
+        <span class="ring-glow"><span class="ring" style:--turn="{progress}turn"></span></span>
         <div class="disc">
           <span class="label-art">{@render art(18)}</span>
           <span class="hole"></span>
@@ -189,7 +191,10 @@
     <span>{clock(track.duration)}</span>
   </div>
 
-  {#if next.length}
+  <!-- Paroles affichées : elles prennent la place de la file. -->
+  {#if lyrics}
+    <Lyrics {track} />
+  {:else if next.length}
     <div class="queue" bind:clientHeight={queueHeight}>
       <span class="label">À suivre</span>
       {#each next as item (item.id)}
@@ -355,14 +360,22 @@
     transform: none;
   }
 
-  /* Anneau de progression autour du disque. */
+  /* Anneau de progression autour du disque. La lueur est sur le conteneur : un masque
+     s'applique après le filtre et la rognerait au carré de l'anneau. */
+  .ring-glow,
   .ring {
     position: absolute;
     inset: 0;
+  }
+
+  .ring-glow {
+    filter: drop-shadow(0 0 6px var(--brand-ytmusic));
+  }
+
+  .ring {
     border-radius: 50%;
     background: conic-gradient(var(--brand-ytmusic) var(--turn), var(--white-8) 0);
     mask-image: radial-gradient(circle, transparent calc(50% - 4px), #000 calc(50% - 3px));
-    filter: drop-shadow(0 0 6px var(--brand-ytmusic));
   }
 
   .disc {

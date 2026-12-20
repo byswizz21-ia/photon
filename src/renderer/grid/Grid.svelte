@@ -33,14 +33,20 @@
   }
 
   // Sans case (ou case déjà prise) : la grille lui trouve la première place libre.
-  export function addWidget(type: string, cell: Cell | null = null): void {
+  // init : widget externe (réglages et taille venus de son manifest.json).
+  export function addWidget(
+    type: string,
+    cell: Cell | null = null,
+    init?: { settings: Record<string, unknown>; w: number; h: number }
+  ): string | null {
     const manifest = Object.hasOwn(widgets, type) ? widgets[type] : undefined
-    if (!manifest) return
+    if (!manifest) return null
     const instance = createInstance(
       type,
       manifest,
       app.profile.widgets.map((w) => w.id)
     )
+    if (init) Object.assign(instance, init)
     const x = cell ? Math.min(cell.x, GRID_COLUMNS - instance.w) : 0
     if (cell && active?.isAreaEmpty(x, cell.y, instance.w, instance.h)) {
       instance.x = x
@@ -48,6 +54,7 @@
     } else placing.add(instance.id)
     app.profile.widgets.push(instance)
     play('add')
+    return instance.id
   }
 </script>
 
@@ -64,7 +71,10 @@
   let grid: GridStack | undefined
 
   // Seuls les widgets dont le dossier existe s'affichent ; les autres restent dans le profil.
-  const items = $derived(app.profile.widgets.filter((w) => Object.hasOwn(widgets, w.type)))
+  // Ceux de la barre (champ bar) s'affichent dans la barre seulement.
+  const items = $derived(
+    app.profile.widgets.filter((w) => Object.hasOwn(widgets, w.type) && !w.bar)
+  )
 
   // Profil affiché par cette grille : remontée à chaque bascule (App.svelte). Une sauvegarde qui
   // arrive après la bascule (glisser fini juste avant) ne touche pas le nouveau profil.

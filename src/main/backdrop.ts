@@ -11,6 +11,7 @@ import {
   type DesktopCapturerSource
 } from 'electron'
 import { data } from './data'
+import { glassCaptureDisplay } from './islandGlass'
 
 const WARM_UP_MS = 5000 // liste des écrans lue après le démarrage, pas pendant
 
@@ -30,11 +31,17 @@ export function startBackdrop(win: BrowserWindow): void {
   screen.on('display-added', () => void refresh())
   screen.on('display-removed', () => void refresh())
   screen.on('display-metrics-changed', () => void refresh())
-  // Seule la page de Photon peut filmer, et seulement l'écran sous sa fenêtre. Sinon : refus.
+  // Seules la page de Photon (flou réglable) et celles de l'îlot (verre filmé,
+  // src/main/islandGlass.ts) peuvent filmer, et seulement l'écran sous leur fenêtre. Sinon : refus.
   session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
     const page = request.frame && webContents.fromFrame(request.frame)
-    if (!liveBlurOn() || page !== win.webContents) return callback({})
-    const id = String(screen.getDisplayMatching(win.getBounds()).id)
+    if (!page) return callback({})
+    const display =
+      page === win.webContents
+        ? liveBlurOn() && screen.getDisplayMatching(win.getBounds()).id
+        : glassCaptureDisplay(page)
+    if (!display) return callback({})
+    const id = String(display)
     if (!sources.some((s) => s.display_id === id)) await refresh()
     const source = sources.find((s) => s.display_id === id)
     callback(source ? { video: source } : {})

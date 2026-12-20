@@ -5,13 +5,20 @@ export default defineConfig({
   main: {},
   preload: {
     build: {
+      // Préchargements en sandbox : un fichier chacun, sans morceau partagé (island importe index).
+      isolatedEntries: true,
       rollupOptions: {
         // player : préchargement des lecteurs de musique cachés (src/main/music.ts)
         // toast : fenêtre des notifications (src/main/toast.ts)
+        // island : fenêtre de l'îlot (src/main/island.ts)
+        // gamebar : barre de jeu (src/main/gamebar.ts)
         input: {
           index: 'src/preload/index.ts',
           player: 'src/preload/player.ts',
-          toast: 'src/preload/toast.ts'
+          toast: 'src/preload/toast.ts',
+          island: 'src/preload/island.ts',
+          gamebar: 'src/preload/gamebar.ts',
+          recorder: 'src/preload/recorder.ts' // fenêtre cachée de l'enregistrement d'écran
         }
       }
     }
@@ -20,7 +27,15 @@ export default defineConfig({
     plugins: [svelte()],
     build: {
       rollupOptions: {
-        input: { index: 'src/renderer/index.html', toast: 'src/renderer/toast.html' }
+        // desk : fenêtres des widgets épinglés sur le bureau (src/main/desk.ts)
+        input: {
+          index: 'src/renderer/index.html',
+          toast: 'src/renderer/toast.html',
+          island: 'src/renderer/island.html',
+          gamebar: 'src/renderer/gamebar.html',
+          recorder: 'src/renderer/recorder.html',
+          desk: 'src/renderer/desk.html'
+        }
       }
     }
   }

@@ -4,6 +4,7 @@ import trayOnDark from '../../assets/tray-dark.ico?asset'
 import trayOnLight from '../../assets/tray-light.ico?asset'
 import { shortcutLabel, type Settings } from '../shared/model'
 import { data } from './data'
+import { debugMenu } from './debug'
 
 interface TrayActions {
   toggle: () => void
@@ -54,6 +55,7 @@ export function refreshTray(shortcut: string | null): void {
         click: (item) => actions.update({ alwaysOnTop: item.checked })
       },
       { type: 'separator' },
+      ...debugMenu(actions.update),
       { label: 'Quitter', click: actions.quit }
     ])
   )

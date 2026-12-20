@@ -13,9 +13,11 @@
   import SoundcloudLogoIcon from 'phosphor-svelte/lib/SoundcloudLogoIcon'
   import type { MusicTrack } from '../../../shared/api'
   import { clock, ratioAt, type MusicSource } from '../../lib/music/source.svelte'
+  import Lyrics from '../../lib/music/Lyrics.svelte'
   import Volume from '../../lib/music/Volume.svelte'
 
-  let { source, track }: { source: MusicSource; track: MusicTrack } = $props()
+  let { source, track, lyrics }: { source: MusicSource; track: MusicTrack; lyrics: boolean } =
+    $props()
 
   const BARS = 100
 
@@ -93,6 +95,8 @@
       <span class="title" title={track.title}>{track.title}</span>
     </div>
   </div>
+
+  {#if lyrics}<Lyrics {track} />{/if}
 
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div

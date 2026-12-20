@@ -9,7 +9,9 @@
   import Intro from './intro/Intro.svelte'
   import { endIntro, intro, startIntro } from './intro/timeline.svelte'
   import Logo from './lib/Logo.svelte'
-  import { flushShared } from './lib/shared.svelte'
+  import { flushShared, syncShared } from './lib/shared.svelte'
+  import { applyDeskPatch } from './desk/pins'
+  import { applyBar } from './grid/barWidgets' // --- bar ---
   import Profiles from './profiles/Profiles.svelte'
   import { reveal } from './reveal'
   import { clickSound, play, preloadSounds, soundOnChange } from './sound.svelte'
@@ -69,8 +71,16 @@
     const offSkip = window.photon.onSkipIntro(endIntro) // raccourci global pendant l'intro
     const offSwitch = window.photon.onSwitchTo(switchProfile) // bascule auto
     const offPlace = window.photon.onPlace((next) => (place = next))
+    const offDesk = window.photon.onDeskPatch(applyDeskPatch) // widgets sur le bureau
+    const offBar = window.photon.onBarPatch(applyBar) // --- bar --- widgets de la barre
+    const offOpenSettings = window.photon.onOpenSettings(() => (settingsOpen = true)) // --- taskbar ---
+    const offShared = syncShared()
     window.photon.ready()
     return () => {
+      offOpenSettings()
+      offDesk()
+      offBar()
+      offShared()
       offShow()
       offHide()
       offSettings()
