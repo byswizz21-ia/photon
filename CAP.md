@@ -6,6 +6,8 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 
 Fait : v1.7.0 publiée le 21/12 (release GitHub) : compagnon V0 à V5, dock v2 et retouches de la maquette « Dock Photon », verre sur fond clair
 À tester à la main : V5 « il vibe » (casque, danse) jamais validé par Hugo, visualiseur sur la vraie musique
+Bloquant : Claude Code de Windows déconnecté (« OAuth session expired ») : Hugo doit lancer `claude` puis `/login` dans PowerShell, sinon le compagnon ne répond pas
+Prochaine étape : message clair dans la bulle quand Claude Code n'est pas connecté (aujourd'hui l'erreur brute)
 Prochaine étape : animations du V5 d'après la planche Claude Design (design/compagnon/REPRISE.md)
 Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, gardé en local : le repo est public)
 
@@ -33,6 +35,7 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 
 ## Journal
 
+- 2026-12-21 : compagnon « pas connecté » = Claude Code de Windows (`~/.local/bin/claude.exe`) dont la session OAuth a expiré, pas un bug de Photon → Hugo se reconnecte (`claude`, `/login`) ; message d'erreur plus clair à faire.
 - 2026-12-21 : bulle du compagnon fermée par un clic ailleurs (sauf accord en attente) ; `compagnon-v5` fusionné dans main, tag v1.7.0 et release GitHub → tester le V5 en vrai.
 - 2026-12-21 : fusion de `origin/compagnon-planche` (compagnon V0 à V5 + connexion Google de la musique) sur `compagnon-v5` ; conflits résolus dans model, api, index, ipc, backdrop (capture du compagnon + verre de l'îlot), notify, clipboard (`isPrivate` ajouté), Réglages (une seule section Compagnon) ; CHANGELOG 1.7.0 réécrit → Hugo teste le compagnon, puis main et release.
 - 2026-12-20 : retouches de la maquette « Dock Photon » vérifiées et finies (widgets, couleurs `--island-deep-*`, lecteur Obsidienne, Goutte coupée à sa case, Horizon en fondu, fond clair) ; corrigés : formatage, carte du survol sur fond clair, grille de Réseau/Pomodoro, ordre des widgets Horizon ; `brightness` testée dans src/shared/glass.ts → Hugo teste, puis push et release 1.7.0.
