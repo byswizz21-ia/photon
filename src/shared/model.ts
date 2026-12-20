@@ -13,6 +13,7 @@ import {
 import { WAVE_STRENGTH } from './wave' // --- wave ---
 import { BAR_HEIGHT, parseBarSlot, type BarEdge, type BarSlot } from './bar' // --- bar ---
 import { ISLAND_GLASS, type IslandGlass } from './glass' // --- glass ---
+import { defaultCompanion, parseCompanion, type CompanionSettings } from './companion'
 import { defaultTaskbar, parseTaskbar, type TaskbarSettings } from './taskbar' // --- taskbar ---
 
 export type WindowMode = 'fullscreen' | 'window'
@@ -48,6 +49,7 @@ export interface Settings {
   windowsNotifications: WinNotifySettings
   gameBar: GameBarSettings // barre d'infos par-dessus les jeux (src/main/gamebar.ts)
   plugins: boolean // widgets externes (dossier plugins/) autorisés ; désactivé par défaut
+  companion: CompanionSettings // compagnon de bureau (src/main/companion.ts)
 }
 
 // --- Îlot ---
@@ -349,7 +351,8 @@ export const defaultSettings = (): Settings => ({
   micShortcut: '', // raccourci global : seulement si on le choisit
   windowsNotifications: { enabled: false, relay: [] },
   gameBar: defaultGameBar(),
-  plugins: false
+  plugins: false,
+  companion: defaultCompanion()
 })
 
 export const defaultSound = (): SoundSettings => ({
@@ -498,7 +501,8 @@ export function parseSettings(raw: unknown): Settings {
         : d.micShortcut,
     windowsNotifications: parseWinNotify(v.windowsNotifications),
     gameBar: parseGameBar(v.gameBar),
-    plugins: v.plugins === true
+    plugins: v.plugins === true,
+    companion: parseCompanion(v.companion)
   }
 }
 

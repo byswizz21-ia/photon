@@ -1,0 +1,37 @@
+/* Exact values from the codebase — not snapped to a grid. */
+:root {
+  --space-2: 2px;
+  --space-3: 3px;
+  --space-4: 4px;
+  --space-5: 5px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-48: 48px;
+
+  /* Layout */
+  --panel-padding: 24px;
+  --panel-gap: 20px;
+  --panel-max-width: 1280px;
+  --panel-inset: 48px; /* fullscreen panel margin */
+  --widget-padding: 20px; /* widgets clamp 12–24px with the card */
+  --grid-columns: 12; /* @kind other */
+  --grid-cell: 100px; /* comfortable; compact = 80px */
+  --grid-cell-compact: 80px;
+  --grid-margin: 10px; /* per side; compact = 6px */
+  --grid-margin-compact: 6px;
+
+  /* Control heights */
+  --control-h: 36px; /* action button */
+  --control-h-field: 38px; /* command bar */
+  --control-h-pill: 30px; /* profile pill, small action */
+  --control-h-input: 32px; /* widget text input */
+  --control-h-chip: 26px; /* quick-prompt chip */
+  --menu-item-h: 40px;
+}

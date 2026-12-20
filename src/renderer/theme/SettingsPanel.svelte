@@ -997,6 +997,44 @@
       </div>
     {/if}
   </section>
+  <!-- --- companion --- -->
+  <section>
+    <h3>Compagnon</h3>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={app.settings.companion.enabled}
+        onchange={(event) =>
+          setting({
+            companion: { ...app.settings.companion, enabled: event.currentTarget.checked }
+          })}
+      />
+      <span>Compagnon sur le bureau</span>
+      <small>
+        Une petite boule de lumière qui se pose sur tes fenêtres et suit celle qui est active.
+        Attrape-le à la souris ; clic droit pour le faire dormir ou le cacher
+      </small>
+    </label>
+    {#if app.settings.companion.enabled}
+      <div class="field">
+        <span class="line" aria-hidden="true">Taille</span>
+        {@render segmented(
+          'Taille du compagnon',
+          'companionSize',
+          [
+            ['s', 'Petit'],
+            ['m', 'Moyen'],
+            ['l', 'Grand']
+          ],
+          app.settings.companion.size,
+          (id) =>
+            setting({
+              companion: { ...app.settings.companion, size: id === 's' || id === 'l' ? id : 'm' }
+            })
+        )}
+      </div>
+    {/if}
+  </section>
   <!-- --- taskbar --- -->
   <TaskbarSettings />
   <!-- Point d'entrée local et micro -->

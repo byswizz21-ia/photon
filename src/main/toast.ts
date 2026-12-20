@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import type { Toast, ToastLook } from '../shared/api'
 import { data } from './data'
 import type { NotifyOptions } from './notify'
+import { setCompanionAccent } from './companion'
 import { setIslandLook } from './island'
 
 const SIZE = { width: 400, height: 600 } // 4 cartes au plus, plus la place des ombres
@@ -147,6 +148,7 @@ export function setToastLook(raw: unknown): void {
   }
   if (win && !win.isDestroyed()) win.webContents.send('toast:look', look)
   setIslandLook(look) // même thème pour l'îlot
+  setCompanionAccent(look.accent) // et pour le compagnon
 }
 
 // Enregistrement d'écran en cours : les cartes restent visibles à l'écran mais hors de la vidéo.

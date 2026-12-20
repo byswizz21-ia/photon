@@ -165,7 +165,8 @@ const EDITABLE: readonly string[] = [
   'micShortcut',
   'windowsNotifications',
   'gameBar', // --- Barre de jeu --- (validé par parseGameBar)
-  'plugins' // widgets externes
+  'plugins', // widgets externes
+  'companion' // compagnon (validé par parseCompanion)
 ]
 
 const editable = (patch: unknown): Partial<Settings> =>

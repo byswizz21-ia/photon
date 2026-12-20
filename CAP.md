@@ -5,16 +5,16 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 ## État actuel
 
 Fait : v1.6.0 publiée le 20/12 (îlot, barre, dock, barre des tâches de Photon)
-Fait : dock v2 (branche `island-dock`) : visualiseur Obsidienne + lecteur éclairé, capsule fusionnée îlot + lecteur pour Goutte et Horizon
-En cours : compagnon V0 dans la branche `companion` (pas encore dans main)
-À tester à la main : visualiseur sur la vraie musique (Spotify), clic paroles, largeur du lecteur Obsidienne (double-clic sur la poignée)
-Prochaine étape : fusionner `island-dock` et `companion` dans main, puis version 1.7.0
+Fait : dock v2 (visualiseur Obsidienne, lecteur éclairé, capsule îlot + lecteur pour Goutte et Horizon, carte du survol en verre du dock) et compagnon V0 fusionnés dans main
+À tester à la main : compagnon (saut vers la fenêtre active, menu clic droit), visualiseur sur la vraie musique, clic paroles
+Prochaine étape : version 1.7.0 (installée chez Hugo, release GitHub après son test)
 Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, gardé en local : le repo est public)
 
 ## Décisions
 
 - 2026-12-20 : visualiseur du dock Obsidienne piloté par le niveau de crête déjà relevé pour l'onde (meter.cs), forme des bandes calculée (`spectrum`, src/shared/wave.ts) : pas de capture audio ni de FFT (rien de plus à installer, ~0,7 % de CPU) ; faux signal si l'onde est décochée
 - 2026-12-20 : Goutte et Horizon : la musique vit dans l'îlot (paroles, titre, pochette) et le widget musique de la barre s'efface pendant la lecture, au lieu de coller deux capsules (remplace la goutte en deux moitiés du 2026-12)
+- 2026-12-20 : compagnon V0 sur l'écran principal seulement, un calque plein écran, lecture des fenêtres par interrogation (250 ms, 33 ms quand une fenêtre bouge) ; un calque par écran et SetWinEventHook plus tard
 - 2026-12-20 : barre et dock masqués automatiquement par défaut (`island.autoHide`) : aucune place réservée, les apps prennent tout l'écran, la souris au bord les sort (demande de Hugo)
 - 2026-12-20 : zone de notification refaite comme RetroBar/Cairo : fenêtre « Shell_TrayWnd » (titre « PhotonTray ») devant celle d'explorer.exe, chaque message retransmis à explorer.exe (rien perdu si Photon s'arrête) ; seulement quand Photon remplace la barre de Windows (barre cachée : son UI Automation ne montre plus rien)
 - 2026-12-20 : les 3 directions Claude Design du dock gardées en réglage `island.dockLook` (Obsidienne par défaut) au lieu d'en choisir une (Hugo les aime toutes)
@@ -31,6 +31,7 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 ## Journal
 
 - 2026-12-20 : dock v2 (design « Dock Photon 2 ») : DockViz.svelte, lecteur Obsidienne restylé, carte du survol en verre du dock, auto-masquage plus doux, verre Goutte/Horizon réparé, îlot fusionné Goutte/Horizon, pochette de l'îlot en 80 px, noms d'exe avec « ! » acceptés, dev:test ne ré-affiche plus la barre de Windows → tester sur la vraie musique, puis 1.7.0.
+- 2026-12-20 : compagnon V0 (branche `companion` : windows.cs, main/companion.ts, renderer/companion/ body+draw+emotions, Réglages › Compagnon, 9 tests) ; vu posé sur une fenêtre et lancé à la souris, ~0,2 % CPU au repos → Hugo teste (saut vers la fenêtre active, menu clic droit), puis 1.7.0.
 - 2026-12-20 : version 1.6.0 (fusion de integration dans main, tag v1.6.0, dist installé chez Hugo) → branche de l'assistant.
 - 2026-12-20 : auto-masquage de la barre et du dock (Island.svelte, réglage `autoHide`, zones de travail recalculées quand la barre change) → fusion dans main et version 1.6.0.
 - 2026-12-20 : flèche des icônes cachées (src/main/notifyArea.cs/.ts, TrayButton.svelte), Maj+clic = nouvelle fenêtre → Hugo teste clics gauche/droit sur Lightshot, Wallpaper Engine.

@@ -4,6 +4,12 @@
 
 ### Nouveau
 
+- **Compagnon** (Réglages › Compagnon, activé par défaut) : une petite boule de lumière qui vit sur
+  le bureau. Elle se pose sur le haut de la fenêtre active, la suit quand tu la déplaces, saute ou
+  vole vers la nouvelle fenêtre active, tombe quand sa fenêtre se ferme et se cache pendant les
+  jeux et vidéos en plein écran. Attrape-la à la souris et lance-la ; un clic la rend contente.
+  Clic droit : dormir, se cacher 1 h, réglages. Elle s'endort après 2 min sans souris. Trois
+  tailles. Il ne parle pas encore (étape suivante).
 - **Dock Obsidienne** : pendant la musique, l'îlot devient un visualiseur « champ de photons »
   (49 barres lumineuses et lueurs aux couleurs de la pochette) qui bat au rythme du son. Un clic
   montre les paroles, un autre revient au visualiseur. Le lecteur s'éclaire de sa pochette (halo
