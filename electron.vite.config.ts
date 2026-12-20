@@ -12,6 +12,7 @@ export default defineConfig({
         // toast : fenêtre des notifications (src/main/toast.ts)
         // island : fenêtre de l'îlot (src/main/island.ts)
         // gamebar : barre de jeu (src/main/gamebar.ts)
+        // companion : calques du compagnon (src/main/companion/window.ts)
         input: {
           index: 'src/preload/index.ts',
           player: 'src/preload/player.ts',
@@ -19,7 +20,7 @@ export default defineConfig({
           island: 'src/preload/island.ts',
           gamebar: 'src/preload/gamebar.ts',
           recorder: 'src/preload/recorder.ts', // fenêtre cachée de l'enregistrement d'écran
-          companion: 'src/preload/companion.ts' // calque du compagnon (src/main/companion.ts)
+          companion: 'src/preload/companion.ts'
         }
       }
     }

@@ -1,23 +1,23 @@
 <script lang="ts">
   // Mode Agent : l'action que Claude veut faire, montrée en entier ; rien n'est accepté par défaut.
-  // Utilisée par le widget Claude et la barre de commande.
+  // Utilisée par le widget Claude, la barre de commande et la bulle du compagnon (onanswer).
   import type { ClaudeApproval } from '../../../shared/api'
 
-  let { approval }: { approval: ClaudeApproval } = $props()
+  let {
+    approval,
+    onanswer = (id, allow) => window.photon.claudeApprove(id, allow)
+  }: {
+    approval: ClaudeApproval
+    onanswer?: (id: string, allow: boolean) => void
+  } = $props()
 </script>
 
 <div class="approval" role="alertdialog" aria-label="Claude demande ton accord">
   <p>{approval.title}</p>
   <pre>{approval.detail}</pre>
   <div class="row">
-    <button type="button" onclick={() => window.photon.claudeApprove(approval.id, false)}>
-      Refuser
-    </button>
-    <button
-      type="button"
-      class="accept"
-      onclick={() => window.photon.claudeApprove(approval.id, true)}
-    >
+    <button type="button" onclick={() => onanswer(approval.id, false)}>Refuser</button>
+    <button type="button" class="accept" onclick={() => onanswer(approval.id, true)}>
       Autoriser
     </button>
   </div>

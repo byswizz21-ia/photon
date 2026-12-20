@@ -305,3 +305,61 @@ test("parseSettings : verre de l'îlot, fond d'écran par défaut", () => {
   expect(parseSettings({ island: { glass: 'live' } }).island.glass).toBe('live')
   expect(parseSettings({ island: { glass: 'acrylic' } }).island.glass).toBe('wallpaper')
 })
+
+const companionDefaults = {
+  enabled: true,
+  size: 'medium',
+  shortcut: 'Super+Alt+C',
+  mode: 'question',
+  chatter: 'normal',
+  announce: false,
+  brief: true,
+  groove: true,
+  mic: false
+}
+
+test('compagnon : absent (réglages d’avant) → activé, moyen, Super+Alt+C, Question', () => {
+  const d = companionDefaults
+  expect(parseSettings({}).companion).toEqual(d)
+  expect(parseSettings({ companion: { enabled: false, size: 'large' } }).companion).toEqual({
+    ...d,
+    enabled: false,
+    size: 'large'
+  })
+  expect(
+    parseSettings({ companion: { enabled: 'non', size: 'géant', shortcut: 'F1', mode: 'bypass' } })
+      .companion
+  ).toEqual(d)
+})
+
+test('compagnon : raccourci aucun, mode Agent, clés inconnues gardées', () => {
+  expect(
+    parseSettings({ companion: { shortcut: '', mode: 'agent', voix: 'douce' } }).companion
+  ).toEqual({ ...companionDefaults, shortcut: '', mode: 'agent', voix: 'douce' })
+})
+
+test('compagnon : Bavardage et Annoncer (V3), absents ou invalides → normal, non', () => {
+  const read = (companion: unknown): unknown => parseSettings({ companion }).companion
+  expect(read({ chatter: 'silent', announce: true })).toEqual({
+    ...companionDefaults,
+    chatter: 'silent',
+    announce: true
+  })
+  expect(read({ chatter: 'bavard', announce: 'oui' })).toEqual(companionDefaults)
+  expect(read({ enabled: false })).toMatchObject({ chatter: 'normal', announce: false })
+})
+
+test('compagnon : brief du matin (V4), absent ou invalide → oui', () => {
+  const read = (companion: unknown): unknown => parseSettings({ companion }).companion
+  expect(read({ brief: false })).toEqual({ ...companionDefaults, brief: false })
+  expect(read({ brief: 'non' })).toEqual(companionDefaults)
+})
+
+test('compagnon : danser sur la musique (V5), absent ou invalide → oui', () => {
+  const read = (companion: unknown): unknown => parseSettings({ companion }).companion
+  expect(read({ groove: false })).toEqual({ ...companionDefaults, groove: false })
+  expect(read({ groove: 'non' })).toEqual(companionDefaults)
+  expect(read({ brief: false })).toMatchObject({ groove: true })
+  expect(read({ mic: true })).toEqual({ ...companionDefaults, mic: true })
+  expect(read({ mic: 1 })).toEqual(companionDefaults)
+})

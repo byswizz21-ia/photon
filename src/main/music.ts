@@ -52,12 +52,13 @@ const NOT_READY: MusicState = { ready: false, signedIn: false, track: null }
 // (ni notifications, ni micro, ni position).
 const ALLOWED = new Set(['mediaKeySystem', 'fullscreen'])
 
-// Google refuse la connexion dans Electron, même déguisé en Chrome (il vérifie des signaux propres
-// à Chrome) : on se présente comme Firefox. Connexion testée et validée le 1er novembre 2026.
-const FIREFOX = (): string =>
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:145.0) Gecko/20100101 Firefox/145.0'
-// Les autres : Chrome tel quel, sans les mentions Electron et Photon que certains sites refusent.
+// Lecteurs : Chrome tel quel, sans les mentions Electron et Photon que certains sites refusent.
 const CHROME = (): string => app.userAgentFallback.replace(/ (Electron|Photon)\/\S+/gi, '')
+// Connexion Google (décembre 2026) : Google refuse Electron déguisé en Firefox comme en Chrome,
+// mais accepte son identité réelle (mention « Electron/ » gardée, Photon retiré). Seulement sur
+// ses pages de connexion : constaté par plusieurs apps Electron (Orca, t3code, Mise).
+const ELECTRON = (): string => app.userAgentFallback.replace(/ Photon\/\S+/gi, '')
+const GOOGLE_SIGN_IN = ['https://accounts.google.com/*', 'https://accounts.youtube.com/*']
 
 // YT Music : API du lecteur YouTube (#movie_player) quand elle existe ; sinon boutons de la page,
 // repérés par les composants partagés de YouTube (like) ou les classes des contrôles (aléatoire,
@@ -129,7 +130,7 @@ const SC_REPEAT = '.playControls .repeatControl'
 const PLAYERS: Record<WebService, WebPlayer> = {
   ytmusic: {
     home: 'https://music.youtube.com/',
-    userAgent: FIREFOX,
+    userAgent: CHROME,
     hook: false,
     artworkHosts: /\.(googleusercontent|ytimg|ggpht)\.com$/,
     read: YT_READ,
@@ -182,6 +183,7 @@ interface Player {
 }
 
 const players = new Map<WebService, Player>()
+const audioListeners: (() => void)[] = [] // V5 · son d'un lecteur web qui commence ou s'arrête
 let quitting = false
 
 const isWeb = (value: unknown): value is WebService =>
@@ -202,6 +204,9 @@ function create(service: WebService): void {
   const config = PLAYERS[service]
   const playerSession = session.fromPartition(`persist:${service}`)
   playerSession.setUserAgent(config.userAgent())
+  playerSession.webRequest.onBeforeSendHeaders({ urls: GOOGLE_SIGN_IN }, (details, callback) =>
+    callback({ requestHeaders: { ...details.requestHeaders, 'User-Agent': ELECTRON() } })
+  )
   playerSession.setPermissionRequestHandler((_wc, permission, allow) =>
     allow(ALLOWED.has(permission))
   )
@@ -235,12 +240,17 @@ function create(service: WebService): void {
   })
   // Changement de morceau (titre de la page) : pochette préparée en fond, pas à l'ouverture.
   win.on('page-title-updated', () => void onTrack(service))
+  // V5 · le compagnon met son casque quand un lecteur fait du son.
+  win.webContents.on('audio-state-changed', () => {
+    for (const listener of audioListeners) listener()
+  })
   void win.loadURL(config.home)
 }
 
 // Popup ouverte par script (« Continuer avec Google, Facebook, Apple » : about:blank puis le site
-// de connexion) : fenêtre Electron, même session, pour que le résultat revienne à la page.
-// En Firefox, sinon Google refuse (voir FIREFOX). Simple lien : navigateur par défaut.
+// de connexion) : fenêtre Electron, même session, pour que le résultat revienne à la page. Elle se
+// présente en Electron (elle ignore setUserAgent), ce que Google accepte (voir ELECTRON).
+// Simple lien : navigateur par défaut.
 function handlePopups(contents: WebContents): void {
   contents.setWindowOpenHandler(({ url, disposition }) => {
     if (disposition === 'new-window') {
@@ -249,27 +259,7 @@ function handlePopups(contents: WebContents): void {
     if (url.startsWith('https://')) void shell.openExternal(url)
     return { action: 'deny' }
   })
-  contents.on('did-create-window', (popup) => {
-    firefox(popup.webContents)
-    handlePopups(popup.webContents)
-  })
-}
-
-// Bug Electron : une popup ignore setUserAgent (session comme fenêtre) et se présente en Electron.
-// L'outil DevTools de Chromium, lui, s'applique (en-tête et navigator.userAgent). Posé pendant
-// about:blank ; si le site de connexion a déjà commencé à charger, on le recharge.
-function firefox(contents: WebContents): void {
-  try {
-    contents.debugger.attach()
-  } catch {
-    return // DevTools déjà ouverts sur la popup
-  }
-  void contents.debugger
-    .sendCommand('Emulation.setUserAgentOverride', { userAgent: FIREFOX() })
-    .then(() => {
-      if (contents.getURL().startsWith('https://')) contents.reload()
-    })
-    .catch(() => {})
+  contents.on('did-create-window', (popup) => handlePopups(popup.webContents))
 }
 
 // Spotify n'a pas d'évènement de changement de morceau : relu toutes les 5 s, seulement si une
@@ -506,6 +496,17 @@ async function run(
 // Services présents : lecteur créé, ou widget Spotify dans le profil (barre de commande).
 export const musicAvailable = (service: MusicService): boolean =>
   service === 'spotify' ? wanted('spotify') : players.has(service)
+
+// V5 · un lecteur web fait du son en ce moment (Spotify : groove.ts le relit lui-même).
+export const webMusicAudible = (): boolean =>
+  [...players.values()].some(
+    ({ win }) => !win.isDestroyed() && win.webContents.isCurrentlyAudible()
+  )
+
+// V5 · appelé quand un lecteur web commence ou arrête de faire du son.
+export function onMusicAudio(listener: () => void): void {
+  audioListeners.push(listener)
+}
 
 // Service visé par la barre de commande : celui qui joue, sinon le premier présent.
 export async function currentMusic(): Promise<MusicService | null> {

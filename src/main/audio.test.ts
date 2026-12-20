@@ -17,7 +17,12 @@ vi.mock('node:child_process', () => ({
     spawned++
     const stdin = new PassThrough()
     const stdout = new PassThrough()
-    const proc = Object.assign(new EventEmitter(), { stdin, stdout, kill: () => proc.emit('exit') })
+    const proc = Object.assign(new EventEmitter(), {
+      stdin,
+      stdout,
+      stderr: new PassThrough(),
+      kill: () => proc.emit('exit')
+    })
     kills.push(proc.kill)
     let compiled = false
     stdin.on('data', (chunk: Buffer) => {

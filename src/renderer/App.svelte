@@ -87,6 +87,7 @@
       offSkip()
       offSwitch()
       offPlace()
+      offOpenSettings()
     }
   })
 

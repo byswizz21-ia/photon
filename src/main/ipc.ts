@@ -21,8 +21,9 @@ import {
 import { awake, awakeStart, awakeStop, syncAwake } from './awake'
 import { eyes, eyesSet, syncEyes } from './eyes'
 import { notifyTest } from './notify'
-import { setToastLook } from './toast'
+import { setToastLook, toastLook } from './toast'
 import { checkFps } from './gamebar'
+import { setCompanionLook } from './companion/window'
 import { pickColor } from './colorpicker'
 import { portClose, ports } from './ports'
 import { shutdownCancel, shutdownStart, shutdownState, syncShutdown } from './shutdown'
@@ -281,10 +282,11 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:claudeAsk', (text, files) =>
     typeof text === 'string' && text.length <= MAX_TEXT ? ask(text, validFiles(files)) : false
   )
-  on('photon:claudeStop', stopAnswer)
-  on('photon:claudeNew', newConversation)
-  on('photon:claudeOpen', openConversation)
-  on('photon:claudeMode', setMode) // validés dans claude.ts
+  // Source toujours 'photon' ici : la barre ne choisit pas la conversation du compagnon.
+  on('photon:claudeStop', () => stopAnswer())
+  on('photon:claudeNew', () => newConversation())
+  on('photon:claudeOpen', (id) => openConversation(id))
+  on('photon:claudeMode', (mode) => setMode(mode)) // validés dans claude.ts
   on('photon:claudeApprove', answerApproval)
   handle('photon:claudeImage', saveImage) // PNG vérifié, 10 Mo au plus
   handle('photon:clipboardText', async () => (await clipboard.readText()).slice(0, MAX_TEXT))
@@ -413,7 +415,6 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:twitchChatOpen', twitchChatOpen)
   handle('photon:twitchChat', twitchChat)
   on('photon:twitchChatClose', twitchChatClose)
-  on('photon:toastLook', setToastLook)
   // --- Point d'entrée local, agents Claude Code, micro ---
   handle('photon:bridgeStatus', bridgeStatus)
   handle('photon:bridgeNewToken', () =>
@@ -494,4 +495,10 @@ export function registerIpc(actions: IpcActions): void {
   // --- Widgets externes ---
   handle('photon:plugins', plugins)
   on('photon:pluginsOpen', () => void openPluginsDir())
+  // Thème : notifications et compagnon prennent le même accent, contrôlé par setToastLook.
+  on('photon:toastLook', (raw) => {
+    setToastLook(raw)
+    const look = toastLook()
+    if (look) setCompanionLook(look)
+  })
 }

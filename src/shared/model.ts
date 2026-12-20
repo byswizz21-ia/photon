@@ -13,7 +13,6 @@ import {
 import { WAVE_STRENGTH } from './wave' // --- wave ---
 import { BAR_HEIGHT, parseBarSlot, type BarEdge, type BarSlot } from './bar' // --- bar ---
 import { ISLAND_GLASS, type IslandGlass } from './glass' // --- glass ---
-import { defaultCompanion, parseCompanion, type CompanionSettings } from './companion'
 import { defaultTaskbar, parseTaskbar, type TaskbarSettings } from './taskbar' // --- taskbar ---
 
 export type WindowMode = 'fullscreen' | 'window'
@@ -49,7 +48,7 @@ export interface Settings {
   windowsNotifications: WinNotifySettings
   gameBar: GameBarSettings // barre d'infos par-dessus les jeux (src/main/gamebar.ts)
   plugins: boolean // widgets externes (dossier plugins/) autorisés ; désactivé par défaut
-  companion: CompanionSettings // compagnon de bureau (src/main/companion.ts)
+  companion: CompanionSettings // compagnon de bureau (design/compagnon/SPEC.md)
 }
 
 // --- Îlot ---
@@ -195,6 +194,33 @@ export interface WinNotifySettings {
   relay: string[] // AUMID des apps dont chaque nouvelle notification devient une carte de Photon
 }
 
+// Tailles du compagnon : [nom, diamètre en pixels à 100 % d'échelle Windows].
+export const COMPANION_SIZES = {
+  small: ['Petit', 32],
+  medium: ['Moyen', 40],
+  large: ['Grand', 56]
+} as const
+export type CompanionSize = keyof typeof COMPANION_SIZES
+
+// Raccourci pour lui parler : liste fermée ; '' = aucun.
+export const COMPANION_SHORTCUTS = ['Super+Alt+C', 'Ctrl+Alt+C', ''] as const
+export type CompanionShortcut = (typeof COMPANION_SHORTCUTS)[number]
+
+export interface CompanionSettings {
+  enabled: boolean
+  size: CompanionSize
+  shortcut: CompanionShortcut // champ V1, optionnel dans le fichier
+  mode: 'question' | 'agent' // mode de la bulle à chaque lancement (jamais Bypass), champ V1
+  chatter: CompanionChatter // champ V3, optionnel dans le fichier
+  announce: boolean // annonce les notifications de Photon dans sa bulle, champ V3
+  brief: boolean // brief du matin, une fois par jour (bavardage normal seulement), champ V4
+  groove: boolean // danse sur la musique de Photon (casque, écoute du son du PC), champ V5
+  mic: boolean // mode écoute : micro écouté en permanence (musique autour de toi), champ V5
+}
+
+// Bavardage : silencieux = il ne parle que si on lui parle (sauf une action qui attend l'accord).
+export type CompanionChatter = 'normal' | 'silent'
+
 // Notifications de Photon, par source : [nom, quand elle arrive]. L'avertissement du
 // minuteur d'arrêt n'est pas listé : il part toujours (sinon le PC s'éteindrait sans prévenir).
 export const NOTIFY_SOURCES = {
@@ -215,7 +241,8 @@ export const NOTIFY_SOURCES = {
   call: ['Micro', 'Micro coupé par le raccourci, tant qu’il le reste'],
   // --- Widgets du lot 6 ---
   sites: ['Sites en ligne', 'Site en panne puis revenu (option de chaque site)'],
-  windows: ['Notifications Windows', 'Apps relayées depuis le widget Notifications']
+  windows: ['Notifications Windows', 'Apps relayées depuis le widget Notifications'],
+  companion: ['Rappels du compagnon', 'Ceux que tu lui demandes (« rappelle-moi… »)']
 } as const
 export type NotifySource = keyof typeof NOTIFY_SOURCES
 
@@ -355,6 +382,18 @@ export const defaultSettings = (): Settings => ({
   companion: defaultCompanion()
 })
 
+export const defaultCompanion = (): CompanionSettings => ({
+  enabled: true,
+  size: 'medium',
+  shortcut: 'Super+Alt+C',
+  mode: 'question',
+  chatter: 'normal',
+  announce: false,
+  brief: true,
+  groove: true,
+  mic: false
+})
+
 export const defaultSound = (): SoundSettings => ({
   enabled: true,
   preset: 'wood',
@@ -464,6 +503,29 @@ function parseNotify(v: unknown): NotifySettings {
     enabled: v.enabled !== false,
     style: v.style === 'windows' ? 'windows' : 'photon',
     sources: sources as Record<string, boolean>
+  }
+}
+
+// Clés inconnues gardées (réglages d'une version plus récente : retour en arrière).
+function parseCompanion(v: unknown): CompanionSettings {
+  const d = defaultCompanion()
+  if (!isObject(v)) return d
+  return {
+    ...v,
+    enabled: typeof v.enabled === 'boolean' ? v.enabled : d.enabled,
+    size:
+      typeof v.size === 'string' && Object.hasOwn(COMPANION_SIZES, v.size)
+        ? (v.size as CompanionSize)
+        : d.size,
+    shortcut: COMPANION_SHORTCUTS.includes(v.shortcut as CompanionShortcut)
+      ? (v.shortcut as CompanionShortcut)
+      : d.shortcut,
+    mode: v.mode === 'agent' ? 'agent' : d.mode,
+    chatter: v.chatter === 'silent' ? 'silent' : d.chatter,
+    announce: typeof v.announce === 'boolean' ? v.announce : d.announce,
+    brief: typeof v.brief === 'boolean' ? v.brief : d.brief,
+    groove: typeof v.groove === 'boolean' ? v.groove : d.groove,
+    mic: typeof v.mic === 'boolean' ? v.mic : d.mic
   }
 }
 

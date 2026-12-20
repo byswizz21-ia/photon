@@ -60,6 +60,16 @@ function load(): Promise<void> {
   return loading
 }
 
+// Formats Windows posés par les gestionnaires de mots de passe : « ne pas surveiller » et
+// « ne pas garder dans l'historique » (présent = copie privée). Outil presse-papier du compagnon.
+const PRIVATE = ['ExcludeClipboardContentFromMonitorProcessing', 'CanIncludeInClipboardHistory']
+const raw = (format: string): string => `electron application/osclipboard;format="${format}"`
+
+export async function isPrivate(): Promise<boolean> {
+  const found = await Promise.all(PRIVATE.map((format) => clipboard.has(raw(format))))
+  return found.some(Boolean)
+}
+
 async function save(): Promise<void> {
   rev++
   const kept = keep ? items : clearClips(items)

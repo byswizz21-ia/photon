@@ -4,12 +4,11 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 
 ## État actuel
 
-Fait : v1.6.0 publiée le 20/12 (îlot, barre, dock, barre des tâches de Photon)
-Fait : dock v2 (visualiseur Obsidienne, lecteur éclairé, capsule îlot + lecteur pour Goutte et Horizon, carte du survol en verre du dock) et compagnon V0 fusionnés dans main
-À tester à la main : compagnon (saut vers la fenêtre active, menu clic droit), visualiseur sur la vraie musique, clic paroles
-Fait : dock au langage de la maquette « Dock Photon » (widgets, couleurs de pochette, lecteur) et verre adapté aux fonds d'écran clairs, dans main (non poussé)
-Fait : version 1.7.0 dans main, installée chez Hugo
-Prochaine étape : tag v1.7.0 et release GitHub après le test de Hugo
+Fait : v1.7.0 dans main (dock v2, retouches de la maquette « Dock Photon », capsule Goutte/Horizon à la taille du titre sans paroles), installée chez Hugo, non poussée
+Fait : compagnon V0 à V5 de `origin/compagnon-planche` fusionné sur la branche `compagnon-v5` (remplace le V0 fait ici) ; typecheck, lint et 743 tests au vert
+À tester à la main : compagnon dans l'app (bulle Super+Alt+C, outils, annonces, brief, V5 « il vibe » jamais validé), visualiseur sur la vraie musique
+Prochaine étape : Hugo teste `compagnon-v5`, puis fusion dans main, push, tag v1.7.0 et release GitHub
+Prochaine étape : animations du V5 d'après la planche Claude Design (design/compagnon/REPRISE.md)
 Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, gardé en local : le repo est public)
 
 ## Décisions
@@ -31,9 +30,12 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 - 2026-11-19 : micro coupé sans raccourci par défaut ni repli (un raccourci global pris en silence vole la touche à Teams, VS Code…)
 - 2026-12-20 : fond clair détecté par la luminance moyenne du fond derrière la fenêtre (seuil 0,6, `data-backdrop` sur la racine) ; Obsidienne et Horizon gardent un verre fumé en `multiply`, Goutte passe au texte sombre avec un accent bleu fixe (les accents du thème sont trop clairs sur ce verre). Une couleur du verre choisie par l'utilisateur garde le mélange normal.
 - 2026-12-20 : widgets du dock restylés en CSS seulement (dock.css), sans toucher aux composants Bar* : la grille 2 lignes ne s'applique qu'aux widgets avec libellé.
+- 2026-12-21 : le compagnon de `compagnon-planche` (V0 à V5, fait sur l'autre PC) remplace le V0 fait ici sur la branche `companion` (src/main/companion.ts, shared/companion.ts, body.ts supprimés) : il va plus loin et était déjà validé jusqu'au V4. Réglages `companion` repris de sa version (taille `small|medium|large` ; l'ancienne valeur `s|m|l` retombe sur Moyen, pas de migration).
+- 2026-12-21 : capsule musique fusionnée (Goutte, Horizon) à largeur fixe seulement avec des paroles (lrclib.net n'en a pas pour tous les morceaux) ; sans paroles, elle suit le titre.
 
 ## Journal
 
+- 2026-12-21 : fusion de `origin/compagnon-planche` (compagnon V0 à V5 + connexion Google de la musique) sur `compagnon-v5` ; conflits résolus dans model, api, index, ipc, backdrop (capture du compagnon + verre de l'îlot), notify, clipboard (`isPrivate` ajouté), Réglages (une seule section Compagnon) ; CHANGELOG 1.7.0 réécrit → Hugo teste le compagnon, puis main et release.
 - 2026-12-20 : retouches de la maquette « Dock Photon » vérifiées et finies (widgets, couleurs `--island-deep-*`, lecteur Obsidienne, Goutte coupée à sa case, Horizon en fondu, fond clair) ; corrigés : formatage, carte du survol sur fond clair, grille de Réseau/Pomodoro, ordre des widgets Horizon ; `brightness` testée dans src/shared/glass.ts → Hugo teste, puis push et release 1.7.0.
 - 2026-12-20 : version 1.7.0 (fusion de `island-dock` et `companion` dans main, dist installé chez Hugo) → Hugo teste le compagnon et le dock v2, puis tag v1.7.0 et release GitHub.
 - 2026-12-20 : dock v2 (design « Dock Photon 2 ») : DockViz.svelte, lecteur Obsidienne restylé, carte du survol en verre du dock, auto-masquage plus doux, verre Goutte/Horizon réparé, îlot fusionné Goutte/Horizon, pochette de l'îlot en 80 px, noms d'exe avec « ! » acceptés, dev:test ne ré-affiche plus la barre de Windows → tester sur la vraie musique, puis 1.7.0.

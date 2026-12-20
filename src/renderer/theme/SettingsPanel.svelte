@@ -3,12 +3,15 @@
   import XIcon from 'phosphor-svelte/lib/XIcon'
   import {
     BAR_SHORTCUTS,
+    COMPANION_SHORTCUTS,
+    COMPANION_SIZES,
     DEFAULT_TINT,
     NOTIFY_SOURCES,
     SHORTCUTS,
     SOUND_PRESETS,
     shortcutLabel,
     type Background,
+    type CompanionSettings,
     type FontSettings,
     type IslandRule,
     type IslandSettings,
@@ -214,6 +217,22 @@
     } catch (error) {
       console.error('[photon] réglage non enregistré', error)
     }
+  }
+
+  // Compagnon : clés inconnues gardées (réglages d'une version plus récente).
+  const companion = $derived(app.settings.companion)
+  const companionSizes = Object.entries(COMPANION_SIZES).map(([id, [name]]) => [id, name] as const)
+  const companionModes = [
+    ['question', 'Question'],
+    ['agent', 'Agent']
+  ] as const
+  const companionChatter = [
+    ['normal', 'Normal'],
+    ['silent', 'Silencieux']
+  ] as const
+
+  function patchCompanion(patch: Partial<CompanionSettings>): void {
+    void setting({ companion: { ...app.settings.companion, ...patch } })
   }
 
   const notifications = $derived(app.settings.notifications)
@@ -637,6 +656,117 @@
   </section>
 
   <section>
+    <h3>Compagnon</h3>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={companion.enabled}
+        onchange={(event) => patchCompanion({ enabled: event.currentTarget.checked })}
+      />
+      <span>Afficher le compagnon</span>
+      <small>Vit sur le bureau, hors de Photon</small>
+    </label>
+    {#if companion.enabled}
+      <div class="field">
+        <span class="line" aria-hidden="true">Taille</span>
+        {@render segmented(
+          'Taille du compagnon',
+          'companionSize',
+          companionSizes,
+          companion.size,
+          (id) => patchCompanion({ size: id === 'small' || id === 'large' ? id : 'medium' })
+        )}
+      </div>
+      <label class="field">
+        <span class="line">Raccourci pour lui parler</span>
+        <select
+          value={companion.shortcut}
+          onchange={(event) => {
+            const value = event.currentTarget.value
+            const shortcut = COMPANION_SHORTCUTS.find((s) => s === value)
+            if (shortcut !== undefined) patchCompanion({ shortcut })
+          }}
+        >
+          {#each COMPANION_SHORTCUTS as shortcut (shortcut)}
+            <option value={shortcut}>{shortcut ? shortcutLabel(shortcut) : 'Aucun'}</option>
+          {/each}
+        </select>
+      </label>
+      <div class="field">
+        <span class="line" aria-hidden="true">Mode</span>
+        {@render segmented(
+          'Mode du compagnon',
+          'companionMode',
+          companionModes,
+          companion.mode,
+          (id) => patchCompanion({ mode: id === 'agent' ? 'agent' : 'question' })
+        )}
+        <small>Mode de la bulle à chaque lancement</small>
+      </div>
+      <div class="field">
+        <span class="line" aria-hidden="true">Bavardage</span>
+        {@render segmented(
+          'Bavardage du compagnon',
+          'companionChatter',
+          companionChatter,
+          companion.chatter,
+          (id) => patchCompanion({ chatter: id === 'silent' ? 'silent' : 'normal' })
+        )}
+        <small>Silencieux : il ne parle que si tu lui parles</small>
+      </div>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={companion.announce}
+          disabled={companion.chatter === 'silent'}
+          onchange={(event) => patchCompanion({ announce: event.currentTarget.checked })}
+        />
+        <span>Annoncer les notifications de Photon</span>
+        <small>
+          {companion.chatter === 'silent'
+            ? 'Bavardage normal uniquement'
+            : 'Dans sa bulle quand Photon est caché, sauf la musique'}
+        </small>
+      </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={companion.brief}
+          disabled={companion.chatter === 'silent'}
+          onchange={(event) => patchCompanion({ brief: event.currentTarget.checked })}
+        />
+        <span>Brief du matin</span>
+        <small>Une fois par jour, le matin, si le bavardage est normal</small>
+      </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={companion.groove}
+          onchange={(event) => patchCompanion({ groove: event.currentTarget.checked })}
+        />
+        <span>Danser sur la musique</span>
+        <small>
+          Casque et danse quand la musique de Photon joue. Il écoute le son du PC, rien n'est
+          enregistré
+        </small>
+      </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={companion.mic}
+          disabled={!companion.groove}
+          onchange={(event) => patchCompanion({ mic: event.currentTarget.checked })}
+        />
+        <span>Mode écoute</span>
+        <small>
+          Il écoute le micro en permanence pour danser sur la musique autour de toi. Rien n'est
+          enregistré
+        </small>
+      </label>
+    {/if}
+  </section>
+
+  <section>
     <h3>Sons</h3>
     <label class="check">
       <input
@@ -994,44 +1124,6 @@
         {/each}
         <button type="button" class="action" onclick={addIslandApps}>Ajouter une app…</button>
         <small>Appliquées quand l'app est au premier plan ou en plein écran</small>
-      </div>
-    {/if}
-  </section>
-  <!-- --- companion --- -->
-  <section>
-    <h3>Compagnon</h3>
-    <label class="check">
-      <input
-        type="checkbox"
-        checked={app.settings.companion.enabled}
-        onchange={(event) =>
-          setting({
-            companion: { ...app.settings.companion, enabled: event.currentTarget.checked }
-          })}
-      />
-      <span>Compagnon sur le bureau</span>
-      <small>
-        Une petite boule de lumière qui se pose sur tes fenêtres et suit celle qui est active.
-        Attrape-le à la souris ; clic droit pour le faire dormir ou le cacher
-      </small>
-    </label>
-    {#if app.settings.companion.enabled}
-      <div class="field">
-        <span class="line" aria-hidden="true">Taille</span>
-        {@render segmented(
-          'Taille du compagnon',
-          'companionSize',
-          [
-            ['s', 'Petit'],
-            ['m', 'Moyen'],
-            ['l', 'Grand']
-          ],
-          app.settings.companion.size,
-          (id) =>
-            setting({
-              companion: { ...app.settings.companion, size: id === 's' || id === 'l' ? id : 'm' }
-            })
-        )}
       </div>
     {/if}
   </section>

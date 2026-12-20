@@ -4,25 +4,12 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' photon:"
     />
     <title>Compagnon de Photon</title>
-    <style>
-      html,
-      body {
-        margin: 0;
-        overflow: hidden;
-        background: transparent;
-      }
-      canvas {
-        display: block;
-        width: 100vw;
-        height: 100vh;
-      }
-    </style>
   </head>
   <body>
-    <canvas id="c"></canvas>
+    <div id="companion"></div>
     <script type="module" src="./companion/main.ts"></script>
   </body>
 </html>

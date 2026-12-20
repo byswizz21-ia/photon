@@ -4,6 +4,7 @@ import { app } from 'electron'
 import { join } from 'node:path'
 import { isName } from '../shared/model'
 import { readJson, writeJson } from './store'
+import { send } from './window'
 
 const MAX_CHARS = 1_000_000
 
@@ -26,4 +27,10 @@ export async function sharedSave(key: unknown, value: unknown): Promise<void> {
   if (!isName(key) || value == null || JSON.stringify(value).length > MAX_CHARS) return
   cache.set(key, value)
   await writeJson(file(key), value, anyJson)
+}
+
+// Écrit par le processus principal (outils du compagnon) : l'interface relit la clé.
+export async function sharedWrite(key: string, value: unknown): Promise<void> {
+  await sharedSave(key, value)
+  send('photon:sharedChanged', key)
 }

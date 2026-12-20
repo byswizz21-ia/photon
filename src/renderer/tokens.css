@@ -19,6 +19,7 @@
   --accent-violet: #b69cff;
   --accent-orange: #ffb86b;
   --accent-mint: #6ef2c2;
+  --warn: var(--accent-orange); /* inquiétude du compagnon (sauf si l'accent est déjà orange) */
 
   /* Fond « Lumineux » (theme) : scène colorée que le verre fumé floute et sature */
   --scene-from: #1d4a63;

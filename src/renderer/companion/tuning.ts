@@ -1,0 +1,261 @@
+// Réglages « à l'œil » du compagnon : tous les chiffres du comportement et de la physique.
+// Points de départ repris de design/compagnon/SPEC.md et de companion.js (états 1.1 à 1.10).
+
+import type { Key } from './springs'
+
+export const TUNING = {
+  // Chute (SPEC › Physique, planche 1.5 et 1.6)
+  fall: {
+    gravity: 2400, // px/s²
+    bounce: 0.3, // vitesse gardée au rebond
+    bounceMinSpeed: 160, // px/s : en dessous, plus de rebond
+    contactFriction: 0.6, // vitesse X gardée à chaque contact
+    groundFriction: 1600, // px/s² : freinage d'une glissade au sol
+    slideMinSpeed: 30, // px/s : en dessous, la glissade s'arrête
+    maxSpeed: 4000, // px/s
+    substep: 1 / 240, // s
+    impactSpeed: 2500, // écrasement = min(impactMax, vitesse / impactSpeed)
+    impactMax: 0.3,
+    impactWiden: 0.9, // élargissement = écrasement × impactWiden
+    impactHalo: 0.3, // halo en plus à l'impact
+    impactHaloMs: 150, // décroissance du halo d'impact
+    wallBounce: 0.4, // vitesse gardée contre un bord d'écran
+    lostMargin: 400, // px sous le dernier écran : il réapparaît
+    eyeScale: 1.3 // yeux écarquillés pendant la chute
+  },
+  // Saut (planche 1.3)
+  jump: {
+    maxDistance: 600, // px : au-delà, il vole
+    maxHeight: 160, // px : hauteur maximale de l'arc au-dessus du départ
+    apex: 50, // px au-dessus du point le plus haut (départ ou cible)
+    apexPerPx: 0.12, // px d'arc en plus par px de distance horizontale
+    apexMin: 30, // px : arc minimal au-dessus de la cible, sinon vol
+    prepMs: 140, // anticipation
+    lean: 10, // degrés, penché dans le sens du saut
+    landSquash: 0.26,
+    prepSx: [
+      [0, 1],
+      [140, 1.18, 'out']
+    ] as readonly Key[],
+    prepSy: [
+      [0, 1],
+      [140, 0.78, 'out']
+    ] as readonly Key[]
+  },
+  // Vol (planche 1.4, flightPath L107)
+  flight: {
+    speed: 900, // px/s en moyenne le long de la courbe (pic ≈ 1,57 × : sinus entrée-sortie)
+    minS: 0.5,
+    maxS: 3,
+    lengthSteps: 24, // segments pour mesurer la longueur de la courbe
+    arcMin: 80, // H = max(arcMin, |Δy| + arcPerDx × |Δx|)
+    arcPerDx: 0.05,
+    prepMs: 220, // décollage
+    landSquash: 0.18,
+    halo: 0.25, // halo en plus en vol
+    haloScale: 1.15,
+    prepSx: [
+      [0, 1],
+      [160, 1.14, 'out'],
+      [220, 1.04, 'out']
+    ] as readonly Key[],
+    prepSy: [
+      [0, 1],
+      [160, 0.82, 'out'],
+      [220, 0.96, 'out']
+    ] as readonly Key[]
+  },
+  // Déplacement en mouvement réduit : disparaît, saute, réapparaît
+  fade: {
+    outMs: 150,
+    holdMs: 150,
+    inMs: 150,
+    op: [
+      [0, 1],
+      [150, 0, 'out'],
+      [300, 0],
+      [450, 1, 'out']
+    ] as readonly Key[]
+  },
+  // Accroché à sa fenêtre (planche 1.7, simDrag)
+  anchor: {
+    k: 180, // ressort mou : traîne, dépasse d'environ 20 %, vacille
+    c: 12,
+    tilt: 0.9, // degrés par px de retard
+    tiltMax: 22,
+    squash: 0.004, // élargissement par px de retard
+    squashMax: 0.12,
+    eyePerSpeed: 1 / 2000, // yeux agrandis selon la vitesse de la fenêtre
+    eyeMax: 0.15,
+    gazePerSpeed: 1 / 400, // regard X selon la vitesse de la fenêtre
+    edgeMargin: 0.5, // × rayon : bord du segment encore tenable
+    inset: 1, // × diamètre : marge quand il choisit un point d'arrivée
+    glideMax: 1 // × diamètre : partie visible plus proche que ça, il glisse au lieu de sauter
+  },
+  // Déformation du corps (ressorts de la planche)
+  shape: {
+    k: 400,
+    c: 22,
+    tiltK: 300,
+    tiltC: 20,
+    restEps: 0.002, // écart sous lequel un ressort est au repos
+    restSpeed: 0.05,
+    anchorRestPx: 0.3 // px
+  },
+  // Attrapé (planche 1.6, simGrab)
+  grab: {
+    k: 260, // le centre suit le curseur, traîne derrière le geste
+    c: 18,
+    hang: 0.95, // × rayon : le centre pend sous le curseur
+    sx: 0.94,
+    sy: 1.08,
+    tilt: 0.8, // degrés par px d'écart horizontal
+    tiltMax: 25,
+    eyeStart: 1.25, // yeux pendant les premières eyeStartMs
+    eyeStartMs: 300,
+    eye: 1.1,
+    halo: 0.15, // halo en plus tenu (0,75)
+    gestureMs: 80, // fenêtre de mesure de la vitesse du geste
+    gestureGraceMs: 20, // relâché moins de 20 ms après le dernier mouvement : geste encore en cours
+    keepMs: 400, // échantillons gardés
+    throwMax: 2500, // px/s
+    hitRadius: 1.3 // × rayon autour du centre
+  },
+  // Traînée et étirement de vitesse (planche TRAIL et VEL)
+  speed: {
+    trailMin: 450, // px/s
+    trailFull: 1200,
+    trailCount: 6,
+    trailStepMs: 16,
+    trailHistoryMs: 140,
+    trailAlpha: 0.38,
+    stretchMin: 30,
+    stretchFull: 1400,
+    stretchAlong: 0.22,
+    stretchAcross: 0.13,
+    lookMin: 30 // px/s : au-dessus, le regard suit la vitesse
+  },
+  // Endormi (SPEC : 2 min sans souris)
+  sleep: {
+    afterMs: 120_000,
+    entryMs: 2900, // endormissement joué jusqu'à deux « z » visibles, puis image figée
+    pointerPx: 2 // déplacement du curseur compté comme un mouvement
+  },
+  // Caché (planche 1.8)
+  hide: {
+    outMs: 220,
+    scale: 0.6,
+    eye: 0.2,
+    inMs: 280,
+    scaleInMs: 450,
+    eyeInMs: 300
+  },
+  // Clignement (planche BLINK)
+  blink: {
+    firstMin: 800,
+    firstSpread: 2500,
+    minMs: 3000,
+    spreadMs: 4000, // 3 à 7 s
+    doubleChance: 0.2,
+    doubleGapMs: 250,
+    closeMs: 60,
+    holdMs: 40,
+    openMs: 90,
+    closed: 0.1
+  },
+  // Regard (planche GAZE)
+  gaze: {
+    k: 120,
+    c: 22,
+    reach: 120, // px : regard plein au-delà
+    idleAfterMs: 5000, // curseur immobile : regard libre
+    idleMinMs: 1500,
+    idleSpreadMs: 2500,
+    idleX: 0.6,
+    idleY: 0.5,
+    max: 1.2,
+    grabUp: -0.9
+  },
+  // Passage d'une émotion à l'autre (fondu entre les deux surcouches)
+  emotion: {
+    blendLoopMs: 300,
+    blendOnceMs: 120
+  },
+  // Gestes de Claude (V2) : montrer une zone
+  gesture: {
+    lookMs: 4000, // il regarde la zone, le halo reste autant
+    haloPad: 6 // px : le halo déborde un peu de la zone
+  },
+  // Mouvement réduit : échelles bornées
+  reduced: {
+    scale: 0.03 // 0,97 à 1,03
+  },
+  // Danse sur la musique (V5 « Il vibe ») : longueurs en R (rayon), angles en degrés
+  groove: {
+    // Intensité générale : ressort critique, tout fond en ≈ 0,6 s à l'arrêt
+    fadeK: 95,
+    fadeC: 19.5,
+    quiet: 0.3, // bulle ouverte : danse à 30 %
+    moodMs: 350, // fondu d'une humeur à l'autre (constante de temps)
+    // Casque : tombe en ressort qui rebondit, s'envole plus doucement
+    phonesInK: 170,
+    phonesInC: 11,
+    phonesOutK: 90,
+    phonesOutC: 13,
+    phonesDrop: 0.9, // × R : hauteur d'où il tombe
+    phonesMax: 1.08, // rebond du casque borné (s'enfonce à peine dans la tête)
+    phonesSquash: 1.6, // coup d'écrasement du corps quand le casque se pose
+    // Rebond : hauteur suivie par un ressort raide (jamais de saut d'image)
+    hopK: 3200,
+    hopC: 113,
+    // Écrasement (ressort de forme, gélatineux)
+    squashK: 380,
+    squashC: 14,
+    squashWiden: 0.8, // élargissement = écrasement × squashWiden
+    squashMax: 0.3,
+    // Inclinaison : ressort qui suit la cible du battement
+    tiltK: 260,
+    tiltC: 17,
+    // Calme : balancement lent sur 2 battements, yeux fermés
+    calm: { sway: 7, breathe: 0.025, gaze: 0.25 },
+    // Groove : rebond + penche alternée, yeux ^ ^
+    groove: { hop: 0.15, tilt: 8, squash: 1.4, gaze: 0.45 },
+    // Fou : headbang vif, gros sauts, plus de notes
+    wild: { hop: 0.25, tilt: 14, squash: 2.4, gaze: 0.6, tiltK: 720, tiltC: 24 },
+    // Halo qui pompe sur la basse
+    haloBass: 0.45,
+    haloScaleBass: 0.14,
+    // Aura spectre
+    auraSpin: 0.22, // rad/s
+    auraSpinBass: 0.5, // rad/s en plus à pleine basse
+    bandRise: 30, // 1/s : montée des barres vers la valeur lue
+    bandFall: 6, // 1/s : descente
+    auraRadius: 1.45, // × R
+    barMin: 0.12, // × R
+    barGain: 1.1, // × R à pleine bande
+    barWidth: 0.09, // × R
+    // Notes
+    noteStrength: 0.6, // battement assez fort pour lancer une note
+    noteLifeMs: 1600,
+    noteRise: 3, // × R
+    noteDrift: 0.6, // × R : dérive latérale
+    noteWave: 0.2, // × R : ondulation
+    noteSize: 0.6, // × R
+    noteMax: 28,
+    notesGroove: 1,
+    notesWild: 2,
+    notesCalmChance: 0.35, // calme : une note de temps en temps
+    // Drop : grand saut + vrille
+    dropHop: 0.8, // × R
+    dropMs: 650,
+    dropNotes: 8,
+    dropFan: 70, // degrés : ouverture de la gerbe
+    dropHalo: 0.6,
+    dropStretch: 0.14,
+    dropSquash: 3,
+    // Saut vers une fenêtre voisine (humeur fou)
+    hopEveryMs: 20_000,
+    hopStrength: 0.8,
+    hopChance: 0.3
+  }
+} as const

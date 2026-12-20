@@ -1,6 +1,33 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AppEntry } from './apps'
 import { calculate } from './calc'
+import type { FileHit } from './files'
 import { looksLikeSite, matchScore, usageBoost } from './rank'
+import { findTarget } from './search'
+
+const m = vi.hoisted(() => ({
+  apps: [] as AppEntry[],
+  files: [] as FileHit[],
+  openExternal: vi.fn(async () => {}),
+  launch: vi.fn(async () => true),
+  launchStoreApp: vi.fn()
+}))
+
+vi.mock('electron', () => ({ app: {}, clipboard: {}, shell: { openExternal: m.openExternal } }))
+vi.mock('../data', () => ({ data: {} }))
+vi.mock('../store', () => ({}))
+vi.mock('../system', () => ({ fileIcon: vi.fn(), launch: m.launch }))
+vi.mock('./apps', () => ({
+  launchStoreApp: m.launchStoreApp,
+  listApps: () => m.apps,
+  startApps: vi.fn()
+}))
+vi.mock('./commands', () => ({ COMMANDS: [], audioCommands: () => [] }))
+vi.mock('./files', () => ({
+  findFiles: () => m.files,
+  recentFiles: () => [],
+  startFiles: vi.fn()
+}))
 
 describe('calculate', () => {
   it('priorités, parenthèses, virgule et puissance', () => {
@@ -58,5 +85,54 @@ describe('looksLikeSite', () => {
     expect(looksLikeSite('rapport.pdf')).toBe(false)
     expect(looksLikeSite('notes.md')).toBe(false)
     expect(looksLikeSite('discord')).toBe(false)
+  })
+})
+
+describe('findTarget (outil ouvrir du compagnon)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    m.apps = []
+    m.files = []
+  })
+
+  it('site : adresse en https', async () => {
+    const target = findTarget(' youtube.com ')
+    expect(target).toMatchObject({ kind: 'site', path: null })
+    await target?.open()
+    expect(m.openExternal).toHaveBeenCalledWith('https://youtube.com')
+  })
+
+  it('une app passe devant un fichier au même nom', async () => {
+    m.apps = [{ name: 'Discord', path: 'C:\\Menu\\Discord.lnk', appId: null }]
+    m.files = [{ path: 'C:\\u\\discord.txt', name: 'discord.txt', folder: false, score: 80 }]
+    const target = findTarget('discord')
+    expect(target).toMatchObject({ kind: 'app', title: 'Discord', path: 'C:\\Menu\\Discord.lnk' })
+    await target?.open()
+    expect(m.launch).toHaveBeenCalledWith('C:\\Menu\\Discord.lnk')
+  })
+
+  it('app du Store : sans chemin, lancée par son identifiant', async () => {
+    m.apps = [{ name: 'Calculatrice', path: null, appId: 'Microsoft.Calc!App' }]
+    const target = findTarget('calculatrice')
+    expect(target).toMatchObject({ kind: 'app', path: null })
+    await target?.open()
+    expect(m.launchStoreApp).toHaveBeenCalledWith('Microsoft.Calc!App')
+  })
+
+  it('fichier et dossier du dossier utilisateur', () => {
+    m.files = [{ path: 'C:\\u\\cv.pdf', name: 'cv.pdf', folder: false, score: 80 }]
+    expect(findTarget('cv')).toMatchObject({ kind: 'file', path: 'C:\\u\\cv.pdf' })
+    m.files = [{ path: 'C:\\u\\Cours', name: 'Cours', folder: true, score: 100 }]
+    expect(findTarget('cours')).toMatchObject({ kind: 'folder' })
+  })
+
+  it('chemin complet d’un dossier qui existe', () => {
+    expect(findTarget(process.cwd())).toMatchObject({ kind: 'folder', path: process.cwd() })
+  })
+
+  it('lettres éparpillées ou vide : rien', () => {
+    m.apps = [{ name: 'Discord', path: 'C:\\Menu\\Discord.lnk', appId: null }]
+    expect(findTarget('dscd')).toBeNull()
+    expect(findTarget('   ')).toBeNull()
   })
 })

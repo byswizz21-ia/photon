@@ -1,7 +1,7 @@
 # Compagnon : planche des états
 
-Référence visuelle du compagnon de bureau, exportée de Claude Design le 13 décembre 2026. Rien n'est
-encore implémenté dans Photon : ce dossier sert de source pour le V0.
+Référence visuelle du compagnon de bureau, exportée de Claude Design le 13 décembre 2026. Elle a
+servi de source au V0. État du compagnon et report dans la 1.6 : [REPRISE.md](REPRISE.md).
 
 - Spec : [SPEC.md](SPEC.md) (comportement, architecture, étapes V0 à V3), copie du 13 décembre 2026
   de la Claude Doc https://claude.ai/artifact/QatNAHpUrvCkonawtQd3Uh. Modifier l'une, reporter dans l'autre.

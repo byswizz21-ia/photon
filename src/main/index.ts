@@ -3,7 +3,7 @@ import { app, globalShortcut } from 'electron'
 import { BAR_SHORTCUTS, SHORTCUTS, type Settings } from '../shared/model'
 import { registerBackgroundScheme, serveBackgrounds } from './background'
 import { startCalendars } from './calendar'
-import { leaveBypass, loadClaude } from './claude'
+import { companionCanUse, leaveBypass, loadClaude, requestApproval } from './claude'
 import { data, loadAll, saveSettings } from './data'
 import { allWrites } from './store'
 import { registerIpc } from './ipc'
@@ -32,6 +32,7 @@ import { startBackdrop } from './backdrop'
 import { leaveFocus } from './focus'
 import { startAuto } from './auto'
 import { startReminders } from './reminders'
+import { startMemos } from './companion/memos'
 import { startFeeds } from './feeds'
 import { stopScripts } from './scripts'
 import { createToasts } from './toast'
@@ -43,12 +44,17 @@ import { syncBridge } from './bridge'
 import { loadTiles } from './tiles'
 import { registerMicShortcut } from './mic'
 import { syncWinNotify } from './winnotify'
-import { startCompanion, syncCompanion } from './companion'
 import { applyGameBar } from './gamebar'
 import { stopRecording, syncRecorder } from './recorder'
 import { refreshDesks, startDesks } from './desk'
 import { servePlugins } from './plugins'
 import { startTaskbar, syncTaskbar } from './taskbar' // --- taskbar ---
+import { applyCompanion, startCompanion } from './companion/window'
+import { applyBrain, startBrain } from './companion/brain'
+import { startBrief } from './companion/brief'
+import { applyGroove, startGroove } from './companion/groove'
+import { COMPANION_TOOLS } from './companion/tools'
+import { startMcp, stopMcp } from './mcp'
 
 // Argument passé par le lancement au démarrage de Windows : rester caché dans la zone de notif.
 const HIDDEN_ARG = '--hidden'
@@ -110,7 +116,9 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   if ('island' in patch) syncTaskbar() // --- taskbar --- barre de Windows cachée ou rétablie
   if ('windowsNotifications' in patch) syncWinNotify()
   if ('gameBar' in patch) applyGameBar() // --- Barre de jeu ---
-  if ('companion' in patch || 'reduceMotion' in patch) syncCompanion() // compagnon
+  if ('companion' in patch || 'reduceMotion' in patch) applyCompanion(settings)
+  if ('companion' in patch) applyBrain(settings) // mode, raccourci pour lui parler
+  if ('companion' in patch) applyGroove() // danse sur la musique
   refreshTray(activeShortcut)
   send('photon:settings', settings)
   refreshDesks() // widgets sur le bureau : réglages et widgets externes à jour
@@ -128,7 +136,10 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('before-quit', beforeQuit)
-  app.on('will-quit', () => globalShortcut.unregisterAll())
+  app.on('will-quit', () => {
+    globalShortcut.unregisterAll()
+    void stopMcp()
+  })
   registerBackgroundScheme() // doit précéder app.whenReady()
 
   void app.whenReady().then(async () => {
@@ -159,6 +170,7 @@ if (!app.requestSingleInstanceLock()) {
     startScreens()
     startAuto()
     startReminders()
+    startMemos() // rappels demandés au compagnon (en retard : envoyés au démarrage)
     startFeeds()
     startIsland(win) // Îlot : rien si désactivé
     syncHud()
@@ -176,10 +188,16 @@ if (!app.requestSingleInstanceLock()) {
     applyGameBar() // --- Barre de jeu --- : rien si désactivée
     syncRecorder() // raccourci du widget Enregistrer
     startDesks() // widgets épinglés sur le bureau : fenêtres créées maintenant, puis gardées
-    // Compagnon : calque créé 5 s après le lancement, rien si désactivé
-    startCompanion({
-      update,
-      openSettings: () => void showWindow().then(() => send('photon:openSettings'))
+    startCompanion() // calques 5 s après le lancement
+    startBrain() // bulle, conversation et raccourci du compagnon
+    startBrief() // brief du matin : réveil, déverrouillage, 2 min après le lancement
+    startGroove(update) // casque et danse sur la musique ; mode écoute (micro)
+    // Outils de Photon pour Claude Code quand le compagnon répond (127.0.0.1, jeton par lancement).
+    void startMcp({
+      tools: COMPANION_TOOLS,
+      canCall: companionCanUse,
+      approve: requestApproval,
+      version: app.getVersion()
     })
   })
 }

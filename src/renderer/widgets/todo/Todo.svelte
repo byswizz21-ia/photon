@@ -4,35 +4,14 @@
   import CheckIcon from 'phosphor-svelte/lib/CheckIcon'
   import XIcon from 'phosphor-svelte/lib/XIcon'
   import OwnToggle from '../../lib/OwnToggle.svelte'
+  import { MAX_TASK_TEXT as MAX_TEXT, MAX_TASKS, parseTodo, type Task } from '../../../shared/todo'
   import { profileKey, shared } from '../../lib/shared.svelte'
   import type { WidgetProps } from '../types'
   import type { TodoSettings } from './manifest'
 
   let { settings, editing, save }: WidgetProps<TodoSettings> = $props()
 
-  interface Task {
-    id: string
-    text: string
-    done: boolean
-  }
-
-  const MAX_TASKS = 200
-  const MAX_TEXT = 300
-
-  const parse = (raw: unknown): { tasks: Task[] } => {
-    const items = (raw as { tasks?: unknown } | null)?.tasks
-    const tasks = Array.isArray(items)
-      ? items
-          .filter(
-            (t): t is Task =>
-              typeof t?.id === 'string' && typeof t.text === 'string' && typeof t.done === 'boolean'
-          )
-          .slice(0, MAX_TASKS)
-          .map(({ id, text, done }) => ({ id, text: text.slice(0, MAX_TEXT), done }))
-      : []
-    return { tasks }
-  }
-  const todo = $derived(shared(profileKey('todo', settings.own === true), parse))
+  const todo = $derived(shared(profileKey('todo', settings.own === true), parseTodo))
 
   let draft = $state('')
 

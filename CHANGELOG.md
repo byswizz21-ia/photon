@@ -5,11 +5,18 @@
 ### Nouveau
 
 - **Compagnon** (Réglages › Compagnon, activé par défaut) : une petite boule de lumière qui vit sur
-  le bureau. Elle se pose sur le haut de la fenêtre active, la suit quand tu la déplaces, saute ou
-  vole vers la nouvelle fenêtre active, tombe quand sa fenêtre se ferme et se cache pendant les
-  jeux et vidéos en plein écran. Attrape-la à la souris et lance-la ; un clic la rend contente.
-  Clic droit : dormir, se cacher 1 h, réglages. Elle s'endort après 2 min sans souris. Trois
-  tailles. Il ne parle pas encore (étape suivante).
+  le bureau. Elle se pose sur la fenêtre active, la suit, saute vers la nouvelle, se cache en plein
+  écran ; attrape-la à la souris et lance-la. Trois tailles, clic droit pour la faire dormir.
+  - **Il répond** : Super+Alt+C (ou un clic) ouvre sa bulle ; il répond via Claude, mot par mot,
+    en mode Question ou Agent, et demande ton accord avant d'agir.
+  - **Il agit** : fenêtres, commandes, apps, musique, pomodoro, profils ; il vole jusqu'à une
+    fenêtre pour te montrer où est quelque chose.
+  - **Il prévient** : annonce les notifications de Photon dans sa bulle (réglage Bavardage).
+  - **Il aide** : capture d'écran lue par Claude, presse-papier (jamais les mots de passe), to-do,
+    notes, rappels, agenda, météo, dépôts Git, système et processus ; brief du matin ; réponses
+    courtes avec petits graphiques.
+  - **Il vibe** : casque quand ta musique joue, danse sur le beat (son du PC analysé sur place,
+    rien d'enregistré), humeur du morceau, mode écoute au micro (désactivé par défaut).
 - **Dock Obsidienne** : pendant la musique, l'îlot devient un visualiseur « champ de photons »
   (49 barres lumineuses et lueurs aux couleurs de la pochette) qui bat au rythme du son. Un clic
   montre les paroles, un autre revient au visualiseur. Le lecteur s'éclaire de sa pochette (halo
@@ -32,6 +39,7 @@
 - Docks Goutte et Horizon sans couleur de verre choisie : le verre (flou, reflet, liseré)
   disparaissait.
 - Dock Goutte : titre et artiste ne débordent plus sur les paroles ni sur les apps.
+- Musique : la connexion Google (YouTube Music) refonctionne.
 - Les règles d'îlot par app acceptent les noms d'exe avec des caractères comme « ! » (osu!.exe).
 
 ## 1.6.0 · 20 décembre 2026
