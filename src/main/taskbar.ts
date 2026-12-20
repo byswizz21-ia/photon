@@ -92,8 +92,10 @@ export function startTaskbar(win: BrowserWindow, next: typeof actions): void {
   on('island:tb-menu', startMenu)
   on('island:tb-app-menu', appMenu)
   syncTaskbar()
-  // Plantage précédent pendant que la barre de Windows était cachée : elle revient.
-  if (!replacing()) setTimeout(() => void apply(), STARTUP_MS)
+  // Plantage précédent pendant que la barre de Windows était cachée : elle revient. Pas pour une
+  // instance de test (npm run dev:test) : elle ré-afficherait la barre que le vrai Photon cache.
+  if (!replacing() && !process.argv.includes('--photon-debug'))
+    setTimeout(() => void apply(), STARTUP_MS)
 }
 
 // Réglages changés (ou démarrage).

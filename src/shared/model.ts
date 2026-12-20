@@ -612,8 +612,9 @@ function parseWidget(v: unknown): WidgetInstance | null {
 }
 
 const MAX_AUTO_APPS = 20
+// Nom d'exe seul : tout caractère permis par Windows (« osu!.exe »), jamais de chemin.
 export const isExeName = (v: unknown): v is string =>
-  typeof v === 'string' && /^[\w .()+-]{1,80}\.exe$/i.test(v)
+  typeof v === 'string' && /^[^<>:"/\\|?*]{1,80}\.exe$/i.test(v)
 const isTime = (v: unknown): v is string =>
   typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
 

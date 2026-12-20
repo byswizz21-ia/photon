@@ -47,7 +47,13 @@ test('réglages de l’îlot : désactivé par défaut, valeurs bornées, exes e
       offset: 999,
       show: { music: false },
       fullscreen: 'nope',
-      apps: { 'Game.EXE': 'dot', 'bad name': 'hide', 'x.exe': 'nope' }
+      apps: {
+        'Game.EXE': 'dot',
+        'osu!.exe': 'show',
+        'bad name': 'hide',
+        'C:\\x\\y.exe': 'hide',
+        'x.exe': 'nope'
+      }
     }
   }).island
   expect(island).toMatchObject({
@@ -57,7 +63,7 @@ test('réglages de l’îlot : désactivé par défaut, valeurs bornées, exes e
     offset: 200,
     show: { clock: true, music: false, timer: true },
     fullscreen: 'hide',
-    apps: { 'game.exe': 'dot' },
+    apps: { 'game.exe': 'dot', 'osu!.exe': 'show' },
     hud: defaultHud(),
     // --- actions ---
     image: '',
