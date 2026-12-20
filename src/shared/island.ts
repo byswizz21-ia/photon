@@ -78,6 +78,7 @@ export interface IslandApi {
   taskbarWindow(hwnd: number): void // une fenêtre précise (liste au survol)
   taskbarStart(): void // menu Démarrer de Windows
   taskbarMenu(): void // clic droit sur Démarrer : menu de Photon
+  taskbarAppMenu(id: string): void // clic droit sur une app : épingler, nouvelle fenêtre, fermer
 }
 
 declare global {

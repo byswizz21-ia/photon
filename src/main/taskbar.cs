@@ -9,6 +9,7 @@
 //                  rétablit si Photon (<pid>) disparaît (plantage, arrêt forcé, fin de session).
 //   show         → rétablit la barre de Windows et sa zone de travail
 //   click <hwnd> → réduit la fenêtre si elle est au premier plan, sinon l'active
+//   close <hwnd> → demande à la fenêtre de se fermer (comme « Fermer la fenêtre » de Windows)
 //   start        → ouvre le menu Démarrer
 //   state        → {"hidden":…,"visible":[…]} : barres de Windows visibles (tests)
 // Pixels physiques (processus « per-monitor DPI aware »).
@@ -112,6 +113,10 @@ namespace Photon {
           case "hide": return Hide(uint.Parse(parts[1]), parts.Length > 2 ? parts[2] : "");
           case "show": Show(); return "ok";
           case "click": return Click(new IntPtr(long.Parse(parts[1])));
+          case "close": { // SC_CLOSE : l'app peut demander d'enregistrer
+            IntPtr h = new IntPtr(long.Parse(parts[1]));
+            return IsWindow(h) && PostMessage(h, WM_SYSCOMMAND, new IntPtr(0xF060), IntPtr.Zero) ? "ok" : "gone";
+          }
           case "start": return StartMenu();
           case "state": return State();
         }

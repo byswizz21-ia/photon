@@ -1,8 +1,9 @@
 <script lang="ts">
   // Apps de la barre de Photon : épinglées puis ouvertes, regroupées par app (src/main/taskbar.ts).
   // Point sous l'icône : app ouverte ; trait d'accent : au premier plan. Clic : lancer, passer à la
-  // fenêtre, ou la réduire si elle est déjà devant ; clic milieu : nouvelle instance. Survol : nom
-  // de l'app et liste de ses fenêtres (clic sur une ligne = cette fenêtre).
+  // fenêtre, ou la réduire si elle est déjà devant ; clic milieu : nouvelle instance ; clic droit :
+  // menu (épingler, nouvelle fenêtre, fermer). Plusieurs fenêtres : leur nombre en pastille. Survol :
+  // nom de l'app et liste de ses fenêtres (clic sur une ligne = cette fenêtre).
   // La classe `tb` dit à l'îlot de capter la souris ici sans ouvrir sa carte.
   import type { TaskbarApp } from '../../shared/taskbar'
 
@@ -52,6 +53,10 @@
       onmousedown={(event) => event.button === 1 && event.preventDefault()}
       onclick={(event) => click(app, event)}
       onauxclick={(event) => click(app, event)}
+      oncontextmenu={(event) => {
+        event.preventDefault()
+        window.island.taskbarAppMenu(app.id)
+      }}
     >
       {#if app.icon}
         <img src={app.icon} alt="" draggable="false" />
@@ -59,6 +64,9 @@
         <span class="letter" aria-hidden="true">{initial(app.name)}</span>
       {/if}
       <span class="mark" aria-hidden="true"></span>
+      {#if app.windows.length > 1}
+        <span class="count" aria-label="{app.windows.length} fenêtres">{app.windows.length}</span>
+      {/if}
     </button>
   {/each}
 
@@ -176,6 +184,25 @@
   .active .mark {
     background: var(--island-tint, var(--accent));
     transform: none;
+  }
+
+  /* Nombre de fenêtres ouvertes, en haut à droite de l'icône. */
+  .count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 15px;
+    height: 15px;
+    box-sizing: border-box;
+    padding: 0 4px;
+    border-radius: var(--radius-pill);
+    background: var(--island-tint, var(--accent));
+    color: var(--on-accent);
+    font-size: var(--text-11);
+    font-weight: var(--weight-semibold);
+    line-height: 15px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Nom et fenêtres de l'app survolée, au-dessus de la bande (en dessous si elle est en haut). */

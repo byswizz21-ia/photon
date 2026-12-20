@@ -19,6 +19,8 @@ import { join } from 'node:path'
 import type { Settings } from '../shared/model'
 import {
   groupApps,
+  isPinnable,
+  MAX_PINNED,
   parseWindowList,
   workAreaWith,
   type PinnedApp,
@@ -85,6 +87,7 @@ export function startTaskbar(win: BrowserWindow, next: typeof actions): void {
   on('island:tb-window', (hwnd) => void focusWindow(hwnd))
   on('island:tb-start', () => void control.send('start'))
   on('island:tb-menu', startMenu)
+  on('island:tb-app-menu', appMenu)
   syncTaskbar()
   // Plantage précédent pendant que la barre de Windows était cachée : elle revient.
   if (!replacing()) setTimeout(() => void apply(), STARTUP_MS)
@@ -267,6 +270,40 @@ function startMenu(): void {
     { label: 'Réglages de la barre', click: () => actions.open(true) },
     { type: 'separator' },
     { label: 'Rétablir la barre des tâches de Windows', click: rescue }
+  ]).popup()
+}
+
+// Clic droit sur une app : épingler ou détacher (comme la barre de Windows), nouvelle fenêtre,
+// fermer ses fenêtres.
+function appMenu(id: unknown): void {
+  const target = apps?.find((a) => a.id === id)
+  if (!target) return
+  const { pinned } = taskbar()
+  const pin = (next: string[]): void => {
+    const island = data.settings.island
+    actions.update({ island: { ...island, taskbar: { ...island.taskbar, pinned: next } } })
+  }
+  const canPin = isPinnable(target.path) && pinned.length < MAX_PINNED
+  Menu.buildFromTemplate([
+    { label: target.name, enabled: false },
+    { type: 'separator' },
+    { label: 'Nouvelle fenêtre', click: () => void launch(target.path) },
+    target.pinned
+      ? { label: 'Détacher de la barre', click: () => pin(pinned.filter((p) => p !== target.path)) }
+      : {
+          label: 'Épingler à la barre',
+          enabled: canPin,
+          click: () => pin([...pinned, target.path])
+        },
+    ...(target.windows.length > 0
+      ? [
+          { type: 'separator' as const },
+          {
+            label: target.windows.length > 1 ? 'Fermer toutes les fenêtres' : 'Fermer la fenêtre',
+            click: () => target.windows.forEach((w) => void control.send(`close ${w.hwnd}`))
+          }
+        ]
+      : [])
   ]).popup()
 }
 
