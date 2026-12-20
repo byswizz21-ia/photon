@@ -51,6 +51,8 @@ export interface CompanionSettings {
   chatter: CompanionChatter // champ V3, optionnel dans le fichier
   announce: boolean // annonce les notifications de Photon dans sa bulle, champ V3
   brief: boolean // brief du matin, une fois par jour (bavardage normal seulement), champ V4
+  groove: boolean // danse sur la musique de Photon (casque, écoute du son du PC), champ V5
+  mic: boolean // mode écoute : micro écouté en permanence (musique autour de toi), champ V5
 }
 
 // Bavardage : silencieux = il ne parle que si on lui parle (sauf une action qui attend l'accord).
@@ -208,7 +210,9 @@ export const defaultCompanion = (): CompanionSettings => ({
   mode: 'question',
   chatter: 'normal',
   announce: false,
-  brief: true
+  brief: true,
+  groove: true,
+  mic: false
 })
 
 export const defaultSound = (): SoundSettings => ({
@@ -339,7 +343,9 @@ function parseCompanion(v: unknown): CompanionSettings {
     mode: v.mode === 'agent' ? 'agent' : d.mode,
     chatter: v.chatter === 'silent' ? 'silent' : d.chatter,
     announce: typeof v.announce === 'boolean' ? v.announce : d.announce,
-    brief: typeof v.brief === 'boolean' ? v.brief : d.brief
+    brief: typeof v.brief === 'boolean' ? v.brief : d.brief,
+    groove: typeof v.groove === 'boolean' ? v.groove : d.groove,
+    mic: typeof v.mic === 'boolean' ? v.mic : d.mic
   }
 }
 

@@ -13,6 +13,7 @@ import type {
   CompanionBubble,
   CompanionLayer,
   CompanionLook,
+  CompanionMusic,
   CompanionWorld,
   ToastLook
 } from '../../shared/api'
@@ -62,6 +63,7 @@ let windowsStarted = false
 let displaysTimer: ReturnType<typeof setTimeout> | undefined
 let metricsTimer: ReturnType<typeof setInterval> | undefined
 let bubble: CompanionBubble | null = null // dernier état de la bulle, pour un calque qui se charge
+let music: CompanionMusic | null = null // V5 · musique de Photon, pour un calque qui se charge
 let keyboard: Layer | null = null // calque activable qui a le clavier
 let restoreTo: string | null = null // fenêtre active avant la prise du clavier
 let bodyState: BodyState | null = null // dernier état signalé par le calque du corps
@@ -228,6 +230,7 @@ function createLayer(id: number, area: Bounds): Layer {
     win.webContents.send('companion:look', look())
     if (lastWorld) win.webContents.send('companion:world', lastWorld)
     if (bubble) win.webContents.send('companion:bubble', bubble)
+    if (music) win.webContents.send('companion:music', music)
     if (!layer.busy && !win.isVisible()) win.showInactive()
     // Calque rechargé alors qu'il avait le corps : celui-ci est perdu, il réapparaît.
     if (owner?.screen === id && owner.sent) owner = { screen: id, snapshot: null, sent: false }
@@ -344,6 +347,18 @@ export function onBodyLayer(channel: string, run: (...args: unknown[]) => void):
 export function showBubble(state: CompanionBubble): void {
   bubble = state
   broadcast('companion:bubble', state)
+}
+
+// V5 · musique de Photon (casque, danse) : à tous les calques, gardée pour un calque qui se charge.
+export function setCompanionMusic(next: CompanionMusic): void {
+  music = next
+  broadcast('companion:music', next)
+}
+
+// V5 · page du calque qui porte le corps : seule autorisée à écouter le son du PC (groove.ts).
+export function isBodyContents(contents: WebContents): boolean {
+  const layer = senderLayer(contents)
+  return layer !== undefined && isBodyLayer(layer)
 }
 
 // Message au seul calque du corps (companion:summon). false : pas de corps affiché.

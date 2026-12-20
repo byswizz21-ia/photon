@@ -2,7 +2,8 @@
   // Calque du compagnon sur un écran : petit canvas qui suit le corps (translate3d), boucle
   // d'images cadencée par frameRate, souris captée seulement sur le corps, le menu et la bulle.
   // Seul le calque propriétaire du corps anime et montre la bulle ; il passe le corps au voisin
-  // quand il sort de son écran.
+  // quand il sort de son écran. V5 : casque et danse quand la musique de Photon joue (une seule
+  // oreille, dans le calque du corps).
   import { prefersReducedMotion } from 'svelte/motion'
   import type {
     BodySnapshot,
@@ -35,10 +36,15 @@
   import { fontStack } from '../theme/apply.svelte'
   import Bubble from './Bubble.svelte'
   import { bubbleEmotion, bubbleLimits, placeBubble, type BubbleSide } from './bubble'
+  import { createDance, dance, danceActive, grooveBounds, type DanceEvents } from './dance'
   import { drawFigure } from './draw'
   import Halo from './Halo.svelte'
+  import { pickHop } from './hop'
+  import { startEar, type Ear, type EarSource } from './listen'
+  import { createRhythm, hears } from './rhythm'
   import Menu, { type MenuAction } from './Menu.svelte'
   import type { Figure, Palette } from './pose'
+  import Shockwave from './Shockwave.svelte'
   import { TUNING } from './tuning'
 
   const START_SPAN = 5 // côté du canvas au départ, en diamètres
@@ -87,6 +93,17 @@
   let menu = $state<{ x: number; y: number } | null>(null)
   let halo = $state<{ box: Bounds; id: number } | null>(null) // geste « montrer » en cours
 
+  // V5 · musique : casque, danse, oreille (capture du son du PC, analysée ici, rien enregistré).
+  let music = false // un lecteur de Photon joue (main : réglage groove compris)
+  let mic = $state(false) // mode écoute : micro écouté en permanence (main : réglage mic)
+  let ear: Ear | null = null
+  let hearing = false // startEar en cours : jamais deux demandes à la fois
+  let deaf: EarSource | null = null // source refusée : pas redemandée avant que tout s'arrête
+  let rhythm = createRhythm() // mode écoute : le micro entend-il de la musique ?
+  let heard = false // musique reconnue au micro : casque et danse comme pour celle de Photon
+  let groove = createDance()
+  let shock = $state<{ x: number; y: number; from: number; id: number } | null>(null) // drop
+
   // Bulle : état du processus principal, montrée ici seulement si ce calque a le corps.
   let bubble = $state.raw<CompanionBubble | null>(null)
   let shown = $state(false)
@@ -109,6 +126,11 @@
 
   $effect(() => {
     document.documentElement.toggleAttribute('data-reduce-motion', reduced())
+  })
+
+  // Mouvement réduit activé : l'oreille s'arrête tout de suite, même boucle arrêtée.
+  $effect(() => {
+    if (reduced()) syncEar()
   })
 
   // Fermeture seule : 8 s après la fin d'une réponse ou l'arrivée d'une annonce, souris hors de la
@@ -169,13 +191,23 @@
         sync()
         kick()
       }),
-      api.onGesture(act)
+      api.onGesture(act),
+      api.onMusic((next) => {
+        music = next.playing
+        mic = next.mic
+        if (!music && !mic) deaf = null
+        syncEar()
+        dirty = true // casque qui tombe ou s'envole, même endormi
+        kick()
+      })
     ]
     const timer = setInterval(logFrames, LOG_MS)
     return () => {
       offs.forEach((off) => off())
       clearInterval(timer)
       cancelAnimationFrame(raf)
+      ear?.stop()
+      ear = null
     }
   })
 
@@ -213,6 +245,7 @@
     if (!owned || body || !world) return
     body = createBody(incoming, world, size, clock(), reduced())
     incoming = null
+    groove = createDance()
     sent = null
     last = 0
     rate = 60
@@ -231,6 +264,8 @@
     owned = false
     body = null
     incoming = null
+    syncEar() // plus voulue : arrêtée
+    shock = null
     cancelAnimationFrame(raf)
     raf = 0
     rate = 0
@@ -271,21 +306,44 @@
     if (menu && body.state === 'hidden') closeMenu()
     refreshBubble()
     if (shown) placeHere()
+    syncEar()
     // Survol à jour même si c'est le corps qui part sous un curseur immobile.
     const at = pointer()
     if (!menu && dragging === null && at) hoverAt(at)
     // Endormi ou caché sans changement : calcul seul, aucune image.
-    if (rate > 0 || body.state !== before || dirty) paint(now)
+    const events = rate > 0 || body.state !== before || dirty ? paint(now, dt) : null
     dirty = false
     last = now
-    rate = frameRate(body, now)
+    if (events) onDance(events)
+    if (!body) return
+    // Musique : 60 images/s tant qu'il danse (posé, oreille ouverte) ou que le casque, l'aura,
+    // les notes bougent. Sans oreille (refusée, mouvement réduit) : cadence habituelle.
+    // Oreille ouverte sans danse (mode écoute, endormi) : 30 images/s au moins pour l'entendre.
+    const dancing = (music || heard) && ear !== null && body.state === 'perched'
+    const idle = frameRate(body, now)
+    rate = dancing || danceActive(groove) ? 60 : ear && idle === 0 ? 30 : idle
     if (rate > 0) raf = requestAnimationFrame(frame)
   }
 
   // Dessin limité au canvas, posé sur la figure et calé sur les pixels de l'écran.
-  function paint(now: number): void {
-    if (!body || !layer || !ctx) return
+  function paint(now: number, dt: number): DanceEvents | null {
+    if (!body || !layer || !ctx) return null
     const fig = figure(body, now, size, reduced())
+    const frame = ear ? ear.read(now) : null
+    heard = frame !== null && ear?.source === 'mic' && hears(rhythm, frame, now)
+    const live = music || heard
+    const events = dance(groove, fig, {
+      now,
+      dt,
+      frame: live ? frame : null,
+      playing: live,
+      perched: body.state === 'perched',
+      asleep: body.state === 'asleep',
+      quiet: shown,
+      reduced: reduced()
+    })
+    // Mode écoute sans musique reconnue : petites ondes qui suivent le niveau (il écoute).
+    if (frame && ear?.source === 'mic' && !heard) fig.listening = frame.level
     const b = extent(fig)
     const width = b.x2 - b.x1
     const height = b.y2 - b.y1
@@ -306,6 +364,62 @@
     const oy = layer.area.y + top
     ctx.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr)
     drawFigure(ctx, fig, palette, font)
+    return events
+  }
+
+  // Drop : onde de choc depuis le centre du corps ; hop : saut en rythme vers une fenêtre voisine.
+  function onDance(events: DanceEvents): void {
+    if (!body || !layer || !world) return
+    if (events.drop) {
+      shock = {
+        x: body.x - layer.area.x,
+        y: body.y - size / 2 - layer.area.y,
+        from: size,
+        id: (shock?.id ?? 0) + 1
+      }
+    }
+    if (events.hop) {
+      const to = pickHop(world, body.x, body.y, size, layer.screen, Math.random)
+      if (to && gesture(body, { kind: 'goto', x: to.x, y: to.y }, clock(), layer.screen)) sync()
+    }
+  }
+
+  // Oreille voulue : corps ici et visible, musique, mouvement normal. Une seule à la fois ;
+  // arrivée trop tard (plus voulue entre-temps) : arrêtée aussitôt.
+  function wantEar(): boolean {
+    return owned && body !== null && (music || mic) && !reduced() && body.state !== 'hidden'
+  }
+
+  // Musique de Photon : le son du PC (plus net) ; sinon le micro du mode écoute.
+  const earSource = (): EarSource => (music ? 'system' : 'mic')
+
+  function closeEar(): void {
+    ear?.stop()
+    ear = null
+    heard = false
+  }
+
+  function syncEar(): void {
+    if (!wantEar()) return closeEar()
+    const source = earSource()
+    if (ear && ear.source !== source) closeEar()
+    if (ear || hearing || deaf === source) return
+    hearing = true
+    void startEar(source)
+      .catch(() => null)
+      .then((next) => {
+        hearing = false
+        if (!next) {
+          deaf = source
+          return
+        }
+        if (ear || !wantEar() || earSource() !== next.source) next.stop()
+        else {
+          ear = next
+          rhythm = createRhythm()
+          kick()
+        }
+      })
   }
 
   // Rectangle dessiné (coordonnées globales) : corps, halo, anneau, « z » et traînée.
@@ -321,6 +435,13 @@
     let x2 = cx + e
     let y1 = cy - e
     let y2 = cy + e
+    const g = grooveBounds(fig) // aura, casque, notes
+    if (g) {
+      x1 = Math.min(x1, g.x1 - PAD)
+      x2 = Math.max(x2, g.x2 + PAD)
+      y1 = Math.min(y1, g.y1 - PAD)
+      y2 = Math.max(y2, g.y2 + PAD)
+    }
     if (fig.zzz !== null) {
       x2 = Math.max(x2, cx + Z_RIGHT * R + PAD)
       y1 = Math.min(y1, cy - (0.75 * p.sy + Z_UP) * R - PAD)
@@ -615,12 +736,17 @@
       />
     {/key}
   {/if}
+  {#if shock}
+    {#key shock.id}
+      <Shockwave x={shock.x} y={shock.y} from={shock.from} onend={() => (shock = null)} />
+    {/key}
+  {/if}
   <canvas bind:this={canvas}></canvas>
   {#if shown && bubble}
     <Bubble bind:this={bubbleView} bind:draft {bubble} {limits} onresize={placeHere} />
   {/if}
   {#if menu}
-    <Menu x={menu.x} y={menu.y} photon={(bubble?.messages.length ?? 0) > 0} onpick={pick} />
+    <Menu x={menu.x} y={menu.y} photon={(bubble?.messages.length ?? 0) > 0} {mic} onpick={pick} />
   {/if}
 </div>
 

@@ -637,6 +637,31 @@
         <span>Brief du matin</span>
         <small>Une fois par jour, le matin, si le bavardage est normal</small>
       </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={companion.groove}
+          onchange={(event) => patchCompanion({ groove: event.currentTarget.checked })}
+        />
+        <span>Danser sur la musique</span>
+        <small>
+          Casque et danse quand la musique de Photon joue. Il écoute le son du PC, rien n'est
+          enregistré
+        </small>
+      </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={companion.mic}
+          disabled={!companion.groove}
+          onchange={(event) => patchCompanion({ mic: event.currentTarget.checked })}
+        />
+        <span>Mode écoute</span>
+        <small>
+          Il écoute le micro en permanence pour danser sur la musique autour de toi. Rien n'est
+          enregistré
+        </small>
+      </label>
     {/if}
   </section>
 

@@ -183,6 +183,7 @@ interface Player {
 }
 
 const players = new Map<WebService, Player>()
+const audioListeners: (() => void)[] = [] // V5 · son d'un lecteur web qui commence ou s'arrête
 let quitting = false
 
 const isWeb = (value: unknown): value is WebService =>
@@ -239,6 +240,10 @@ function create(service: WebService): void {
   })
   // Changement de morceau (titre de la page) : pochette préparée en fond, pas à l'ouverture.
   win.on('page-title-updated', () => void onTrack(service))
+  // V5 · le compagnon met son casque quand un lecteur fait du son.
+  win.webContents.on('audio-state-changed', () => {
+    for (const listener of audioListeners) listener()
+  })
   void win.loadURL(config.home)
 }
 
@@ -491,6 +496,17 @@ async function run(
 // Services présents : lecteur créé, ou widget Spotify dans le profil (barre de commande).
 export const musicAvailable = (service: MusicService): boolean =>
   service === 'spotify' ? wanted('spotify') : players.has(service)
+
+// V5 · un lecteur web fait du son en ce moment (Spotify : groove.ts le relit lui-même).
+export const webMusicAudible = (): boolean =>
+  [...players.values()].some(
+    ({ win }) => !win.isDestroyed() && win.webContents.isCurrentlyAudible()
+  )
+
+// V5 · appelé quand un lecteur web commence ou arrête de faire du son.
+export function onMusicAudio(listener: () => void): void {
+  audioListeners.push(listener)
+}
 
 // Service visé par la barre de commande : celui qui joue, sinon le premier présent.
 export async function currentMusic(): Promise<MusicService | null> {

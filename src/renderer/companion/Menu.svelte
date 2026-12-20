@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type MenuAction = 'talk' | 'new' | 'photon' | 'sleep' | 'hide' | 'settings'
+  export type MenuAction = 'talk' | 'new' | 'photon' | 'mic' | 'sleep' | 'hide' | 'settings'
 </script>
 
 <script lang="ts">
@@ -9,6 +9,8 @@
   import ChatCircleIcon from 'phosphor-svelte/lib/ChatCircleIcon'
   import EyeSlashIcon from 'phosphor-svelte/lib/EyeSlashIcon'
   import GearSixIcon from 'phosphor-svelte/lib/GearSixIcon'
+  import MicrophoneIcon from 'phosphor-svelte/lib/MicrophoneIcon'
+  import MicrophoneSlashIcon from 'phosphor-svelte/lib/MicrophoneSlashIcon'
   import MoonIcon from 'phosphor-svelte/lib/MoonIcon'
   import PlusIcon from 'phosphor-svelte/lib/PlusIcon'
 
@@ -16,11 +18,13 @@
     x,
     y,
     photon = false,
+    mic = false,
     onpick
   }: {
     x: number
     y: number
     photon?: boolean // la conversation a des messages : « Ouvrir dans Photon »
+    mic?: boolean // mode écoute actif : « Arrêter l'écoute »
     onpick: (action: MenuAction) => void
   } = $props()
 
@@ -65,6 +69,17 @@
     </li>
   {/if}
   <li role="separator" class="separator"></li>
+  <li role="none">
+    <button type="button" role="menuitem" onclick={() => onpick('mic')}>
+      {#if mic}
+        <MicrophoneSlashIcon size={20} weight="duotone" color="var(--accent)" aria-hidden="true" />
+        Arrêter l'écoute
+      {:else}
+        <MicrophoneIcon size={20} weight="duotone" color="var(--accent)" aria-hidden="true" />
+        Mode écoute
+      {/if}
+    </button>
+  </li>
   <li role="none">
     <button type="button" role="menuitem" onclick={() => onpick('sleep')}>
       <MoonIcon size={20} weight="duotone" color="var(--accent)" aria-hidden="true" />

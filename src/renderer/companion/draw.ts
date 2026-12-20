@@ -1,10 +1,12 @@
 // Dessin d'une image du compagnon sur un canvas 2D.
 // Port de drawCompanion (design/compagnon/companion.js L665–766), couleurs venues de la palette.
 
-import type { Figure, Palette } from './pose'
+import type { Figure, GrooveLook, GrooveNote, Palette } from './pose'
 import { EASES } from './springs'
+import { TUNING } from './tuning'
 
 const PI2 = Math.PI * 2
+const G = TUNING.groove
 type Rgb = readonly [number, number, number]
 
 // Cibles de mélange des teintes (ce ne sont pas des couleurs d'interface).
@@ -16,6 +18,7 @@ interface Tints {
   c1: string
   c2: string // la couleur elle-même
   c3: string // bord assombri
+  deep: string // teinte sombre (coussinets du casque)
   rgb: string // « r,g,b » pour les dégradés transparents
 }
 
@@ -64,6 +67,7 @@ function tints(color: string): Tints {
     c1: css(mix(a, WHITE, 0.65)),
     c2: css(a),
     c3: css(mix(a, BLACK, 0.28)),
+    deep: css(mix(a, BLACK, 0.55)),
     rgb: a.join(',')
   }
   TINTS.set(color, t)
@@ -235,7 +239,162 @@ function drawZzz(
   }
 }
 
-// Dessine une image : traînée, halo, anneau, corps, étincelle, yeux, « z ».
+// Aura spectre (V5) : barres en miroir gauche/droite sur un cercle, graves en haut, tournée
+// de spin, plus un anneau fin qui pulse avec la basse. Lumière additive.
+function drawAura(
+  ctx: CanvasRenderingContext2D,
+  g: GrooveLook,
+  cx: number,
+  cy: number,
+  R: number,
+  op: number,
+  accent: string
+): void {
+  const n = g.bands.length
+  const ring = clamp(g.ring, 0, 1)
+  if (!n || ring <= 0.004) return
+  const r0 = G.auraRadius * R
+  ctx.save()
+  ctx.globalCompositeOperation = 'lighter'
+  ctx.translate(cx, cy)
+  ctx.rotate(g.spin)
+  ctx.strokeStyle = accent
+  ctx.lineCap = 'round'
+  ctx.lineWidth = Math.max(1.2, G.barWidth * R)
+  for (let i = 0; i < n; i++) {
+    const v = clamp(g.bands[i] ?? 0, 0, 1)
+    const r1 = r0 + (G.barMin + G.barGain * v) * R
+    const a = -Math.PI / 2 + ((i + 0.5) / n) * Math.PI // côté droit, du haut vers le bas
+    const c = Math.cos(a)
+    const s = Math.sin(a)
+    ctx.globalAlpha = op * ring * (0.35 + 0.6 * v)
+    ctx.beginPath()
+    ctx.moveTo(c * r0, s * r0)
+    ctx.lineTo(c * r1, s * r1)
+    ctx.moveTo(-c * r0, s * r0) // miroir à gauche
+    ctx.lineTo(-c * r1, s * r1)
+    ctx.stroke()
+  }
+  const bass = clamp(g.bass, 0, 1)
+  ctx.globalAlpha = op * ring * (0.25 + 0.5 * bass)
+  ctx.lineWidth = Math.max(1, 0.045 * R)
+  ctx.beginPath()
+  ctx.arc(0, 0, r0 * (0.88 + 0.08 * bass), 0, PI2)
+  ctx.stroke()
+  ctx.restore()
+}
+
+// Casque (V5), dans le repère du corps (origine au centre, déjà penché et écrasé) :
+// arceau au-dessus de la tête, deux écouteurs sur les côtés qui pulsent avec la basse.
+// phones < 1 : il descend d'en haut en apparaissant.
+function drawPhones(
+  ctx: CanvasRenderingContext2D,
+  g: GrooveLook,
+  R: number,
+  op: number,
+  col: Tints,
+  ink: string
+): void {
+  const ph = Math.min(g.phones, G.phonesMax)
+  if (ph <= 0.002) return
+  const shown = clamp(ph * 1.6, 0, 1)
+  ctx.save()
+  ctx.translate(0, -(1 - ph) * G.phonesDrop * R)
+  ctx.globalAlpha = op * shown
+  // Arceau : des écouteurs jusqu'au sommet, un peu au-dessus du corps.
+  ctx.strokeStyle = ink
+  ctx.lineCap = 'round'
+  ctx.lineWidth = Math.max(1.6, 0.17 * R)
+  ctx.beginPath()
+  ctx.arc(0, 0, 1.1 * R, Math.PI + 0.42, PI2 - 0.42)
+  ctx.stroke()
+  const pulse = 1 + 0.06 * clamp(g.bass, 0, 1)
+  const w = Math.max(4, 0.34 * R)
+  const h = Math.max(7, 0.66 * R)
+  for (const side of [-1, 1]) {
+    ctx.save()
+    ctx.translate(side * 0.98 * R, 0.02 * R)
+    ctx.scale(pulse, pulse)
+    // Coussinet sombre, côté tête
+    const pw = 0.65 * w
+    const ph2 = 0.86 * h
+    ctx.fillStyle = col.deep
+    ctx.beginPath()
+    ctx.roundRect(-side * 0.42 * w - pw / 2, -ph2 / 2, pw, ph2, pw / 2)
+    ctx.fill()
+    // Coque
+    ctx.fillStyle = ink
+    ctx.beginPath()
+    ctx.roundRect(-w / 2, -h / 2, w, h, w / 2)
+    ctx.fill()
+    // Petite lumière d'accent qui bat avec la basse
+    ctx.globalAlpha = op * shown * (0.55 + 0.45 * clamp(g.bass, 0, 1))
+    ctx.fillStyle = col.c2
+    ctx.beginPath()
+    ctx.arc(side * 0.04 * w, 0, Math.max(0.9, 0.2 * w), 0, PI2)
+    ctx.fill()
+    ctx.restore()
+    ctx.globalAlpha = op * shown
+  }
+  ctx.restore()
+}
+
+// Notes ♪ ♫ (V5), coordonnées globales : accent, contour léger.
+// Mode écoute : trois petites ondes « ))) » à droite du corps, plus vives quand le son monte.
+function drawListening(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  R: number,
+  op: number,
+  level: number,
+  accent: string
+): void {
+  const v = clamp(level, 0, 1)
+  ctx.strokeStyle = accent
+  ctx.lineCap = 'round'
+  ctx.lineWidth = Math.max(1.2, 0.08 * R)
+  for (let i = 0; i < 3; i++) {
+    ctx.globalAlpha = op * clamp(0.25 + v * 1.6 - i * 0.3, 0.12, 0.9)
+    ctx.beginPath()
+    ctx.arc(cx + 0.95 * R, cy, (0.28 + i * 0.22) * R, -0.55, 0.55)
+    ctx.stroke()
+  }
+  ctx.globalAlpha = op
+}
+
+function drawNotes(
+  ctx: CanvasRenderingContext2D,
+  notes: readonly GrooveNote[],
+  op: number,
+  accent: string,
+  ink: string,
+  font: string
+): void {
+  if (!notes.length) return
+  ctx.save()
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  for (const n of notes) {
+    if (n.a <= 0.01 || n.size <= 1) continue
+    ctx.save()
+    ctx.translate(n.x, n.y)
+    ctx.rotate(n.rot)
+    ctx.font = `700 ${n.size.toFixed(1)}px ${font}`
+    ctx.lineWidth = Math.max(1, 0.09 * n.size)
+    ctx.strokeStyle = ink
+    ctx.globalAlpha = op * clamp(n.a, 0, 1) * 0.7
+    ctx.strokeText(n.glyph, 0, 0)
+    ctx.fillStyle = accent
+    ctx.globalAlpha = op * clamp(n.a, 0, 1)
+    ctx.fillText(n.glyph, 0, 0)
+    ctx.restore()
+  }
+  ctx.restore()
+}
+
+// Dessine une image : traînée, halo, aura, anneau, corps, casque, étincelle, yeux, « z », notes.
 // font = famille de police des « z » (la taille et la graisse sont fixées ici).
 export function drawFigure(
   ctx: CanvasRenderingContext2D,
@@ -264,6 +423,11 @@ export function drawFigure(
   glow(ctx, cx, cy, hr, col.rgb, p.halo * (1 - 0.75 * Math.max(tw, te)))
   if (tw > 0) glow(ctx, cx, cy, hr, tints(palette.warn).rgb, p.halo * tw)
   if (te > 0) glow(ctx, cx, cy, hr, tints(palette.error).rgb, p.halo * te)
+  const gl = figure.groove
+  if (gl) {
+    drawAura(ctx, gl, cx, cy, R, p.op, palette.accent)
+    ctx.globalAlpha = p.op
+  }
   if (p.ringOp > 0.01) {
     ctx.globalAlpha = p.op * p.ringOp
     ctx.strokeStyle = palette.accent
@@ -302,10 +466,14 @@ export function drawFigure(
     ctx.globalAlpha = p.op * te
     bodyFill(ctx, R, hx, hy, tints(palette.error))
   }
+  if (gl) drawPhones(ctx, gl, R, p.op, col, palette.eyes)
   ctx.restore()
   ctx.globalAlpha = p.op
   if (p.spark > 0.01) drawSpark(ctx, figure, cx, cy, R, sp, col, palette.accent)
   drawEyes(ctx, figure, cx, cy, R, rot, palette.eyes)
   drawZzz(ctx, figure, cx, cy, R, palette.z, font)
+  if (figure.listening !== undefined)
+    drawListening(ctx, cx, cy, R, p.op, figure.listening, palette.accent)
+  if (gl) drawNotes(ctx, gl.notes, p.op, palette.accent, palette.eyes, font)
   ctx.restore()
 }

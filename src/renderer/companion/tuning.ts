@@ -189,5 +189,73 @@ export const TUNING = {
   // Mouvement réduit : échelles bornées
   reduced: {
     scale: 0.03 // 0,97 à 1,03
+  },
+  // Danse sur la musique (V5 « Il vibe ») : longueurs en R (rayon), angles en degrés
+  groove: {
+    // Intensité générale : ressort critique, tout fond en ≈ 0,6 s à l'arrêt
+    fadeK: 95,
+    fadeC: 19.5,
+    quiet: 0.3, // bulle ouverte : danse à 30 %
+    moodMs: 350, // fondu d'une humeur à l'autre (constante de temps)
+    // Casque : tombe en ressort qui rebondit, s'envole plus doucement
+    phonesInK: 170,
+    phonesInC: 11,
+    phonesOutK: 90,
+    phonesOutC: 13,
+    phonesDrop: 0.9, // × R : hauteur d'où il tombe
+    phonesMax: 1.08, // rebond du casque borné (s'enfonce à peine dans la tête)
+    phonesSquash: 1.6, // coup d'écrasement du corps quand le casque se pose
+    // Rebond : hauteur suivie par un ressort raide (jamais de saut d'image)
+    hopK: 3200,
+    hopC: 113,
+    // Écrasement (ressort de forme, gélatineux)
+    squashK: 380,
+    squashC: 14,
+    squashWiden: 0.8, // élargissement = écrasement × squashWiden
+    squashMax: 0.3,
+    // Inclinaison : ressort qui suit la cible du battement
+    tiltK: 260,
+    tiltC: 17,
+    // Calme : balancement lent sur 2 battements, yeux fermés
+    calm: { sway: 7, breathe: 0.025, gaze: 0.25 },
+    // Groove : rebond + penche alternée, yeux ^ ^
+    groove: { hop: 0.15, tilt: 8, squash: 1.4, gaze: 0.45 },
+    // Fou : headbang vif, gros sauts, plus de notes
+    wild: { hop: 0.25, tilt: 14, squash: 2.4, gaze: 0.6, tiltK: 720, tiltC: 24 },
+    // Halo qui pompe sur la basse
+    haloBass: 0.45,
+    haloScaleBass: 0.14,
+    // Aura spectre
+    auraSpin: 0.22, // rad/s
+    auraSpinBass: 0.5, // rad/s en plus à pleine basse
+    bandRise: 30, // 1/s : montée des barres vers la valeur lue
+    bandFall: 6, // 1/s : descente
+    auraRadius: 1.45, // × R
+    barMin: 0.12, // × R
+    barGain: 1.1, // × R à pleine bande
+    barWidth: 0.09, // × R
+    // Notes
+    noteStrength: 0.6, // battement assez fort pour lancer une note
+    noteLifeMs: 1600,
+    noteRise: 3, // × R
+    noteDrift: 0.6, // × R : dérive latérale
+    noteWave: 0.2, // × R : ondulation
+    noteSize: 0.6, // × R
+    noteMax: 28,
+    notesGroove: 1,
+    notesWild: 2,
+    notesCalmChance: 0.35, // calme : une note de temps en temps
+    // Drop : grand saut + vrille
+    dropHop: 0.8, // × R
+    dropMs: 650,
+    dropNotes: 8,
+    dropFan: 70, // degrés : ouverture de la gerbe
+    dropHalo: 0.6,
+    dropStretch: 0.14,
+    dropSquash: 3,
+    // Saut vers une fenêtre voisine (humeur fou)
+    hopEveryMs: 20_000,
+    hopStrength: 0.8,
+    hopChance: 0.3
   }
 } as const

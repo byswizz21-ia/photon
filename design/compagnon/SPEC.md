@@ -241,6 +241,15 @@ Chaque étape se termine avec `npm run typecheck`, `npm run lint` et `npm test` 
 - [x] Brief du matin, une fois par jour (réglage Brief du matin)
 - [x] Réponses condensées (2 phrases) et visuels dans la bulle : bloc ```visuel (barres, jauges, courbe, chiffres)
 
+**V5 · Il vibe** (mode concert, demandé après le V4)
+
+- [ ] Casque quand la musique de Photon joue (lecteurs web, Spotify relu toutes les 5 s), gardé endormi
+- [ ] Oreille : son du PC (loopback Windows, calque du corps seul) analysé sur place, rien enregistré
+- [ ] Danse sur le beat, aura spectre, notes, drop (vrille, onde de choc, bords lumineux)
+- [ ] Humeur du morceau : calme, groove, fou (saut vers une fenêtre voisine au plus toutes les 20 s)
+- [ ] Mode écoute : micro en permanence (menu du clic droit ou Réglages), danse si battements réguliers
+- [ ] Plus tard : karaoké (paroles synchronisées), vinyle de la pochette, geste de DJ
+
 ## Questions ouvertes et risques
 
 Le plus gros risque est le coût d'un calque transparent par écran ; le V0 sert à le mesurer avant d'aller plus loin.

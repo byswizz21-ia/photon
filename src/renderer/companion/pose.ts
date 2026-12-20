@@ -62,6 +62,26 @@ export interface TrailDot {
   a: number // opacité
 }
 
+// Note de musique qui s'envole (V5), en coordonnées globales.
+export interface GrooveNote {
+  x: number
+  y: number
+  size: number // px
+  rot: number // radians
+  a: number // opacité
+  glyph: '♪' | '♫'
+}
+
+// Ce que la danse ajoute au dessin (V5) : casque, aura spectre, notes.
+export interface GrooveLook {
+  phones: number // casque : 0 absent (au-dessus, transparent) → 1 posé
+  bass: number // 0..1 pulsation des écouteurs et de l'aura
+  ring: number // opacité de l'aura spectre 0..1
+  bands: readonly number[] // GROOVE_BANDS valeurs 0..1
+  spin: number // rotation de l'aura, radians
+  notes: GrooveNote[]
+}
+
 // Tout ce qu'il faut pour dessiner une image.
 export interface Figure {
   pose: Pose
@@ -69,6 +89,8 @@ export interface Figure {
   trail: TrailDot[] // vide au repos et en mouvement réduit
   stretch: { angle: number; along: number; across: number } | null // étirement de vitesse
   zzz: number | null // ms depuis l'endormissement (petits « z »), null éveillé
+  groove?: GrooveLook // posé par dance.ts quand la musique joue
+  listening?: number // mode écoute sans musique reconnue : niveau du micro 0..1 (petites ondes)
 }
 
 // Couleurs lues dans les tokens (tokens.css) par le calque, jamais écrites en dur.

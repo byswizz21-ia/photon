@@ -32,7 +32,9 @@ const companion: CompanionApi = {
   // V3 · notification annoncée dans la bulle
   announceClick: () => ipcRenderer.send('companion:announce-click'),
   // V2 · gestes demandés par Claude (outils aller_vers, montrer, emotion)
-  onGesture: listen('companion:gesture')
+  onGesture: listen('companion:gesture'),
+  // V5 · musique de Photon qui joue : casque et danse
+  onMusic: listen('companion:music')
 }
 
 contextBridge.exposeInMainWorld('companion', companion)

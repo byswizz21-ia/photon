@@ -2,14 +2,16 @@
 // acrylic, alors Photon filme l'écran derrière lui et le floute lui-même (backdrop-filter).
 // La fenêtre est exclue de la capture (WDA_EXCLUDEFROMCAPTURE) : on ne filme que ce qu'il y a
 // derrière. L'interface ne filme que fenêtre visible : ≈ 2 % de CPU ouvert, rien caché.
+// V5 : le même gestionnaire accorde au calque du corps du compagnon le son du PC (groove.ts).
 import {
+  BrowserWindow,
   desktopCapturer,
   screen,
   session,
   webContents,
-  type BrowserWindow,
   type DesktopCapturerSource
 } from 'electron'
+import { captureFor } from './companion/groove'
 import { data } from './data'
 
 const WARM_UP_MS = 5000 // liste des écrans lue après le démarrage, pas pendant
@@ -25,18 +27,28 @@ async function refresh(): Promise<void> {
 
 export const liveBlurOn = (): boolean => data.settings.liveBlur && data.settings.mode === 'window'
 
+// Source de l'écran où se trouve la fenêtre.
+async function screenOf(win: BrowserWindow | null): Promise<DesktopCapturerSource | undefined> {
+  if (!win || win.isDestroyed()) return undefined
+  const id = String(screen.getDisplayMatching(win.getBounds()).id)
+  if (!sources.some((s) => s.display_id === id)) await refresh()
+  return sources.find((s) => s.display_id === id)
+}
+
 export function startBackdrop(win: BrowserWindow): void {
   setTimeout(() => void refresh(), WARM_UP_MS)
   screen.on('display-added', () => void refresh())
   screen.on('display-removed', () => void refresh())
   screen.on('display-metrics-changed', () => void refresh())
-  // Seule la page de Photon peut filmer, et seulement l'écran sous sa fenêtre. Sinon : refus.
+  // Seule la page de Photon peut filmer, et seulement l'écran sous sa fenêtre ; le calque du
+  // corps du compagnon peut écouter la musique (groove.ts). Sinon : refus.
   session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
     const page = request.frame && webContents.fromFrame(request.frame)
+    if (!page) return callback({})
+    const music = await captureFor(page, (p) => screenOf(BrowserWindow.fromWebContents(p)))
+    if (music) return callback(music)
     if (!liveBlurOn() || page !== win.webContents) return callback({})
-    const id = String(screen.getDisplayMatching(win.getBounds()).id)
-    if (!sources.some((s) => s.display_id === id)) await refresh()
-    const source = sources.find((s) => s.display_id === id)
+    const source = await screenOf(win)
     callback(source ? { video: source } : {})
   })
 }

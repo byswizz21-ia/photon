@@ -786,7 +786,7 @@ export interface CompanionLayer {
 
 // Choix du menu du clic droit traités par le processus principal (les autres restent au calque).
 // talk : ouvre la bulle ; new : nouvelle conversation ; photon : la reprend dans la barre Claude.
-export type CompanionMenuAction = 'settings' | 'talk' | 'new' | 'photon'
+export type CompanionMenuAction = 'settings' | 'talk' | 'new' | 'photon' | 'mic' // mic : mode écoute
 
 // Modes proposés au compagnon : les trois, Bypass seulement pour la session (jamais au lancement).
 export type CompanionMode = ClaudeMode
@@ -828,6 +828,12 @@ export type CompanionGesture =
   | { kind: 'point'; rect: Bounds } // désigne une zone : halo autour, il la regarde
   | { kind: 'emotion'; emotion: CompanionEmotion }
 
+// V5 · musique de Photon qui joue (companion:music) : casque et danse.
+export interface CompanionMusic {
+  playing: boolean
+  mic: boolean // mode écoute : le calque du corps écoute le micro en permanence
+}
+
 // Pont d'un calque du compagnon (src/preload/companion.ts) : window.companion, rien d'autre.
 export interface CompanionApi {
   onLayer(callback: (layer: CompanionLayer) => void): () => void
@@ -852,6 +858,8 @@ export interface CompanionApi {
   announceClick(): void // V3 · clic sur la notification annoncée : son action, puis la bulle se ferme
   // V2 · gestes
   onGesture(callback: (gesture: CompanionGesture) => void): () => void
+  // V5 · musique de Photon : casque et danse
+  onMusic(callback: (music: CompanionMusic) => void): () => void
 }
 
 declare global {

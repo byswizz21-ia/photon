@@ -213,7 +213,9 @@ const companionDefaults = {
   mode: 'question',
   chatter: 'normal',
   announce: false,
-  brief: true
+  brief: true,
+  groove: true,
+  mic: false
 }
 
 test('compagnon : absent (réglages d’avant) → activé, moyen, Super+Alt+C, Question', () => {
@@ -251,4 +253,13 @@ test('compagnon : brief du matin (V4), absent ou invalide → oui', () => {
   const read = (companion: unknown): unknown => parseSettings({ companion }).companion
   expect(read({ brief: false })).toEqual({ ...companionDefaults, brief: false })
   expect(read({ brief: 'non' })).toEqual(companionDefaults)
+})
+
+test('compagnon : danser sur la musique (V5), absent ou invalide → oui', () => {
+  const read = (companion: unknown): unknown => parseSettings({ companion }).companion
+  expect(read({ groove: false })).toEqual({ ...companionDefaults, groove: false })
+  expect(read({ groove: 'non' })).toEqual(companionDefaults)
+  expect(read({ brief: false })).toMatchObject({ groove: true })
+  expect(read({ mic: true })).toEqual({ ...companionDefaults, mic: true })
+  expect(read({ mic: 1 })).toEqual(companionDefaults)
 })
