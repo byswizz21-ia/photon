@@ -522,6 +522,7 @@
 }
 
 [data-backdrop='light'] [data-look='drop'] {
+  --dock-isle-merged-w: 500px; /* capsule îlot + lecteur pendant la musique */
   --dock-tint: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.1));
   --dock-sheen: linear-gradient(
     180deg,
@@ -609,6 +610,7 @@
 
 /* C · Horizon : verre teinté vers le bas, une ligne de lumière porte tout, grands chiffres. */
 [data-look='horizon'] {
+  --dock-isle-merged-w: 560px; /* capsule îlot + lecteur pendant la musique */
   --dock-radius: 20px;
   --dock-tint: linear-gradient(180deg, rgb(34 18 66 / 0.12), rgb(20 10 42 / 0.56));
   --dock-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.1), transparent 40%);

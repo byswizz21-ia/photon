@@ -242,8 +242,19 @@
 }
 
 .stage.dock.merged[data-look] > .pill.hit.glass-surface {
+  min-width: var(--dock-isle-merged-w);
   max-width: none;
   gap: 18px;
+}
+
+/* Les paroles prennent la place libre, le titre et l'artiste ont plus de largeur. */
+.stage.dock.merged[data-look] > .pill .seg.sung {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.stage.dock.merged[data-look] > .pill .now .meta {
+  max-width: 180px;
 }
 
 [data-look='drop'].merged > .pill.hit.glass-surface {
@@ -251,7 +262,7 @@
 }
 
 [data-look='drop'].merged > .pill .seg.sung {
-  max-width: 238px;
+  max-width: 300px;
   font-size: var(--text-14);
 }
 
@@ -273,7 +284,7 @@
 }
 
 [data-look='horizon'].merged > .pill .seg.sung {
-  max-width: 300px;
+  max-width: 340px;
   font-size: var(--text-16);
   font-weight: var(--weight-medium);
 }
