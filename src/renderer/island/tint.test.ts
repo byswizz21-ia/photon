@@ -23,7 +23,11 @@ test('sans pochette ou pochette grise : accent du thème, îlot comme sans musiq
     '--island-palette-1': 'var(--accent)',
     '--island-palette-2': 'var(--accent)',
     '--island-palette-3': 'var(--accent)',
-    '--island-palette-4': 'var(--accent)'
+    '--island-palette-4': 'var(--accent)',
+    '--island-deep-1': 'rgb(20 22 34)',
+    '--island-deep-2': 'rgb(20 22 34)',
+    '--island-deep-3': 'rgb(20 22 34)',
+    '--island-deep-4': 'rgb(20 22 34)'
   }
   expect(tintVars(null)).toEqual(theme)
   const grey = Uint8ClampedArray.from(Array(64).fill([128, 128, 128, 255]).flat())

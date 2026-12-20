@@ -284,6 +284,7 @@
 [data-look='obsidian'] .strip.dock .cap .line:has(.halo-clip) {
   position: relative;
   isolation: isolate;
+  overflow: visible; /* le lavis déborde ; le titre a son propre défilement rogné */
   gap: 14px;
 }
 
@@ -291,7 +292,7 @@
   display: block;
   position: absolute;
   z-index: -1;
-  inset: -7px -26px -7px -30px;
+  inset: -8px -26px -8px -90px; /* le lavis remonte jusqu'à l'îlot, comme la maquette */
   overflow: hidden;
   pointer-events: none;
 }
@@ -310,14 +311,14 @@
 
 [data-look='obsidian'] .strip.dock .cap .halo {
   position: absolute;
-  left: 7px;
+  left: 67px;
   top: 50%;
   width: 86px;
   height: 86px;
   margin-top: -43px;
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--dock-hi-2), transparent);
-  opacity: 0.5;
+  opacity: 0; /* éteint en pause : seul le visualiseur (DockViz.svelte) l'allume, au rythme */
 }
 
 [data-look='obsidian'] .strip.dock .cap {
@@ -352,30 +353,32 @@
   width: 208px;
 }
 
+/* Texte centré au-dessus de la progression, qui reste au pied de la case : rien ne se chevauche,
+   de 40 à 80 px de haut. */
 [data-look='obsidian'] .strip.dock .cap .meta {
-  inset: 0 0 9px;
-  justify-content: flex-start;
-  gap: 1px;
-  padding-top: 1px;
+  inset: 0;
+  justify-content: center;
+  gap: 0;
+  padding-bottom: 7px;
 }
 
 [data-look='obsidian'] .strip.dock .cap .meta .mq b {
   font-size: var(--text-15);
-  line-height: 20px;
+  line-height: 19px;
   letter-spacing: -0.012em;
 }
 
 [data-look='obsidian'] .strip.dock .cap .meta .artist {
   padding-right: 44px;
   font-size: var(--text-12);
-  line-height: 16px;
+  line-height: 15px;
 }
 
 [data-look='obsidian'] .strip.dock .cap .tm {
   display: block;
   position: absolute;
   right: 0;
-  top: 22px;
+  top: calc(50% - 2px); /* sur la ligne de l'artiste */
   color: var(--text-muted);
   font-size: var(--text-11);
   line-height: 16px;
@@ -460,4 +463,185 @@
 [data-look='obsidian'] .strip.dock .cap .ctl .pp:hover {
   background: var(--dock-pp-bg);
   transform: scale(1.06);
+}
+
+/* Lecteur : la case ne rogne pas sa lueur (sinon le lavis dessine une capsule autour). */
+[data-look] .strip.dock .cap .content:has(.halo-clip) {
+  overflow: visible;
+}
+
+/* --- Widgets : même langage dans les trois looks (maquette « Dock Photon ») : icône, valeur forte,
+   libellé discret ; valeur avant libellé (« 4 % CPU »). Horloge : icône ajoutée ici. --- */
+[data-look] .strip.dock .cap .line:has(> .tag) > :nth-child(2) {
+  order: 3;
+}
+
+[data-look] .strip.dock .cap .line:has(> .tag) > :nth-child(3) {
+  order: 2;
+}
+
+[data-look] .strip.dock .cap .line:has(> .tag) > :nth-child(4) {
+  order: 5;
+}
+
+[data-look] .strip.dock .cap .line:has(> .tag) > :nth-child(5) {
+  order: 4;
+}
+
+[data-look] .strip.dock .cap[aria-label='Horloge'] .line::before {
+  content: '';
+  flex: none;
+  width: var(--dock-clock-icon, 20px);
+  height: var(--dock-clock-icon, 20px);
+  background: var(--accent);
+  mask: var(--icon-clock) center / contain no-repeat;
+}
+
+/* Obsidienne : icône à gauche, valeur au-dessus du libellé. */
+[data-look='obsidian'] .strip.dock .cap .line:has(> :is(.tag, .muted)):not(:has(.halo-clip)) {
+  --dock-clock-icon: 24px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-content: start;
+  column-gap: 10px;
+  row-gap: 3px;
+}
+
+[data-look='obsidian'] .strip.dock .cap .line:has(> :is(.tag, .muted)):not(:has(.halo-clip)) > svg,
+[data-look='obsidian'] .strip.dock .cap[aria-label='Horloge'] .line::before {
+  grid-row: 1 / span 2;
+  width: 24px;
+  height: 24px;
+}
+
+[data-look='obsidian']
+  .strip.dock
+  .cap
+  .line:has(> :is(.tag, .muted)):not(:has(.halo-clip))
+  > :is(.num, .tag, .muted) {
+  line-height: 1.2;
+}
+
+[data-look='obsidian']
+  .strip.dock
+  .cap
+  .line:has(> :is(.tag, .muted)):not(:has(.halo-clip))
+  > .num {
+  font-size: var(--text-15);
+}
+
+[data-look='obsidian']
+  .strip.dock
+  .cap
+  .line:has(> :is(.tag, .muted)):not(:has(.halo-clip))
+  > :is(.tag, .muted) {
+  font-size: var(--text-12);
+  font-weight: var(--weight-regular);
+}
+
+/* Horizon : grands chiffres fins, petite icône au-dessus du libellé. */
+[data-look='horizon'] .strip.dock .cap .line:has(> :is(.tag, .muted)):not(:has(.halo-clip)) {
+  --dock-clock-icon: 15px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-content: start;
+  align-items: end;
+  column-gap: 9px;
+  row-gap: 3px;
+}
+
+[data-look='horizon'] .strip.dock .cap .line:has(> :is(.tag, .muted)):not(:has(.halo-clip)) > .num {
+  grid-row: 1 / span 2;
+  align-self: center;
+  letter-spacing: var(--tracking-display);
+  line-height: 1;
+}
+
+/* Ordre : grand chiffre, puis icône au-dessus du libellé (les libellés de Système : order 3 et 5). */
+[data-look='horizon'] .strip.dock .cap .line:has(> :is(.tag, .muted)):not(:has(.halo-clip)) > svg {
+  order: 3;
+  grid-row: 1;
+  width: 15px;
+  height: 15px;
+}
+
+[data-look='horizon']
+  .strip.dock
+  .cap
+  .line:has(> :is(.tag, .muted)):not(:has(.halo-clip))
+  > .muted {
+  order: 3;
+}
+
+[data-look='horizon']
+  .strip.dock
+  .cap
+  .line:has(> :is(.tag, .muted)):not(:has(.halo-clip))
+  > :is(.tag, .muted) {
+  grid-row: 2;
+  font-size: var(--text-12);
+  line-height: 1.1;
+}
+
+[data-look='horizon'] .strip.dock .cap[aria-label='Horloge'] .line::before {
+  order: 2;
+  align-self: end;
+}
+
+[data-look='horizon'] .strip.dock .cap[aria-label='Horloge'] .line > .muted {
+  order: 3;
+}
+
+/* Goutte : une ligne, icône blanche, libellé en graisse moyenne. */
+[data-look='drop'] .strip.dock .cap .line:not(:has(.halo-clip)) {
+  gap: 7px;
+}
+
+[data-look='drop'] .strip.dock .cap .line:not(:has(.halo-clip)) > .num {
+  font-size: var(--text-15);
+}
+
+[data-look='drop'] .strip.dock .cap .line:not(:has(.halo-clip)) > :is(.tag, .muted) {
+  font-size: var(--text-13);
+  font-weight: var(--weight-medium);
+}
+
+[data-look='drop'] .strip.dock .cap .line:not(:has(.halo-clip)) > .num + .tag {
+  margin-right: 6px;
+}
+
+/* Apps ouvertes : un point, comme la maquette (le trait lumineux reste à celle au premier plan). */
+[data-look] .strip.dock .tb .app .mark {
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+}
+
+[data-look] .strip.dock .tb .app.active .mark {
+  border-radius: 2px;
+}
+
+/* Widgets du dock : rien de rogné, le lavis du lecteur déborde sur le verre (Obsidienne). */
+[data-look] .strip.dock .widgets {
+  overflow: visible;
+}
+
+/* Goutte : titre et artiste calés à droite, coupés à la largeur du texte (pas sur les paroles). */
+[data-look='drop'].merged > .pill .now .meta > * {
+  max-width: 100%;
+}
+
+/* Horizon : pas de capsule, les couleurs de la pochette se fondent dans le verre sur les bords. */
+[data-look='horizon'].merged > .pill :is(.aurora, .decor) {
+  mask: linear-gradient(90deg, transparent, #000 22% 74%, transparent);
+}
+
+/* Goutte en pause (lecteur dans la barre) : titre et artiste coupés à la case, pas sur les apps. */
+[data-look='drop'] .strip.dock .cap .line:has(.ring) .meta > * {
+  max-width: 100%;
 }
