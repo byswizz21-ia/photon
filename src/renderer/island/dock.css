@@ -257,6 +257,23 @@
   max-width: 180px;
 }
 
+/* Sans paroles : titre et artiste prennent toute la capsule, pochette au bout. */
+.stage.dock.merged[data-look] > .pill:not(:has(.seg.sung)) .now {
+  flex: 1 1 auto;
+}
+
+.stage.dock.merged[data-look] > .pill:not(:has(.seg.sung)) .now .meta {
+  flex: 1 1 auto;
+  max-width: none;
+  align-items: flex-start;
+  text-align: left;
+}
+
+/* Goutte : paroles calées à gauche, comme la maquette. */
+[data-look='drop'].merged > .pill .seg.sung {
+  justify-content: flex-start;
+}
+
 [data-look='drop'].merged > .pill.hit.glass-surface {
   padding: 0 5px 0 22px;
 }
