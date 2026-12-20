@@ -5,6 +5,7 @@ import {
   WAVE_REST,
   fakeLevel,
   parseLevels,
+  spectrum,
   stepWave,
   waveDepth,
   wavePaths,
@@ -109,4 +110,16 @@ test('réglage de l’onde : active par défaut, force bornée, ancien profil ac
   expect(island({ enabled: 'non', strength: 9 })).toEqual({ enabled: true, strength: 2 })
   expect(island({ strength: -3 }).strength).toBe(0)
   expect(island('n’importe quoi')).toEqual({ enabled: true, strength: 1.5 })
+})
+
+test('spectre du dock : borné, plat au repos, centre gonflé par les coups', () => {
+  for (const d of [0, 0.3, 0.7, 1])
+    for (const t of [0, 1.7, 40]) {
+      expect(spectrum(d, t, WAVE_REST)).toBeCloseTo(0.07, 5)
+      const v = spectrum(d, t, { avg: 1, beat: 2, phase: 0 })
+      expect(v).toBeGreaterThanOrEqual(0.07)
+      expect(v).toBeLessThanOrEqual(0.97)
+    }
+  const beat = { avg: 0.3, beat: 1.4, phase: 0 }
+  expect(spectrum(0, 0, beat)).toBeGreaterThan(spectrum(1, 0, beat))
 })

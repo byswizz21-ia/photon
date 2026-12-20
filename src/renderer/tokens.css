@@ -360,7 +360,6 @@
   --dur-swap: 420ms; /* lecteurs : titre qui change, cœur qui saute */
   --dur-burst: 560ms; /* lecteurs : éclats autour du cœur */
   --dur-lyrics: 600ms; /* lecteurs : défilement des paroles */
-  --dur-wave: 3.6s; /* dock : vagues qui glissent sous les paroles */
   --dur-marquee: 12s; /* lecteur de la barre : un aller du titre qui défile */
   --dur-tint: 1.6s; /* verre teinté par la musique : passage d'une teinte à l'autre */
   --dur-aurora: 14s; /* îlot : dérive des taches de couleur de la pochette (aller simple) */
@@ -405,6 +404,13 @@
   --dock-mark-active-w: 18px;
   --dock-mark-glow: 0 0 8px var(--accent);
   --dock-app-halo: none;
+  /* Lumières de la musique (visualiseur, halo, progression d'Obsidienne) : claire au centre,
+     plus profonde vers les bords. */
+  --dock-hi-white: #fff;
+  --dock-hi-1: color-mix(in srgb, var(--accent) 30%, #fff);
+  --dock-hi-2: var(--accent);
+  --dock-hi-3: color-mix(in srgb, var(--accent) 70%, #ec5a9b);
+  --dock-hi-4: color-mix(in srgb, var(--accent) 50%, #a06bf0);
 }
 
 /* Musique en cours (.tinted, Island.svelte) : couleurs de la pochette. */
@@ -412,6 +418,10 @@
   --dock-art-1: var(--island-palette-1, var(--accent));
   --dock-art-2: var(--island-palette-2, var(--accent));
   --dock-art-4: var(--island-palette-4, rgb(20 22 34));
+  --dock-hi-1: color-mix(in srgb, var(--island-palette-1, var(--accent)) 35%, #fff);
+  --dock-hi-2: var(--island-palette-1, var(--accent));
+  --dock-hi-3: var(--island-palette-2, var(--accent));
+  --dock-hi-4: var(--island-palette-3, var(--accent));
 }
 
 /* Horizon sans musique : pas de lavis, l'îlot se fond dans le verre. */
@@ -447,11 +457,33 @@
   --dock-photon-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.34), inset 0 0 0 1px rgb(255 255 255 / 0.1),
     0 6px 14px -6px rgb(0 0 0 / 0.6);
-  --dock-isle-radius: 15px;
-  --dock-isle-bg: color-mix(in srgb, var(--dock-art-4) 56%, rgb(0 0 0 / 0.2));
+  --dock-isle-radius: 16px;
+  --dock-isle-bg:
+    linear-gradient(180deg, rgb(255 255 255 / 0.09), transparent 36%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--dock-art-4) 18%, rgb(6 4 12 / 0.82)),
+      color-mix(in srgb, var(--dock-art-4) 26%, rgb(6 4 12 / 0.7))
+    );
   --dock-isle-shadow:
-    inset 0 1px 3px rgb(0 0 0 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.13),
-    inset 0 -1px 0 rgb(255 255 255 / 0.12);
+    inset 0 1px 4px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    inset 0 -1px 0 rgb(255 255 255 / 0.16);
+  --dock-isle-viz-w: 318px; /* îlot à visualiseur (DockViz.svelte) */
+  /* Lecteur : la pochette éclaire le verre */
+  --dock-music-wash: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--dock-art-2) 62%, transparent) 34%,
+    color-mix(in srgb, var(--dock-art-2) 34%, transparent) 66%,
+    transparent
+  );
+  --dock-cover-shine: linear-gradient(155deg, rgb(255 255 255 / 0.34), transparent 38%);
+  --dock-cover-rim: inset 0 0 0 1px rgb(255 255 255 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  --dock-cover-shadow: 0 8px 18px -8px rgb(0 0 0 / 0.75);
+  --dock-pp-bg: #fff;
+  --dock-pp-ink: #1a1422;
+  --dock-pp-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.5);
+  --dock-prog-track: rgb(255 255 255 / 0.2);
   --dock-sep: linear-gradient(transparent, rgb(255 255 255 / 0.28) 25% 75%, transparent);
 }
 

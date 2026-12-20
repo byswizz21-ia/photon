@@ -8,7 +8,7 @@ import { islandLyricsOn } from '../shared/islandLyrics'
 import { data } from './data'
 import { lyrics } from './lyrics'
 
-const THUMB = 32 // px : assez pour la teinte, quelques Ko par tour au lieu de la pochette entière
+const THUMB = 80 // px : la teinte, et la pochette nette de l’îlot fusionné du dock (Goutte, Horizon)
 
 // Dernière pochette réduite (une seule : elle ne change qu'avec le morceau).
 let thumb = { key: '', data: '' }

@@ -41,7 +41,7 @@ export interface IslandView {
   // --- actions ---
   image: string // photon://images/<nom> : image ou GIF de la pilule, '' : aucune
   // --- music ---
-  cover: string // pochette réduite (data URL ~32 px) pour la teinte ; '' : accent du thème
+  cover: string // pochette réduite (data URL ~80 px) : teinte, îlot du dock ; '' : accent du thème
   lyrics: IslandLyrics | null // paroles synchronisées du morceau (réglage « Paroles en direct »)
   // --- bar ---
   layout: IslandSettings['layout']

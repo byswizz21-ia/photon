@@ -39,6 +39,7 @@
   import { app } from '../state.svelte' // --- dock ---
   import IslandAurora from './IslandAurora.svelte' // --- aurora ---
   import DockDecor from './DockDecor.svelte' // --- dock ---
+  import DockViz from './DockViz.svelte' // --- dock ---
 
   const MUSIC_TYPES = ['spotify', 'deezer', 'ytmusic', 'soundcloud'] // --- dock --- lecteurs
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
@@ -129,8 +130,24 @@
   const showClock = $derived(
     !covered.clock && (view?.show.clock === true || (!showMusic && !showTimer))
   )
+  // --- dock --- Musique dans l'îlot du dock (widget musique dans la barre, ou « Musique » cochée) :
+  // Obsidienne : visualiseur, clic pour les paroles. Goutte et Horizon : l'îlot et le lecteur ne
+  // font qu'une capsule (paroles, titre, pochette), le widget de la barre s'efface (dock.css).
+  const look = $derived(view?.layout === 'dock' ? view.dockLook : null)
+  const docked = $derived(
+    look !== null && music?.playing === true && (view?.show.music === true || covered.music)
+  )
+  const vizOn = $derived(docked && look === 'obsidian')
+  const merged = $derived(docked && look !== 'obsidian')
+  let words = $state(false) // Obsidienne : paroles à la place du visualiseur
   const blank = $derived(
-    view !== null && !view.activity && !view.image && !showClock && !showMusic && !showTimer
+    view !== null &&
+      !view.activity &&
+      !view.image &&
+      !showClock &&
+      !showMusic &&
+      !showTimer &&
+      !docked
   )
 
   function nextLabel(start: number, allDay: boolean): string {
@@ -227,6 +244,9 @@
     class:docked={bar}
     class:tucked={bar && view.autoHide && !revealed && !view.activity && !dragging}
     class:dock={view.layout === 'dock'}
+    class:viz={vizOn}
+    class:words
+    class:merged
     class:blank
     data-look={view.layout === 'dock' ? view.dockLook : undefined}
     style:--dock-tint-user={view.dockGlass || undefined}
@@ -243,9 +263,21 @@
       {#if view.layout !== 'dock'}
         <IslandWave notch={view.shape === 'notch'} edge={bar ? view.edge : 'top'} />
       {/if}
-      <button type="button" class="pill hit glass-surface" use:glass onclick={window.island.open}>
+      <button
+        type="button"
+        class="pill hit glass-surface"
+        use:glass
+        aria-label={vizOn && !view.activity
+          ? 'Visualiseur : afficher ou masquer les paroles'
+          : undefined}
+        onclick={vizOn && !view.activity ? () => (words = !words) : window.island.open}
+      >
         <IslandAurora colors={live.palette} still={view.still} />
-        {#if view.layout === 'dock' && music?.playing}<DockDecor still={view.still} />{/if}
+        {#if look === 'horizon' && music?.playing}<DockDecor still={view.still} />{/if}
+        {#if vizOn && !view.activity}<DockViz
+            still={view.still}
+            playing={music?.playing === true}
+          />{/if}
         {#if view.activity}
           {@const a = view.activity}
           <span class="activity" data-kind={a.kind}>
@@ -267,8 +299,32 @@
           {/if}
         {:else}
           {#if view.image}<IslandImage src={view.image} still={view.still} />{/if}
-          {#if showClock}<span class="time">{time.format(now)}</span>{/if}
-          {#if showMusic && music}
+          {#if showClock && !docked}<span class="time">{time.format(now)}</span>{/if}
+          {#if merged && music}
+            {#if live.line}<span class="seg sung"
+                ><IslandLyric text={live.line} still={view.still} /></span
+              >{/if}
+            <span class="now">
+              <span class="meta">
+                <span class="title">{music.title}</span>
+                {#if music.artist}<span class="muted">{music.artist}</span>{/if}
+              </span>
+              <span class="cover">
+                {#if view.cover}<img src={view.cover} alt="" />{:else}<MusicNotesIcon
+                    size={16}
+                    weight="fill"
+                    aria-hidden="true"
+                  />{/if}
+              </span>
+            </span>
+          {:else if vizOn && music}
+            <span class="seg sung lyr">
+              {#if live.line}<IslandLyric text={live.line} still={view.still} />{:else}
+                <span class="title">{music.title}</span>
+                {#if music.artist}<span class="muted">{music.artist}</span>{/if}
+              {/if}
+            </span>
+          {:else if showMusic && music}
             <span class="seg" class:sung={live.line !== ''}>
               <MusicNotesIcon size={14} weight="fill" aria-hidden="true" />
               {#if live.line}<IslandLyric text={live.line} still={view.still} />{:else}
@@ -635,6 +691,49 @@
   .num {
     font-weight: var(--weight-semibold);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* --- dock --- Capsule fusionnée de Goutte et Horizon : titre et pochette (looks : dock.css). */
+  .now {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .now .meta {
+    display: flex;
+    flex-direction: column;
+    max-width: 132px;
+    line-height: 1.25;
+  }
+
+  .now .meta > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .now .muted {
+    font-size: var(--text-12);
+  }
+
+  .now .cover {
+    --size: 30px;
+    flex: none;
+    width: var(--size);
+    height: var(--size);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--surface-control);
+    box-shadow: var(--shadow-thumb);
+  }
+
+  .now .cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .seg {

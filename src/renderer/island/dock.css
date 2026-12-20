@@ -189,21 +189,264 @@
   justify-content: center;
 }
 
-/* Goutte : l'îlot et le lecteur qui le suit (premier widget) ne font qu'une goutte colorée. */
-.stage.dock.tinted[data-look='drop']:has(.widgets > .cap:first-child .ring)
-  > .pill.hit.glass-surface {
-  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
-  background: var(--dock-drop-left);
-  box-shadow: var(--dock-drop-shadow);
+/* --- Obsidienne : îlot à visualiseur (DockViz.svelte), clic : les paroles devant --- */
+.stage.dock.viz[data-look] > .pill.hit.glass-surface {
+  width: var(--dock-isle-viz-w);
+  max-width: none;
+  justify-content: center;
+  isolation: isolate;
 }
 
-.stage.dock.tinted[data-look='drop'] .strip.dock .right:has(> .widgets > .cap:first-child .ring) {
-  margin-left: -12px; /* colle le lecteur à l'îlot (écart de la grille du dock) */
+.stage.dock.viz[data-look] > .pill :is(.aurora) {
+  display: none; /* le visualiseur a ses propres lueurs */
 }
 
-.stage.dock.tinted[data-look='drop'] .strip.dock .widgets > .cap:first-child:has(.ring) {
-  margin-right: 14px;
-  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
-  background: var(--dock-drop-right);
-  box-shadow: var(--dock-drop-shadow);
+.stage.dock.viz[data-look] > .pill .lyr {
+  max-width: 100%;
+  justify-content: center;
+  font-size: var(--text-14);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity var(--dur-hover) var(--ease-out),
+    transform var(--dur-hover) var(--ease-out);
+}
+
+.stage.dock.viz.words[data-look] > .pill .lyr {
+  opacity: 1;
+  transform: none;
+}
+
+/* --- Goutte et Horizon : l'îlot et le lecteur ne font qu'une capsule (paroles, titre,
+   pochette) ; le widget musique de la barre s'efface tant qu'elle est là. --- */
+.stage.merged .strip.dock:not(.editing) .widgets > .cap:has(.ring) {
+  display: none;
+}
+
+.stage.dock.merged[data-look] > .pill.hit.glass-surface {
+  max-width: none;
+  gap: 18px;
+}
+
+[data-look='drop'].merged > .pill.hit.glass-surface {
+  padding: 0 5px 0 22px;
+}
+
+[data-look='drop'].merged > .pill .seg.sung {
+  max-width: 238px;
+  font-size: var(--text-14);
+}
+
+[data-look='drop'].merged > .pill .now .meta {
+  align-items: flex-end;
+  text-align: right;
+}
+
+[data-look='drop'].merged > .pill .now .cover {
+  --size: calc(var(--bar-h) - 2 * var(--bar-pad) - 14px);
+  border-radius: 50%;
+  outline: 2px solid color-mix(in srgb, var(--text) 30%, transparent);
+  outline-offset: 2px;
+  margin-right: 4px;
+}
+
+[data-look='horizon'].merged > .pill.hit.glass-surface {
+  padding: 0 20px 0 16px;
+}
+
+[data-look='horizon'].merged > .pill .seg.sung {
+  max-width: 300px;
+  font-size: var(--text-16);
+  font-weight: var(--weight-medium);
+}
+
+[data-look='horizon'].merged > .pill .now {
+  flex-direction: row-reverse;
+}
+
+[data-look='horizon'].merged > .pill .now .cover {
+  --size: calc(var(--bar-h) - 2 * var(--bar-pad) - 6px);
+  border-radius: 11px;
+}
+
+/* --- Obsidienne : lecteur (lib/music/BarMusic.svelte) éclairé par sa pochette --- */
+[data-look='obsidian'] .strip.dock .cap .line:has(.halo-clip) {
+  position: relative;
+  isolation: isolate;
+  gap: 14px;
+}
+
+[data-look='obsidian'] .strip.dock .cap .halo-clip {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  inset: -7px -26px -7px -30px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-look='obsidian'] .strip.dock .cap .halo-clip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--dock-music-wash);
+  transition: opacity 600ms;
+}
+
+[data-look='obsidian'] .strip.dock .cap .line:has(.art.paused) .halo-clip::before {
+  opacity: 0.45;
+}
+
+[data-look='obsidian'] .strip.dock .cap .halo {
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  width: 86px;
+  height: 86px;
+  margin-top: -43px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--dock-hi-2), transparent);
+  opacity: 0.5;
+}
+
+[data-look='obsidian'] .strip.dock .cap {
+  --music-cover: calc(var(--cap-h) + 4px);
+  --music-cover-radius: 13px;
+}
+
+[data-look='obsidian'] .strip.dock .cap .art {
+  margin-left: 0;
+  transition: transform var(--dur-spring) var(--ease-spring);
+}
+
+[data-look='obsidian'] .strip.dock .cap .art.paused {
+  transform: scale(0.9);
+}
+
+[data-look='obsidian'] .strip.dock .cap .cover {
+  position: relative;
+  box-shadow: var(--dock-cover-shadow);
+}
+
+[data-look='obsidian'] .strip.dock .cap .cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--dock-cover-shine);
+  box-shadow: var(--dock-cover-rim);
+}
+
+[data-look='obsidian'] .strip.dock .cap .box {
+  width: 208px;
+}
+
+[data-look='obsidian'] .strip.dock .cap .meta {
+  inset: 0 0 9px;
+  justify-content: flex-start;
+  gap: 1px;
+  padding-top: 1px;
+}
+
+[data-look='obsidian'] .strip.dock .cap .meta .mq b {
+  font-size: var(--text-15);
+  line-height: 20px;
+  letter-spacing: -0.012em;
+}
+
+[data-look='obsidian'] .strip.dock .cap .meta .artist {
+  padding-right: 44px;
+  font-size: var(--text-12);
+  line-height: 16px;
+}
+
+[data-look='obsidian'] .strip.dock .cap .tm {
+  display: block;
+  position: absolute;
+  right: 0;
+  top: 22px;
+  color: var(--text-muted);
+  font-size: var(--text-11);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  transition: opacity var(--dur-fast);
+}
+
+/* Progression fine au pied du texte, tête blanche qui luit. */
+[data-look='obsidian'] .strip.dock .cap .prog {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 2.5px;
+  overflow: visible;
+  background: var(--dock-prog-track);
+}
+
+[data-look='obsidian'] .strip.dock .cap .prog > span {
+  background: linear-gradient(90deg, var(--dock-hi-3), var(--dock-hi-2) 60%, var(--dock-hi-1));
+}
+
+[data-look='obsidian'] .strip.dock .cap .hd {
+  display: block;
+  position: absolute;
+  inset: 0;
+  transition: transform var(--dur-fill) linear;
+}
+
+[data-look='obsidian'] .strip.dock .cap .hd > i {
+  position: absolute;
+  left: -3.5px;
+  top: -2.25px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dock-hi-white);
+  box-shadow: 0 0 8px 2px var(--dock-hi-2);
+  transform: scale(0.8);
+  transition: transform var(--dur-spring) var(--ease-spring);
+}
+
+/* Survol : le titre reste lisible (fondu sur la droite), les commandes arrivent en haut à droite. */
+[data-look='obsidian'] .strip.dock .cap .line:hover .meta,
+[data-look='obsidian'] .strip.dock .cap .line:focus-within .meta {
+  opacity: 1;
+  transform: none;
+}
+
+[data-look='obsidian'] .strip.dock .cap .line:hover :is(.mq, .artist),
+[data-look='obsidian'] .strip.dock .cap .line:focus-within :is(.mq, .artist) {
+  mask: linear-gradient(90deg, #000 80px, transparent 104px);
+}
+
+[data-look='obsidian'] .strip.dock .cap .line:hover .tm,
+[data-look='obsidian'] .strip.dock .cap .line:focus-within .tm {
+  opacity: 0;
+}
+
+[data-look='obsidian'] .strip.dock .cap .line:hover .hd > i {
+  transform: scale(1.25);
+}
+
+[data-look='obsidian'] .strip.dock .cap .ctl {
+  inset: 1px 0 auto auto;
+  gap: 2px;
+  transform: translateX(8px);
+}
+
+[data-look='obsidian'] .strip.dock .cap .ctl button {
+  width: 32px;
+  height: 34px;
+}
+
+[data-look='obsidian'] .strip.dock .cap .ctl .pp {
+  width: 34px;
+  background: var(--dock-pp-bg);
+  color: var(--dock-pp-ink);
+  box-shadow: var(--dock-pp-shadow);
+}
+
+[data-look='obsidian'] .strip.dock .cap .ctl .pp:hover {
+  background: var(--dock-pp-bg);
+  transform: scale(1.06);
 }

@@ -1,5 +1,21 @@
 # Mises à jour
 
+## À venir
+
+### Nouveau
+
+- **Dock Obsidienne** : pendant la musique, l'îlot devient un visualiseur « champ de photons »
+  (49 barres lumineuses et lueurs aux couleurs de la pochette) qui bat au rythme du son. Un clic
+  montre les paroles, un autre revient au visualiseur. Le lecteur s'éclaire de sa pochette (halo
+  qui bat avec la musique), affiche le temps écoulé et une progression à tête lumineuse ; au
+  survol, gros bouton lecture blanc.
+- **Docks Goutte et Horizon** : l'îlot et le lecteur ne font plus qu'une capsule pendant la
+  musique (paroles à gauche, titre, artiste et pochette à droite).
+
+### Corrigé
+
+- Les règles d'îlot par app acceptent les noms d'exe avec des caractères comme « ! » (osu!.exe).
+
 ## 1.6.0 · 20 décembre 2026
 
 ### Nouveau

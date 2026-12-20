@@ -2,7 +2,9 @@
   // Lecteur dans la barre et le dock (Spotify, Deezer, YT Music, SoundCloud), d'après le design
   // « Dock Photon » : pochette, titre qui défile s'il est long, artiste et progression fine ; au
   // survol, précédent / lecture / suivant prennent leur place. Clic sur la pochette : ouvre le
-  // service. Anneau de progression autour de la pochette : look Goutte du dock (dock.css).
+  // service. Anneau de progression autour de la pochette : look Goutte du dock ; halo qui bat avec
+  // la musique (posé par island/DockViz.svelte), temps écoulé et tête de progression : look
+  // Obsidienne (dock.css). Cachés ailleurs.
   import MusicNotesIcon from 'phosphor-svelte/lib/MusicNotesIcon'
   import PauseIcon from 'phosphor-svelte/lib/PauseIcon'
   import PlayIcon from 'phosphor-svelte/lib/PlayIcon'
@@ -28,12 +30,18 @@
   const progress = $derived(
     track && track.duration > 0 ? Math.min(1, Math.max(0, track.time / track.duration)) : 0
   )
+  const clock = (seconds: number): string => {
+    const s = Math.max(0, Math.floor(seconds))
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  }
 </script>
 
 <BarLine title={track ? `${track.title} · ${track.artist}` : MUSIC_SERVICES[service]}>
+  <span class="halo-clip" aria-hidden="true"><span class="halo"></span></span>
   <button
     type="button"
     class="art"
+    class:paused={track !== null && !track.playing}
     aria-label="Ouvrir {MUSIC_SERVICES[service]}"
     onclick={() => source.open()}
   >
@@ -66,9 +74,13 @@
         </span>
         <span class="artist">{track.artist}</span>
         <span class="prog" aria-hidden="true"
-          ><span style:transform="scaleX({progress})"></span></span
+          ><span style:transform="scaleX({progress})"></span><i
+            class="hd"
+            style:transform="translateX({progress * 100}%)"><i></i></i
+          ></span
         >
       </span>
+      <span class="tm">{clock(track.time)}</span>
       <span class="ctl">
         <button
           type="button"
@@ -79,6 +91,7 @@
         </button>
         <button
           type="button"
+          class="pp"
           aria-label={track.playing ? 'Pause' : 'Lecture'}
           onclick={() => source.control('toggle')}
         >
@@ -255,6 +268,13 @@
     overflow: hidden;
     border-radius: 2px;
     background: color-mix(in srgb, var(--text) 20%, transparent);
+  }
+
+  /* Halo, temps et tête de progression : look Obsidienne du dock seulement (dock.css). */
+  .halo-clip,
+  .tm,
+  .hd {
+    display: none;
   }
 
   .prog span {

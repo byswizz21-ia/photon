@@ -142,3 +142,22 @@ export function parseLevels(line: string | null): number[] {
     return []
   }
 }
+
+// --- dock ---
+// Visualiseur « champ de photons » du dock Obsidienne (DockViz.svelte) : hauteur 0 à 1 de la bande
+// à la distance d (0 au centre, 1 au bord), à l'instant t en secondes. L'outil natif ne donne qu'un
+// niveau de crête : les coups (beat) gonflent le centre et le milieu, le volume moyen (avg) porte
+// la mélodie ; le reste ondule avec le temps pour que les bandes ne bougent pas toutes ensemble.
+export function spectrum(d: number, t: number, wave: WaveState): number {
+  const kick = Math.min(wave.beat / 1.4, 1)
+  const loud = Math.min(wave.avg * 1.4, 1)
+  const mel = 0.5 + 0.5 * Math.sin(d * 13 - t * 2.1) * Math.sin(d * 7.3 + t * 1.3)
+  const air = 0.5 + 0.5 * Math.sin(d * 41 + t * 7.7) * Math.sin(d * 29 - t * 5.1)
+  const g = (c: number, w: number): number => Math.exp(-(((d - c) / w) ** 2))
+  const v =
+    0.07 +
+    0.92 * kick * g(0, 0.22) +
+    loud * (0.62 * mel * g(0.36, 0.28) + 0.3 * air * g(0.86, 0.3) + 0.14 * air) +
+    0.4 * kick * g(0.5, 0.24)
+  return Math.min(Math.max(v, 0.07), 0.97)
+}
