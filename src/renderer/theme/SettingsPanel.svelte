@@ -751,20 +751,26 @@
           'islandLayout',
           [
             ['island', 'Îlot'],
+            ['dock', 'Dock'],
             ['bar', 'Barre']
           ],
           island.layout,
-          (id) => patchIsland({ layout: id === 'bar' ? 'bar' : 'island' })
+          (id) => patchIsland({ layout: id === 'bar' || id === 'dock' ? id : 'island' })
         )}
-        {#if island.layout === 'bar'}
+        {#if island.layout === 'dock'}
+          <small>
+            Pilule flottante avec tes apps (Réglages › Barre des tâches) et tes widgets ; crayon au
+            bout pour en ajouter
+          </small>
+        {:else if island.layout === 'bar'}
           <small>Crayon au bout de la barre : ajouter, ranger et élargir des widgets</small>
         {/if}
       </div>
-      {#if island.layout === 'bar'}
+      {#if island.layout !== 'island'}
         <div class="field">
           <span class="line" aria-hidden="true">Bord</span>
           {@render segmented(
-            'Bord de la barre',
+            island.layout === 'dock' ? 'Bord du dock' : 'Bord de la barre',
             'islandEdge',
             [
               ['top', 'En haut'],
@@ -775,7 +781,7 @@
           )}
         </div>
         {@render range(
-          'Hauteur de la barre',
+          island.layout === 'dock' ? 'Hauteur du dock' : 'Hauteur de la barre',
           island.height,
           BAR_HEIGHT.min,
           BAR_HEIGHT.max,
@@ -828,7 +834,7 @@
         </small>
       </label>
       <IslandImageSetting />
-      {#if island.shape === 'float' && island.layout !== 'bar'}
+      {#if island.layout === 'dock' || (island.shape === 'float' && island.layout === 'island')}
         {@render range('Distance du bord', island.offset, 0, 64, 1, px, (offset) =>
           patchIsland({ offset })
         )}

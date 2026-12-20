@@ -17,7 +17,11 @@ export function islandDisplays(): Display[] {
 
 // Remplacer la barre des tâches de Windows impose la barre (Démarrer et apps vivent dedans).
 export const barMode = (): boolean =>
-  settings().enabled && (settings().layout === 'bar' || settings().taskbar.replace)
+  settings().enabled && (settings().layout !== 'island' || settings().taskbar.replace)
+
+// Dock : grande pilule flottante centrée, à « Distance du bord » (offset) du bord de l'écran.
+export const dockMode = (): boolean => settings().enabled && settings().layout === 'dock'
+const gap = (): number => (dockMode() ? settings().offset : 0)
 
 // Photon remplace la barre des tâches de Windows : la barre prend le bord de l'écran entier
 // (jamais workArea, qui exclut la place réservée à la barre elle-même) ; sinon celui de la zone
@@ -27,14 +31,15 @@ const edgeArea = (display: Display): Rectangle =>
 
 // Fenêtre de la barre sur cet écran : la bande, plus la place de la carte du survol.
 export const barWindowOn = (display: Display): Rectangle =>
-  barWindow(edgeArea(display), settings().edge, settings().height)
+  barWindow(edgeArea(display), settings().edge, settings().height, gap())
 
-// Zone occupée par la barre sur chaque écran (px, écran virtuel) ; vide sans barre.
+// Zone occupée par la barre sur chaque écran (px, écran virtuel), espace du dock compris ; vide
+// sans barre.
 export function barRects(): { displayId: number; rect: Rectangle }[] {
   if (!barMode()) return []
   const { edge, height } = settings()
   return islandDisplays().map((d) => ({
     displayId: d.id,
-    rect: barRect(edgeArea(d), edge, height)
+    rect: barRect(edgeArea(d), edge, height + gap())
   }))
 }

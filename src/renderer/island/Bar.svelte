@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Barre : bande de verre sur tout le bord de l'écran. À gauche la place de la barre des tâches,
+  // Barre : bande de verre sur tout le bord de l'écran (ou dock : grande pilule flottante centrée,
+  // apps à gauche de l'îlot, widgets à droite). À gauche la place de la barre des tâches,
   // au centre l'îlot (Island.svelte le pose par-dessus), à droite les widgets de Photon en
   // capsules d'une ligne. Crayon : mode édition (ranger en glissant, largeur à la poignée,
   // retirer, ajouter). Image glissée depuis l'Explorateur : nouveau widget Image à cet endroit.
@@ -22,7 +23,7 @@
   import BarAddMenu from './BarAddMenu.svelte'
   import BarCapsule from './BarCapsule.svelte'
 
-  let { edge }: { edge: BarEdge } = $props()
+  let { edge, dock = false }: { edge: BarEdge; dock?: boolean } = $props()
 
   // --- taskbar --- apps de la barre des tâches ; null : Photon ne remplace pas la barre de Windows.
   let taskbarApps = $state<TaskbarApp[] | null>(null)
@@ -62,6 +63,27 @@
     const observer = new ResizeObserver(() => (pillWidth = pill.offsetWidth))
     observer.observe(pill)
     return () => observer.disconnect()
+  })
+
+  // --- dock --- Le dock prend la largeur de son contenu : l'îlot (Island.svelte, centré dans la
+  // fenêtre) glisse de --dock-shift jusqu'à sa case. Toute la place change avec la largeur du dock.
+  let strip = $state<HTMLElement>()
+  let slot = $state<HTMLElement>()
+  $effect(() => {
+    if (!dock || !strip || !slot) return
+    const root = document.documentElement
+    const place = (): void => {
+      const box = slot!.getBoundingClientRect()
+      root.style.setProperty('--dock-shift', `${box.left + box.width / 2 - innerWidth / 2}px`)
+    }
+    const observer = new ResizeObserver(place)
+    observer.observe(strip)
+    window.addEventListener('resize', place)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', place)
+      root.style.removeProperty('--dock-shift')
+    }
   })
 
   // --- Réglages changés dans un widget : confiés à Photon, une fois par rafale ---
@@ -225,10 +247,12 @@
 />
 
 <div
+  bind:this={strip}
   class="strip glass-surface hit"
   use:glass
   class:editing
   class:dropping
+  class:dock
   data-edge={edge}
   style:--pill-w="{pillWidth}px"
   role="toolbar"
@@ -241,62 +265,65 @@
     <!-- --- taskbar --- Démarrer et apps, quand Photon remplace la barre de Windows. -->
     {#if taskbarApps}<StartButton /><AppsStrip apps={taskbarApps} below={edge === 'top'} />{/if}
   </div>
-  <div class="widgets" bind:this={zone}>
-    {#each items as item (item.id)}
-      {@const widget = item.widget!}
-      <BarCapsule
-        {widget}
-        manifest={widgets[widget.type]!}
-        width={item.width}
-        {editing}
-        dragged={drag?.id === item.id}
-        shift={drag?.id === item.id ? drag.shift : 0}
-        onsave={(settings) => saveSettings(widget.id, settings)}
-        ongrab={(event) => grab(event, widget.id)}
-        onresize={(event) => startResize(event, widget.id)}
-        onremove={() => remove(widget.id)}
-      />
-    {/each}
-    {#if editing && items.length === 0 && !dropping}
-      <span class="hint">Ajoute un widget ou glisse une image ici</span>
-    {/if}
-  </div>
-  <div class="tools">
-    {#if editing}
-      <button
-        type="button"
-        class="tool add"
-        class:on={adding}
-        aria-label="Ajouter un widget"
-        title={full ? `Barre pleine (${MAX_BAR} widgets)` : 'Ajouter un widget'}
-        disabled={full}
-        onclick={() => (adding = !adding)}
-      >
-        <PlusIcon size={16} weight="bold" aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        class="tool on"
-        aria-label="Terminer"
-        title="Terminer"
-        onclick={() => {
-          editing = false
-          adding = false
-        }}
-      >
-        <CheckIcon size={16} weight="bold" aria-hidden="true" />
-      </button>
-    {:else}
-      <button
-        type="button"
-        class="tool"
-        aria-label="Modifier la barre"
-        title="Modifier la barre"
-        onclick={() => (editing = true)}
-      >
-        <PencilSimpleIcon size={16} weight="bold" aria-hidden="true" />
-      </button>
-    {/if}
+  {#if dock}<div class="slot" bind:this={slot} aria-hidden="true"></div>{/if}
+  <div class="right">
+    <div class="widgets" bind:this={zone}>
+      {#each items as item (item.id)}
+        {@const widget = item.widget!}
+        <BarCapsule
+          {widget}
+          manifest={widgets[widget.type]!}
+          width={item.width}
+          {editing}
+          dragged={drag?.id === item.id}
+          shift={drag?.id === item.id ? drag.shift : 0}
+          onsave={(settings) => saveSettings(widget.id, settings)}
+          ongrab={(event) => grab(event, widget.id)}
+          onresize={(event) => startResize(event, widget.id)}
+          onremove={() => remove(widget.id)}
+        />
+      {/each}
+      {#if editing && items.length === 0 && !dropping}
+        <span class="hint">Ajoute un widget ou glisse une image ici</span>
+      {/if}
+    </div>
+    <div class="tools">
+      {#if editing}
+        <button
+          type="button"
+          class="tool add"
+          class:on={adding}
+          aria-label="Ajouter un widget"
+          title={full ? `Barre pleine (${MAX_BAR} widgets)` : 'Ajouter un widget'}
+          disabled={full}
+          onclick={() => (adding = !adding)}
+        >
+          <PlusIcon size={16} weight="bold" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="tool on"
+          aria-label="Terminer"
+          title="Terminer"
+          onclick={() => {
+            editing = false
+            adding = false
+          }}
+        >
+          <CheckIcon size={16} weight="bold" aria-hidden="true" />
+        </button>
+      {:else}
+        <button
+          type="button"
+          class="tool"
+          aria-label="Modifier la barre"
+          title="Modifier la barre"
+          onclick={() => (editing = true)}
+        >
+          <PencilSimpleIcon size={16} weight="bold" aria-hidden="true" />
+        </button>
+      {/if}
+    </div>
   </div>
 </div>
 {#if adding}
@@ -327,6 +354,43 @@
   .strip[data-edge='bottom'] {
     top: auto;
     bottom: 0;
+  }
+
+  /* Widgets et outils : à la suite dans la barre, groupés à droite de l'îlot dans le dock. */
+  .right {
+    display: contents;
+  }
+
+  /* --- dock --- Pilule flottante centrée, à la largeur de son contenu : apps, case de l'îlot,
+     widgets et outils. */
+  .dock {
+    left: 0;
+    right: 0;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    margin-inline: auto;
+    display: grid;
+    grid-auto-flow: column;
+    gap: 10px;
+    padding: 0 calc(var(--bar-pad) * 2);
+    border-radius: var(--radius-pill);
+  }
+
+  .slot {
+    width: var(--pill-w);
+  }
+
+  .dock .right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .dock .widgets {
+    max-width: none;
+    justify-content: flex-start;
   }
 
   .start {
@@ -422,6 +486,12 @@
     right: var(--bar-pad);
     top: calc(var(--bar-h) + 8px);
     pointer-events: auto;
+  }
+
+  .dock ~ .spot {
+    right: auto;
+    left: 50%;
+    translate: -50% 0;
   }
 
   .spot[data-edge='bottom'] {

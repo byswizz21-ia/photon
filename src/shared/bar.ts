@@ -52,12 +52,14 @@ export function barRect(area: Rect, edge: BarEdge, height: number): Rect {
   }
 }
 
-// Fenêtre de la barre : la bande, plus la place de la carte du côté de l'écran.
-export function barWindow(area: Rect, edge: BarEdge, height: number): Rect {
-  const h = Math.min(height + BAR_ROOM, area.height)
+// Fenêtre de la barre : la bande, plus la place de la carte du côté de l'écran. gap : px laissés
+// entre le bord et la bande (dock flottant), 0 pour la barre collée au bord.
+export function barWindow(area: Rect, edge: BarEdge, height: number, gap = 0): Rect {
+  const g = Math.min(Math.max(0, gap), area.height)
+  const h = Math.min(height + BAR_ROOM, area.height - g)
   return {
     x: area.x,
-    y: edge === 'top' ? area.y : area.y + area.height - h,
+    y: edge === 'top' ? area.y + g : area.y + area.height - h - g,
     width: area.width,
     height: h
   }

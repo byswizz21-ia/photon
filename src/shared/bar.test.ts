@@ -43,6 +43,18 @@ describe('barre : géométrie', () => {
     expect(bottom.x).toBe(1920)
   })
 
+  it('décolle le dock du bord de gap px', () => {
+    expect(barWindow(area, 'top', 56, 12)).toEqual({
+      x: 0,
+      y: 12,
+      width: 1920,
+      height: 56 + BAR_ROOM
+    })
+    const bottom = barWindow(area, 'bottom', 56, 12)
+    expect(bottom.y + bottom.height).toBe(1040 - 12)
+    expect(barWindow({ ...area, height: 200 }, 'bottom', 56, 12)).toEqual({ ...area, height: 188 })
+  })
+
   it('ne dépasse jamais un écran trop petit', () => {
     expect(barWindow({ ...area, height: 200 }, 'top', 56).height).toBe(200)
   })

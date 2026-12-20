@@ -25,7 +25,7 @@ import {
   type TaskbarApp,
   type WindowList
 } from '../shared/taskbar'
-import { barRects } from './barLayout'
+import { barRects, dockMode } from './barLayout'
 import { data } from './data'
 import { isIslandSender, sendIslands } from './island'
 import { nativeTool } from './native'
@@ -56,7 +56,8 @@ let actions: { update(patch: Partial<Settings>): void; open(settings: boolean): 
 
 const taskbar = (): Settings['island']['taskbar'] => data.settings.island.taskbar
 export const replacing = (): boolean => data.settings.island.enabled && taskbar().replace
-const wanted = (): boolean => replacing() || preview
+// Dock : apps épinglées et ouvertes dedans, sans cacher la barre de Windows.
+const wanted = (): boolean => replacing() || preview || dockMode()
 let trialUntil = 0 // menu Debug : barre de Windows cachée quelques secondes
 const hiding = (): boolean => replacing() || Date.now() < trialUntil
 const delay = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))

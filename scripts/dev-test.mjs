@@ -83,7 +83,21 @@ function writeProfile() {
     mode: 'window',
     activeProfile: 'test',
     introSeen: true,
-    island: { enabled: true, screen: 'primary', layout: 'bar', edge: 'bottom' },
+    island: {
+      enabled: true,
+      screen: 'primary',
+      layout: 'dock',
+      edge: 'bottom',
+      offset: 12,
+      taskbar: {
+        replace: false,
+        pinned: [
+          'C:\\Windows\\explorer.exe',
+          'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+          'C:\\Windows\\System32\\notepad.exe'
+        ]
+      }
+    },
     bridge: { enabled: true, port: 47616, token: TOKEN },
     windowsNotifications: { enabled: true, relay: [] },
     gameBar: { enabled: true, trigger: 'apps', apps: ['notepad.exe'] },

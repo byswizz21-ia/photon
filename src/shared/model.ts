@@ -71,7 +71,9 @@ export interface IslandSettings {
   cover: boolean // îlot teinté par la pochette du morceau en cours
   lyrics: 'auto' | 'on' | 'off' // paroles en direct ; auto : comme les widgets de musique
   // --- bar ---
-  layout: 'island' | 'bar' // pilule seule, ou barre en verre sur tout le bord (widgets dedans)
+  // pilule seule, barre en verre sur tout le bord, ou dock : grande pilule flottante centrée
+  // (apps et widgets dedans)
+  layout: 'island' | 'bar' | 'dock'
   edge: BarEdge // bord de la barre
   height: number // px, hauteur de la barre (BAR_HEIGHT)
   // --- glass ---
@@ -140,7 +142,7 @@ function parseIsland(v: unknown): IslandSettings {
     cover: v.cover !== false,
     lyrics: oneOf(v.lyrics, ['auto', 'on', 'off'], d.lyrics),
     // --- bar ---
-    layout: oneOf(v.layout, ['island', 'bar'], d.layout),
+    layout: oneOf(v.layout, ['island', 'bar', 'dock'], d.layout),
     edge: oneOf(v.edge, ['top', 'bottom'], d.edge),
     height: int(v.height, BAR_HEIGHT.min, BAR_HEIGHT.max, d.height),
     // --- glass ---

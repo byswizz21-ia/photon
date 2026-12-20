@@ -111,8 +111,8 @@
     return `${today ? '' : 'Demain '}${time.format(start)}`
   }
 
-  // --- bar --- barre : toute la bande capte la souris, seuls l'îlot et sa carte l'ouvrent.
-  const bar = $derived(view?.layout === 'bar')
+  // --- bar --- barre ou dock : toute la bande capte la souris, seuls l'îlot et sa carte l'ouvrent.
+  const bar = $derived(view !== null && view.layout !== 'island')
 
   // Zones vides de la fenêtre : la souris passe au travers (mouvements transmis par Electron).
   // --- taskbar --- : bande des apps (.tb) : la fenêtre capte les clics sans ouvrir la carte.
@@ -169,11 +169,12 @@
     class:still={view.still}
     class:tinted={live.tinted}
     class:docked={bar}
+    class:dock={view.layout === 'dock'}
     data-mode={view.mode}
     data-edge={view.edge}
     style:--bar-h="{view.height}px"
   >
-    {#if bar && view.mode !== 'dot'}<Bar edge={view.edge} />{/if}
+    {#if bar && view.mode !== 'dot'}<Bar edge={view.edge} dock={view.layout === 'dock'} />{/if}
     {#if view.mode === 'dot'}
       <button type="button" class="dot hit" aria-label="Ouvrir Photon" onclick={window.island.open}
       ></button>
@@ -387,6 +388,15 @@
   .docked[data-edge='bottom'] .dot {
     top: auto;
     bottom: calc(var(--bar-h) / 2 - 6px);
+  }
+
+  /* --- dock --- Îlot et carte glissés jusqu'à la case de l'îlot dans le dock (Bar.svelte). */
+  .dock > .pill,
+  .dock > .card,
+  .dock > .dot,
+  .dock > :global(.wave),
+  .dock > :global(.drop) {
+    translate: var(--dock-shift, 0) 0;
   }
 
   /* La carte s'ouvre à côté de l'îlot : il reste en place dans la barre. */

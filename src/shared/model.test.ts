@@ -273,10 +273,11 @@ test('îlot en barre : îlot seul par défaut, bord et hauteur bornés', () => {
   expect([old.layout, old.edge, old.height]).toEqual(['island', 'bottom', 56])
   const bar = parseSettings({ island: { layout: 'bar', edge: 'top', height: 500 } }).island
   expect([bar.layout, bar.edge, bar.height]).toEqual(['bar', 'top', 80])
-  expect(parseSettings({ island: { layout: 'dock', edge: 'left' } }).island).toMatchObject({
+  expect(parseSettings({ island: { layout: 'side', edge: 'left' } }).island).toMatchObject({
     layout: 'island',
     edge: 'bottom'
   })
+  expect(parseSettings({ island: { layout: 'dock' } }).island.layout).toBe('dock')
 })
 
 test('widget dans la barre : champ gardé et borné, abîmé → retiré', () => {

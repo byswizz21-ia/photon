@@ -35,7 +35,7 @@ import { addMirror, send, toggleWindow } from './window'
 import { syncWave } from './wave' // --- wave ---
 // --- bar ---
 import { parseBarPatch } from '../shared/bar'
-import { barMode, barWindowOn, islandDisplays } from './barLayout'
+import { barMode, barWindowOn, dockMode, islandDisplays } from './barLayout'
 import { syncGlass } from './islandGlass' // --- glass ---
 
 // Pilule + carte ouverte + ombres. La fenêtre reste à cette taille : seul son contenu s'anime.
@@ -228,7 +228,7 @@ async function tick(): Promise<void> {
       next: nextEvent(Date.now()),
       image: settings().image && `photon://images/${settings().image}`, // --- actions ---
       // --- bar ---
-      layout: barMode() ? 'bar' : 'island',
+      layout: dockMode() ? 'dock' : barMode() ? 'bar' : 'island',
       edge: settings().edge,
       height: settings().height,
       ...islandMusic(music && musicTrack, musicService)
