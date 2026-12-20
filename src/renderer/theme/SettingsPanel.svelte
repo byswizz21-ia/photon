@@ -75,6 +75,7 @@
 
   const px = (value: number): string => `${value} px`
   const percent = (value: number): string => `${Math.round(value * 100)} %`
+  const DOCK_TINT = '#0e0d14' // couleur proposée au premier réglage du verre du dock (Obsidienne)
   const fileName = (path: string): string => path.split(/[\\/]/).pop() ?? path
 
   const initial = app.theme.background
@@ -781,6 +782,19 @@
             (id) => patchIsland({ dockLook: id === 'drop' || id === 'horizon' ? id : 'obsidian' })
           )}
         </div>
+        <div class="row">
+          {@render picker('Couleur du verre', island.dockTint || DOCK_TINT, (dockTint) =>
+            patchIsland({ dockTint })
+          )}
+          {#if island.dockTint}
+            <button type="button" class="action" onclick={() => patchIsland({ dockTint: '' })}
+              >Celle du style</button
+            >
+          {/if}
+        </div>
+        {@render range('Opacité du verre', island.dockOpacity, 0, 1, 0.01, percent, (dockOpacity) =>
+          patchIsland({ dockOpacity, dockTint: island.dockTint || DOCK_TINT })
+        )}
       {/if}
       {#if island.layout !== 'island'}
         <div class="field">

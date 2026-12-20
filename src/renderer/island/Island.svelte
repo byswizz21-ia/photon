@@ -35,8 +35,11 @@
   import IslandLyric from './IslandLyric.svelte'
   import { islandMusic } from './music.svelte'
   import Bar from './Bar.svelte' // --- bar ---
+  import { barWidgets } from '../../shared/bar' // --- dock ---
+  import { app } from '../state.svelte' // --- dock ---
   import IslandAurora from './IslandAurora.svelte' // --- aurora ---
 
+  const MUSIC_TYPES = ['spotify', 'deezer', 'ytmusic', 'soundcloud'] // --- dock --- lecteurs
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
 
   // Activités sans icône à elles : icône selon leur origine (pop-ups système, src/shared/hud.ts).
@@ -100,10 +103,30 @@
     days === 0 ? "aujourd'hui" : days === 1 ? 'demain' : `dans ${days} jours`
 
   const music = $derived(view?.music ?? null)
-  const showMusic = $derived(view?.show.music === true && music?.playing === true)
-  const showTimer = $derived(view?.show.timer === true && (pomodoro || view.countdown) !== null)
+  // --- dock --- Barre ou dock : ce qu'un widget de la barre montre déjà, l'îlot ne le répète pas.
+  // Musique : seules les paroles restent dans l'îlot ; rien à montrer : l'îlot s'efface.
+  const inBar = $derived(
+    view && view.layout !== 'island' ? barWidgets(app.profile.widgets).map((w) => w.type) : []
+  )
+  const covered = $derived({
+    clock: inBar.includes('clock'),
+    music: inBar.some((type) => MUSIC_TYPES.includes(type)),
+    timer: inBar.includes('pomodoro')
+  })
+  const showMusic = $derived(
+    view?.show.music === true && music?.playing === true && (!covered.music || live.line !== '')
+  )
+  const showTimer = $derived(
+    view?.show.timer === true &&
+      ((!covered.timer && pomodoro !== null) || (pomodoro === null && view.countdown !== null))
+  )
   // Rien de coché (ou rien en cours) : l'heure, pour ne pas laisser une pilule vide.
-  const showClock = $derived(view?.show.clock === true || (!showMusic && !showTimer))
+  const showClock = $derived(
+    !covered.clock && (view?.show.clock === true || (!showMusic && !showTimer))
+  )
+  const blank = $derived(
+    view !== null && !view.activity && !view.image && !showClock && !showMusic && !showTimer
+  )
 
   function nextLabel(start: number, allDay: boolean): string {
     const today = new Date(now).toDateString() === new Date(start).toDateString()
@@ -170,7 +193,9 @@
     class:tinted={live.tinted}
     class:docked={bar}
     class:dock={view.layout === 'dock'}
+    class:blank
     data-look={view.layout === 'dock' ? view.dockLook : undefined}
+    style:--dock-tint-user={view.dockGlass || undefined}
     data-mode={view.mode}
     data-edge={view.edge}
     style:--bar-h="{view.height}px"
@@ -389,6 +414,12 @@
   .docked[data-edge='bottom'] .dot {
     top: auto;
     bottom: calc(var(--bar-h) / 2 - 6px);
+  }
+
+  /* --- dock --- Rien que les widgets ne montrent déjà : pas d'îlot (sa case se referme). */
+  .blank > .pill,
+  .blank > :global(.wave) {
+    display: none;
   }
 
   /* --- dock --- Îlot et carte glissés jusqu'à la case de l'îlot dans le dock (Bar.svelte). */

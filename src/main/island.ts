@@ -230,6 +230,9 @@ async function tick(): Promise<void> {
       // --- bar ---
       layout: dockMode() ? 'dock' : barMode() ? 'bar' : 'island',
       dockLook: settings().dockLook,
+      dockGlass: settings().dockTint
+        ? `color-mix(in srgb, ${settings().dockTint} ${Math.round(settings().dockOpacity * 100)}%, transparent)`
+        : '',
       edge: settings().edge,
       height: settings().height,
       ...islandMusic(music && musicTrack, musicService)

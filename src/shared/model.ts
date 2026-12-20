@@ -75,6 +75,8 @@ export interface IslandSettings {
   // (apps et widgets dedans)
   layout: 'island' | 'bar' | 'dock'
   dockLook: 'obsidian' | 'drop' | 'horizon' // look du dock : Obsidienne, Goutte, Horizon
+  dockTint: string // '#rrggbb' : couleur du verre du dock ; '' : celle du look
+  dockOpacity: number // 0..1, opacité de cette couleur (ignorée sans dockTint)
   edge: BarEdge // bord de la barre
   height: number // px, hauteur de la barre (BAR_HEIGHT)
   // --- glass ---
@@ -102,6 +104,8 @@ export const defaultIsland = (): IslandSettings => ({
   // --- bar ---
   layout: 'island',
   dockLook: 'obsidian',
+  dockTint: '',
+  dockOpacity: 0.35,
   edge: 'bottom',
   height: BAR_HEIGHT.default,
   // --- glass ---
@@ -146,6 +150,11 @@ function parseIsland(v: unknown): IslandSettings {
     // --- bar ---
     layout: oneOf(v.layout, ['island', 'bar', 'dock'], d.layout),
     dockLook: oneOf(v.dockLook, ['obsidian', 'drop', 'horizon'], d.dockLook),
+    dockTint: isHex(v.dockTint) ? v.dockTint : d.dockTint,
+    dockOpacity:
+      typeof v.dockOpacity === 'number' && Number.isFinite(v.dockOpacity)
+        ? Math.min(1, Math.max(0, v.dockOpacity))
+        : d.dockOpacity,
     edge: oneOf(v.edge, ['top', 'bottom'], d.edge),
     height: int(v.height, BAR_HEIGHT.min, BAR_HEIGHT.max, d.height),
     // --- glass ---

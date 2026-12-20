@@ -46,6 +46,7 @@ export interface IslandView {
   // --- bar ---
   layout: IslandSettings['layout']
   dockLook: IslandSettings['dockLook']
+  dockGlass: string // couleur du verre du dock (rgb avec opacité) ; '' : celle du look
   edge: IslandSettings['edge']
   height: number // px, hauteur de la barre
 }

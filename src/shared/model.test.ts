@@ -281,6 +281,9 @@ test('îlot en barre : îlot seul par défaut, bord et hauteur bornés', () => {
   expect(parseSettings({ island: {} }).island.dockLook).toBe('obsidian')
   expect(parseSettings({ island: { dockLook: 'horizon' } }).island.dockLook).toBe('horizon')
   expect(parseSettings({ island: { dockLook: 'neon' } }).island.dockLook).toBe('obsidian')
+  const glass = parseSettings({ island: { dockTint: '#102030', dockOpacity: 3 } }).island
+  expect([glass.dockTint, glass.dockOpacity]).toEqual(['#102030', 1])
+  expect(parseSettings({ island: { dockTint: 'red' } }).island.dockTint).toBe('')
 })
 
 test('widget dans la barre : champ gardé et borné, abîmé → retiré', () => {

@@ -49,6 +49,10 @@
     sans capsule. Trois styles au choix : **Obsidienne** (verre fumé, îlot en creux), **Goutte**
     (verre clair et bombé, îlot en goutte aux couleurs de la pochette), **Horizon** (ligne de
     lumière, grands chiffres). La barre de Windows reste en place, sauf si tu la remplaces.
+    Couleur et opacité du verre réglables (Réglages › Îlot). L'îlot ne répète pas ce que les
+    widgets montrent déjà : avec l'Horloge, pas d'heure ; avec un lecteur, seulement les paroles.
+  - **Lecteur de la barre et du dock** redessiné : pochette, titre qui défile s'il est long,
+    artiste et progression ; au survol, précédent, lecture et suivant prennent leur place.
 - **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur
   127.0.0.1, avec un jeton. `POST /notify` affiche une notification, `POST /tile` remplit le
   nouveau widget **Tuiles**. Exemple PowerShell prêt à copier.
