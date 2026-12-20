@@ -11,9 +11,15 @@
   survol, gros bouton lecture blanc.
 - **Docks Goutte et Horizon** : l'îlot et le lecteur ne font plus qu'une capsule pendant la
   musique (paroles à gauche, titre, artiste et pochette à droite).
+- La carte qui s'ouvre au survol de l'îlot du dock prend le verre du dock (même teinte, reflet
+  et liseré que le look choisi).
+- Barre et dock auto-masqués : sortie et rentrée plus douces, la barre attend un peu plus avant
+  de rentrer.
 
 ### Corrigé
 
+- Docks Goutte et Horizon sans couleur de verre choisie : le verre (flou, reflet, liseré)
+  disparaissait.
 - Les règles d'îlot par app acceptent les noms d'exe avec des caractères comme « ! » (osu!.exe).
 
 ## 1.6.0 · 20 décembre 2026

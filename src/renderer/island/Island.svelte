@@ -249,7 +249,7 @@
     class:merged
     class:blank
     data-look={view.layout === 'dock' ? view.dockLook : undefined}
-    style:--dock-tint-user={view.dockGlass || undefined}
+    style:--dock-tint-user={view.dockGlass ? `linear-gradient(${view.dockGlass} 0 0)` : undefined}
     data-mode={view.mode}
     data-edge={view.edge}
     style:--bar-h="{view.height}px"

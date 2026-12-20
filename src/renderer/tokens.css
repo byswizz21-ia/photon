@@ -434,7 +434,7 @@
 /* A · Obsidienne : verre fumé, îlot en creux, séparateur entre apps et îlot. */
 [data-look='obsidian'] {
   --dock-radius: 22px;
-  --dock-tint: rgb(14 13 20 / 0.34);
+  --dock-tint: linear-gradient(rgb(14 13 20 / 0.34) 0 0); /* image : comme Goutte et Horizon */
   --dock-sheen: linear-gradient(
     172deg,
     rgb(255 255 255 / 0.16),

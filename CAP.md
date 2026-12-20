@@ -30,7 +30,7 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 
 ## Journal
 
-- 2026-12-20 : dock v2 (design « Dock Photon 2 ») : DockViz.svelte, lecteur Obsidienne restylé, îlot fusionné Goutte/Horizon, pochette de l'îlot en 80 px, noms d'exe avec « ! » acceptés, dev:test ne ré-affiche plus la barre de Windows → tester sur la vraie musique, puis 1.7.0.
+- 2026-12-20 : dock v2 (design « Dock Photon 2 ») : DockViz.svelte, lecteur Obsidienne restylé, carte du survol en verre du dock, auto-masquage plus doux, verre Goutte/Horizon réparé, îlot fusionné Goutte/Horizon, pochette de l'îlot en 80 px, noms d'exe avec « ! » acceptés, dev:test ne ré-affiche plus la barre de Windows → tester sur la vraie musique, puis 1.7.0.
 - 2026-12-20 : version 1.6.0 (fusion de integration dans main, tag v1.6.0, dist installé chez Hugo) → branche de l'assistant.
 - 2026-12-20 : auto-masquage de la barre et du dock (Island.svelte, réglage `autoHide`, zones de travail recalculées quand la barre change) → fusion dans main et version 1.6.0.
 - 2026-12-20 : flèche des icônes cachées (src/main/notifyArea.cs/.ts, TrayButton.svelte), Maj+clic = nouvelle fenêtre → Hugo teste clics gauche/droit sur Lightshot, Wallpaper Engine.

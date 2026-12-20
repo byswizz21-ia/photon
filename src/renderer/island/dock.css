@@ -3,15 +3,26 @@
    (Island.svelte) ; valeurs : tokens --dock-* (tokens.css). Les sélecteurs sont longs exprès :
    ils passent devant les styles des composants (Bar, AppsStrip, BarCapsule, Island). */
 
-/* --- Verre : les couches de glass.css, réglées par look --- */
-[data-look] .strip.dock {
-  --island-glass-fill: var(--dock-tint-user, var(--dock-tint)); /* Réglages › Couleur du verre */
+/* --- Verre : les couches de glass.css, réglées par look. Teinte en image (couche « tone ») :
+   celle des looks est un dégradé, qu'une couleur (--island-glass-fill) ne peut pas porter. --- */
+[data-look] .strip.dock,
+.stage.dock[data-look] > .card.glass-surface {
+  --island-glass-fill: transparent;
+  --island-glass-tone: var(--dock-tint-user, var(--dock-tint)); /* Réglages › Couleur du verre */
   --island-glass-sheen: var(--dock-sheen);
   --island-glass-edge: var(--dock-edge);
   --island-glass-rim: var(--dock-rim);
   --island-glass-shadow: var(--dock-shadow);
+}
+
+[data-look] .strip.dock {
   gap: 12px;
   border-radius: var(--dock-radius);
+}
+
+/* Carte du survol de l'îlot : même verre que le dock, coins à peine plus serrés. */
+.stage.dock[data-look] > .card.glass-surface {
+  border-radius: min(var(--dock-radius), 24px);
 }
 
 /* Contenu au-dessus du reflet et de la ligne d'horizon. */
