@@ -57,8 +57,8 @@
     - Repère sous chaque app ouverte (trait), plus long et lumineux sous celle au premier plan.
     - Widgets redimensionnables dans le dock (Modifier › poignée à gauche ; double-clic : largeur
       du contenu), l'image comprise.
-    - Clic droit sur une app : épingler ou détacher, nouvelle fenêtre, fermer ses fenêtres. Une
-      app avec plusieurs fenêtres affiche leur nombre en pastille.
+    - Clic droit sur une app : épingler ou détacher, nouvelle fenêtre (aussi Maj+clic ou clic
+      milieu), fermer ses fenêtres. Une app avec plusieurs fenêtres affiche leur nombre en pastille.
   - **Mélangeur** : un clic sur le volume de la barre ou du dock ouvre le mélangeur (volume
     général, sortie audio, volume de chaque app).
   - **Lecteur de la barre et du dock** redessiné : pochette, titre qui défile s'il est long,

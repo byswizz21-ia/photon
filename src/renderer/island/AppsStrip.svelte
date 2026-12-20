@@ -1,9 +1,9 @@
 <script lang="ts">
   // Apps de la barre de Photon : épinglées puis ouvertes, regroupées par app (src/main/taskbar.ts).
   // Point sous l'icône : app ouverte ; trait d'accent : au premier plan. Clic : lancer, passer à la
-  // fenêtre, ou la réduire si elle est déjà devant ; clic milieu : nouvelle instance ; clic droit :
-  // menu (épingler, nouvelle fenêtre, fermer). Plusieurs fenêtres : leur nombre en pastille. Survol :
-  // nom de l'app et liste de ses fenêtres (clic sur une ligne = cette fenêtre).
+  // fenêtre, ou la réduire si elle est déjà devant ; clic milieu ou Maj+clic : nouvelle instance ;
+  // clic droit : menu (épingler, nouvelle fenêtre, fermer). Plusieurs fenêtres : leur nombre en
+  // pastille. Survol : nom de l'app et liste de ses fenêtres (clic sur une ligne = cette fenêtre).
   // La classe `tb` dit à l'îlot de capter la souris ici sans ouvrir sa carte.
   import type { TaskbarApp } from '../../shared/taskbar'
 
@@ -33,7 +33,7 @@
   }
 
   function click(app: TaskbarApp, event: MouseEvent): void {
-    if (event.button === 0) window.island.taskbarClick(app.id, false)
+    if (event.button === 0) window.island.taskbarClick(app.id, event.shiftKey)
     else if (event.button === 1) window.island.taskbarClick(app.id, true)
   }
 
