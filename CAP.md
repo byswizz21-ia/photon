@@ -7,7 +7,8 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 Fait : v1.6.0 publiée le 20/12 (îlot, barre, dock, barre des tâches de Photon)
 Fait : dock v2 (visualiseur Obsidienne, lecteur éclairé, capsule îlot + lecteur pour Goutte et Horizon, carte du survol en verre du dock) et compagnon V0 fusionnés dans main
 À tester à la main : compagnon (saut vers la fenêtre active, menu clic droit), visualiseur sur la vraie musique, clic paroles
-Prochaine étape : version 1.7.0 (installée chez Hugo, release GitHub après son test)
+Fait : version 1.7.0 dans main, installée chez Hugo
+Prochaine étape : tag v1.7.0 et release GitHub après le test de Hugo
 Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, gardé en local : le repo est public)
 
 ## Décisions
@@ -30,6 +31,7 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 
 ## Journal
 
+- 2026-12-20 : version 1.7.0 (fusion de `island-dock` et `companion` dans main, dist installé chez Hugo) → Hugo teste le compagnon et le dock v2, puis tag v1.7.0 et release GitHub.
 - 2026-12-20 : dock v2 (design « Dock Photon 2 ») : DockViz.svelte, lecteur Obsidienne restylé, carte du survol en verre du dock, auto-masquage plus doux, verre Goutte/Horizon réparé, îlot fusionné Goutte/Horizon, pochette de l'îlot en 80 px, noms d'exe avec « ! » acceptés, dev:test ne ré-affiche plus la barre de Windows → tester sur la vraie musique, puis 1.7.0.
 - 2026-12-20 : compagnon V0 (branche `companion` : windows.cs, main/companion.ts, renderer/companion/ body+draw+emotions, Réglages › Compagnon, 9 tests) ; vu posé sur une fenêtre et lancé à la souris, ~0,2 % CPU au repos → Hugo teste (saut vers la fenêtre active, menu clic droit), puis 1.7.0.
 - 2026-12-20 : version 1.6.0 (fusion de integration dans main, tag v1.6.0, dist installé chez Hugo) → branche de l'assistant.
