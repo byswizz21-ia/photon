@@ -38,6 +38,7 @@
   import { barWidgets } from '../../shared/bar' // --- dock ---
   import { app } from '../state.svelte' // --- dock ---
   import IslandAurora from './IslandAurora.svelte' // --- aurora ---
+  import DockDecor from './DockDecor.svelte' // --- dock ---
 
   const MUSIC_TYPES = ['spotify', 'deezer', 'ytmusic', 'soundcloud'] // --- dock --- lecteurs
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
@@ -205,9 +206,13 @@
       <button type="button" class="dot hit" aria-label="Ouvrir Photon" onclick={window.island.open}
       ></button>
     {:else}
-      <IslandWave notch={view.shape === 'notch'} edge={bar ? view.edge : 'top'} />
+      <!-- Dock : pas d'onde qui bombe hors du verre, le décor est dans l'îlot (DockDecor). -->
+      {#if view.layout !== 'dock'}
+        <IslandWave notch={view.shape === 'notch'} edge={bar ? view.edge : 'top'} />
+      {/if}
       <button type="button" class="pill hit glass-surface" use:glass onclick={window.island.open}>
         <IslandAurora colors={live.palette} still={view.still} />
+        {#if view.layout === 'dock' && music?.playing}<DockDecor still={view.still} />{/if}
         {#if view.activity}
           {@const a = view.activity}
           <span class="activity" data-kind={a.kind}>

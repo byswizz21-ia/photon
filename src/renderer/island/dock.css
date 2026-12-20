@@ -182,3 +182,28 @@
 [data-look='horizon'] .strip.dock .tb .app .mark {
   bottom: calc((var(--dock-app) - var(--bar-h)) / 2); /* posé sur la ligne d'horizon */
 }
+
+/* --- Musique en cours : l'îlot porte les paroles, assez large pour une ligne --- */
+.stage.dock.tinted[data-look] > .pill.hit.glass-surface {
+  min-width: 240px;
+  justify-content: center;
+}
+
+/* Goutte : l'îlot et le lecteur qui le suit (premier widget) ne font qu'une goutte colorée. */
+.stage.dock.tinted[data-look='drop']:has(.widgets > .cap:first-child .ring)
+  > .pill.hit.glass-surface {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+  background: var(--dock-drop-left);
+  box-shadow: var(--dock-drop-shadow);
+}
+
+.stage.dock.tinted[data-look='drop'] .strip.dock .right:has(> .widgets > .cap:first-child .ring) {
+  margin-left: -12px; /* colle le lecteur à l'îlot (écart de la grille du dock) */
+}
+
+.stage.dock.tinted[data-look='drop'] .strip.dock .widgets > .cap:first-child:has(.ring) {
+  margin-right: 14px;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--dock-drop-right);
+  box-shadow: var(--dock-drop-shadow);
+}

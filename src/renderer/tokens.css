@@ -360,6 +360,7 @@
   --dur-swap: 420ms; /* lecteurs : titre qui change, cœur qui saute */
   --dur-burst: 560ms; /* lecteurs : éclats autour du cœur */
   --dur-lyrics: 600ms; /* lecteurs : défilement des paroles */
+  --dur-wave: 3.6s; /* dock : vagues qui glissent sous les paroles */
   --dur-marquee: 12s; /* lecteur de la barre : un aller du titre qui défile */
   --dur-tint: 1.6s; /* verre teinté par la musique : passage d'une teinte à l'autre */
   --dur-aurora: 14s; /* îlot : dérive des taches de couleur de la pochette (aller simple) */
@@ -498,6 +499,19 @@
     inset 0 1px 1px rgb(255 255 255 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.16),
     inset 0 -5px 10px -5px rgb(255 255 255 / 0.5), 0 8px 20px -10px rgb(0 0 0 / 0.6);
   --dock-mark-active-w: 14px;
+  /* Îlot + lecteur en une goutte : moitié gauche (îlot), moitié droite (lecteur). */
+  --dock-drop-left: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--dock-art-4) 80%, transparent),
+    color-mix(in srgb, var(--dock-art-2) 82%, transparent)
+  );
+  --dock-drop-right: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--dock-art-2) 82%, transparent),
+    color-mix(in srgb, var(--dock-art-1) 86%, transparent)
+  );
+  --dock-drop-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.6), inset 0 -5px 10px -5px rgb(255 255 255 / 0.5);
   --dock-app-halo: radial-gradient(
     closest-side,
     rgb(255 255 255 / 0.62),

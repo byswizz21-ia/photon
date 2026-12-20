@@ -11,17 +11,22 @@ export interface IslandLyrics {
 
 // Chercher des paroles envoie titre et artiste à LRCLIB. « auto » : seulement si un widget du
 // service qui joue les affiche déjà (même règle que src/renderer/lib/music/MusicWidget.svelte :
-// réglage du widget, ou design « Adapté » de Spotify tant qu'il n'y a pas touché).
+// réglage du widget, ou design « Adapté » de Spotify tant qu'il n'y a pas touché), ou si son
+// lecteur est dans la barre ou le dock : l'îlot y tient lieu de paroles (sauf paroles coupées).
 export function islandLyricsOn(
   setting: IslandSettings['lyrics'],
   service: MusicService | null,
-  widgets: readonly Pick<WidgetInstance, 'type' | 'settings'>[]
+  widgets: readonly (Pick<WidgetInstance, 'type' | 'settings'> &
+    Pick<Partial<WidgetInstance>, 'bar'>)[]
 ): boolean {
   if (setting !== 'auto') return setting === 'on'
   return widgets.some((widget) => {
     if (!service || widget.type !== service) return false
     const { lyrics, design } = widget.settings
-    return lyrics === 'on' || (lyrics !== 'off' && service === 'spotify' && design === 'custom')
+    if (lyrics === 'off') return false
+    return (
+      lyrics === 'on' || widget.bar !== undefined || (service === 'spotify' && design === 'custom')
+    )
   })
 }
 

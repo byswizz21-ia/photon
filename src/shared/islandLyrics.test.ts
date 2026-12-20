@@ -41,6 +41,14 @@ test('paroles : coupées, activées, ou comme les widgets du service qui joue', 
     islandLyricsOn('auto', 'deezer', [{ type: 'deezer', settings: { design: 'custom' } }])
   ).toBe(false)
   expect(islandLyricsOn('auto', 'deezer', [spotify({ lyrics: 'on' })])).toBe(false)
+  // Lecteur dans la barre ou le dock : l'îlot porte les paroles, sauf paroles coupées.
+  const inBar = { order: 0, width: 230 }
+  expect(islandLyricsOn('auto', 'deezer', [{ type: 'deezer', settings: {}, bar: inBar }])).toBe(
+    true
+  )
+  expect(
+    islandLyricsOn('auto', 'deezer', [{ type: 'deezer', settings: { lyrics: 'off' }, bar: inBar }])
+  ).toBe(false)
 })
 
 test('réglages musique de l’îlot : teinte activée, paroles « auto » par défaut', () => {

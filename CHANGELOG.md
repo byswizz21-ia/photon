@@ -51,6 +51,9 @@
     lumière, grands chiffres). La barre de Windows reste en place, sauf si tu la remplaces.
     Couleur et opacité du verre réglables (Réglages › Îlot). L'îlot ne répète pas ce que les
     widgets montrent déjà : avec l'Horloge, pas d'heure ; avec un lecteur, seulement les paroles.
+    En musique, l'îlot du dock porte les paroles (même en « auto » quand le lecteur est dans le
+    dock) avec son décor : vagues aux couleurs de la pochette (Obsidienne), îlot et lecteur fondus
+    en une seule goutte (Goutte), égaliseur (Horizon).
   - **Lecteur de la barre et du dock** redessiné : pochette, titre qui défile s'il est long,
     artiste et progression ; au survol, précédent, lecture et suivant prennent leur place.
 - **Point d'entrée local** (Réglages, désactivé par défaut) : tes scripts parlent à Photon sur
