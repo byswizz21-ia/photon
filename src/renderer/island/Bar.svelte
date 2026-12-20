@@ -10,6 +10,7 @@
   import type { TaskbarApp } from '../../shared/taskbar' // --- taskbar ---
   import AppsStrip from './AppsStrip.svelte' // --- taskbar ---
   import StartButton from './StartButton.svelte' // --- taskbar ---
+  import TrayButton from './TrayButton.svelte' // --- taskbar ---
   import PhotonButton from './PhotonButton.svelte' // --- dock ---
   import CheckIcon from 'phosphor-svelte/lib/CheckIcon'
   import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon'
@@ -300,6 +301,7 @@
   </div>
   {#if dock}<div class="slot" bind:this={slot} aria-hidden="true"></div>{/if}
   <div class="right">
+    <TrayButton below={edge === 'top'} />
     <div class="widgets" bind:this={zone}>
       {#each items as item (item.id)}
         {@const widget = item.widget!}

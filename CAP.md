@@ -15,6 +15,7 @@ Fait : toutes les branches poussées sur GitHub le 14/12 (repo public, pas de re
 
 ## Décisions
 
+- 2026-12-20 : zone de notification refaite comme RetroBar/Cairo : fenêtre « Shell_TrayWnd » (titre « PhotonTray ») devant celle d'explorer.exe, chaque message retransmis à explorer.exe (rien perdu si Photon s'arrête) ; seulement quand Photon remplace la barre de Windows (barre cachée : son UI Automation ne montre plus rien)
 - 2026-12-20 : les 3 directions Claude Design du dock gardées en réglage `island.dockLook` (Obsidienne par défaut) au lieu d'en choisir une (Hugo les aime toutes)
 - 2026-12-20 : dock flottant (layout `dock`, branche `island-dock`) inspiré de Lucent Obsidian ; style à refaire par Claude Design (prompt : `claude-design-dock/PROMPT.md` à la racine de ergo-app, non versionné)
 - 2026-12-11 : cocher « Remplacer la barre des tâches » active l'îlot ET le mode barre (Démarrer et apps vivent dans la barre), barre calée sur le bord de l'écran entier
@@ -28,6 +29,7 @@ Fait : toutes les branches poussées sur GitHub le 14/12 (repo public, pas de re
 
 ## Journal
 
+- 2026-12-20 : flèche des icônes cachées (src/main/notifyArea.cs/.ts, TrayButton.svelte), Maj+clic = nouvelle fenêtre → Hugo teste clics gauche/droit sur Lightshot, Wallpaper Engine.
 - 2026-12-20 : dock : repères d'apps plus visibles, mélangeur au clic sur le volume (BarVolume), largeur des widgets dans le dock (`bar.dock`) ; clic droit sur une app (épingler, nouvelle fenêtre, fermer) et pastille du nombre de fenêtres → Hugo teste hors jeu (osu! en plein écran cachait le dock).
 - 2026-12-20 : dock en 3 styles (dock.css, tokens --dock-*, PhotonButton, widgets sans capsule) → Hugo teste en vrai avec de la musique, puis fusion de `island-dock` dans `integration`.
 - 2026-12-20 : mode Dock (pilule flottante centrée : apps, îlot, widgets), branche `island-dock` depuis `integration` → design Claude Design (verre translucide, widgets sans capsules, bouton Photon), puis l'implémenter.

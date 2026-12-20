@@ -3,6 +3,7 @@ import {
   groupApps,
   isTaskbarWindow,
   parseTaskbar,
+  parseTrayList,
   parseWindowList,
   workAreaWith,
   type RawWindow
@@ -116,4 +117,27 @@ test('zone de travail : écran moins les barres collées au bord haut ou bas', (
   expect(workAreaWith(monitor, [{ x: 0, y: 0, width: 1920, height: 56 }])).toEqual(monitor)
   expect(workAreaWith(monitor, [{ x: 2000, y: 400, width: 500, height: 56 }])).toEqual(monitor)
   expect(workAreaWith(monitor, [{ x: 1920, y: -204, width: 2560, height: 1000 }])).toEqual(monitor)
+})
+
+test('zone de notification : garde les icônes visibles et bien formées', () => {
+  const ok = {
+    id: 'a',
+    tip: 'Lightshot',
+    icon: '',
+    hidden: false,
+    owner: 42,
+    uid: 1,
+    cb: 1024,
+    v: 4
+  }
+  const raw = JSON.stringify([
+    ok,
+    { ...ok, id: 'b', hidden: true },
+    { ...ok, id: 'c', uid: -1 },
+    { ...ok, id: 'd', cb: '1' },
+    null
+  ])
+  expect(parseTrayList(raw)).toEqual([ok])
+  expect(parseTrayList('null')).toBeNull()
+  expect(parseTrayList('{')).toBeNull()
 })

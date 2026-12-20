@@ -33,6 +33,7 @@ import { isIslandSender, sendIslands } from './island'
 import { nativeTool } from './native'
 import { fileIcon, launch } from './system'
 import source from './taskbar.cs?raw'
+import { startTray, syncTray } from './notifyArea'
 
 const RESCUE = 'Control+Alt+Shift+R'
 const WAIT_MS = 25_000 // attente d'un changement par tour (l'outil répond null au bout)
@@ -66,6 +67,7 @@ const delay = (ms: number): Promise<void> => new Promise((done) => setTimeout(do
 
 export function startTaskbar(win: BrowserWindow, next: typeof actions): void {
   actions = next
+  startTray()
   const restore = (): void => void (hidden && showBar())
   app.on('before-quit', restore)
   app.on('will-quit', restore)
@@ -101,6 +103,7 @@ export function syncTaskbar(): void {
   } else if (globalShortcut.isRegistered(RESCUE)) globalShortcut.unregister(RESCUE)
   if (hiding() !== hidden) void apply()
   if (wanted() && !looping) void loop()
+  syncTray(replacing()) // barre de Windows remplacée : sa zone de notification aussi
   void publish()
 }
 

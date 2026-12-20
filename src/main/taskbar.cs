@@ -303,11 +303,16 @@ namespace Photon {
 
     // --- Barre de Windows ---
 
+    // Barres de Windows. Pas « PhotonTray » : la zone de notification de Photon (src/main/notifyArea.cs)
+    // a la même classe, elle n'est jamais cachée ni remontrée.
     static bool IsTray(IntPtr hwnd) {
       var cls = new StringBuilder(64);
       GetClassName(hwnd, cls, 64);
       string c = cls.ToString();
-      return c == "Shell_TrayWnd" || c == "Shell_SecondaryTrayWnd";
+      if (c != "Shell_TrayWnd" && c != "Shell_SecondaryTrayWnd") return false;
+      var title = new StringBuilder(16);
+      GetWindowText(hwnd, title, 16);
+      return title.ToString() != "PhotonTray";
     }
 
     static List<IntPtr> Trays() {
@@ -385,7 +390,7 @@ namespace Photon {
     static List<IntPtr> AllTrays() {
       var all = new HashSet<IntPtr>(Trays());
       all.UnionWith(hiddenTrays);
-      IntPtr main = FindWindow("Shell_TrayWnd", null);
+      IntPtr main = FindWindow("Shell_TrayWnd", "");
       if (main != IntPtr.Zero) all.Add(main);
       return new List<IntPtr>(all);
     }
@@ -414,7 +419,7 @@ namespace Photon {
         StopGuard();
         // explorer.exe recalcule la zone de travail avec sa barre (et prévient tout le monde).
         IntPtr result;
-        IntPtr main = FindWindow("Shell_TrayWnd", null);
+        IntPtr main = FindWindow("Shell_TrayWnd", "");
         if (main != IntPtr.Zero)
           SendMessageTimeout(main, WM_SETTINGCHANGE, new IntPtr(SPI_SETWORKAREA), IntPtr.Zero, SMTO_ABORTIFHUNG, 1000, out result);
         Thread.Sleep(250);
@@ -494,6 +499,7 @@ public static class PhotonGuard {
   [DllImport(""user32.dll"")] static extern bool EnumWindows(EnumProc p, IntPtr l);
   [DllImport(""user32.dll"", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
   [DllImport(""user32.dll"", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string t);
+  [DllImport(""user32.dll"", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
   [DllImport(""user32.dll"")] static extern bool IsWindowVisible(IntPtr h);
   [DllImport(""user32.dll"")] static extern bool ShowWindow(IntPtr h, int c);
   [DllImport(""kernel32.dll"")] static extern IntPtr OpenProcess(int a, bool i, uint pid);
@@ -502,10 +508,11 @@ public static class PhotonGuard {
     bool hidden = false;
     EnumWindows((h, l) => {
       var s = new StringBuilder(64); GetClassName(h, s, 64); string c = s.ToString();
-      if ((c == ""Shell_TrayWnd"" || c == ""Shell_SecondaryTrayWnd"") && !IsWindowVisible(h)) { hidden = true; ShowWindow(h, 8); }
+      var t = new StringBuilder(16); GetWindowText(h, t, 16);
+      if ((c == ""Shell_TrayWnd"" || c == ""Shell_SecondaryTrayWnd"") && t.ToString() != ""PhotonTray"" && !IsWindowVisible(h)) { hidden = true; ShowWindow(h, 8); }
       return true;
     }, IntPtr.Zero);
-    IntPtr main = FindWindow(""Shell_TrayWnd"", null);
+    IntPtr main = FindWindow(""Shell_TrayWnd"", """");
     if (main != IntPtr.Zero && !IsWindowVisible(main)) { hidden = true; ShowWindow(main, 8); }
     return hidden;
   }
@@ -516,7 +523,7 @@ public static class PhotonGuard {
     if (!ShowAll()) return;
     for (int i = 0; i < 5 && ShowAll(); i++) Thread.Sleep(200);
     Thread.Sleep(250);
-    IntPtr main = FindWindow(""Shell_TrayWnd"", null);
+    IntPtr main = FindWindow(""Shell_TrayWnd"", """");
     if (main == IntPtr.Zero) return;
     ShowWindow(main, 0); Thread.Sleep(150); ShowWindow(main, 8);
   }

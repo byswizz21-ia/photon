@@ -37,7 +37,10 @@ const island: IslandApi = {
   taskbarWindow: (hwnd) => ipcRenderer.send('island:tb-window', hwnd),
   taskbarStart: () => ipcRenderer.send('island:tb-start'),
   taskbarMenu: () => ipcRenderer.send('island:tb-menu'),
-  taskbarAppMenu: (id) => ipcRenderer.send('island:tb-app-menu', id)
+  taskbarAppMenu: (id) => ipcRenderer.send('island:tb-app-menu', id),
+  tray: () => ipcRenderer.invoke('island:tray'),
+  onTray: listen('island:tray'),
+  trayClick: (id, button) => ipcRenderer.send('island:tray-click', id, button)
 }
 
 contextBridge.exposeInMainWorld('island', island)

@@ -168,3 +168,47 @@ export function workAreaWith(monitor: Box, bars: Box[], slack = 2): Box {
   if (bottom - top < monitor.height / 2) return { ...monitor } // barre absurde : rien de réservé
   return { x: monitor.x, y: top, width: monitor.width, height: bottom - top }
 }
+
+// --- Zone de notification (src/main/notifyArea.ts) ---
+
+export interface TrayIcon {
+  id: string // GUID de l'icône, sinon « fenêtre:numéro »
+  tip: string // info-bulle (première ligne = nom de l'app)
+  icon: string // data URL, '' : pas d'image
+}
+
+export interface RawTrayIcon {
+  id: string
+  tip: string
+  icon: string // 32×32 BGRA prémultiplié, base64 (src/main/notifyArea.cs)
+  hidden: boolean
+  owner: number // fenêtre de l'app, numéro, message de rappel, version : de quoi cliquer
+  uid: number
+  cb: number
+  v: number
+}
+
+const isUint = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0
+
+// Réponse de « next » (non fiable) → icônes visibles, ou null si illisible.
+export function parseTrayList(raw: string | null): RawTrayIcon[] | null {
+  try {
+    const v: unknown = JSON.parse(raw ?? 'null')
+    if (!Array.isArray(v)) return null
+    return v.filter(
+      (i): i is RawTrayIcon =>
+        typeof i === 'object' &&
+        i !== null &&
+        typeof i.id === 'string' &&
+        typeof i.tip === 'string' &&
+        typeof i.icon === 'string' &&
+        Number.isSafeInteger(i.owner) &&
+        isUint(i.uid) &&
+        isUint(i.cb) &&
+        isUint(i.v) &&
+        i.hidden !== true
+    )
+  } catch {
+    return null
+  }
+}

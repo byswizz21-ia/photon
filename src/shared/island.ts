@@ -5,7 +5,7 @@ import type { IslandLyrics } from './islandLyrics'
 import type { IslandRule, IslandSettings } from './model'
 import type { IslandWave } from './wave' // --- wave ---
 import type { GlassPlace } from './glass' // --- glass ---
-import type { TaskbarApp } from './taskbar' // --- taskbar ---
+import type { TaskbarApp, TrayIcon } from './taskbar' // --- taskbar ---
 
 // Activité affichée un moment dans l'îlot par une autre fonction de Photon (HUD, alertes…).
 export interface IslandActivity {
@@ -79,6 +79,9 @@ export interface IslandApi {
   taskbarStart(): void // menu Démarrer de Windows
   taskbarMenu(): void // clic droit sur Démarrer : menu de Photon
   taskbarAppMenu(id: string): void // clic droit sur une app : épingler, nouvelle fenêtre, fermer
+  tray(): Promise<TrayIcon[] | null> // zone de notification ; null : barre de Windows gardée
+  onTray(callback: (icons: TrayIcon[] | null) => void): () => void
+  trayClick(id: string, button: 'left' | 'right' | 'double'): void // transmis à l'app
 }
 
 declare global {
