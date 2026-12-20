@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { sourceCrop } from './glass'
+import { brightness, LIGHT_BACKDROP, sourceCrop } from './glass'
 
 const display = { width: 1920, height: 1080 }
 
@@ -32,4 +32,16 @@ test('zone qui dépasse de l’écran : bornée, décalée dans la destination',
 
 test('zone hors de l’image : rien', () => {
   expect(sourceCrop(display, display, { x: 2000, y: 0, width: 50, height: 50 }, false)).toBeNull()
+})
+
+// Pixels RGBA opaques, une couleur par pixel.
+const rgba = (colors: number[][]): number[] => colors.flatMap((c) => [...c, 255])
+
+test('clarté du fond : blanc 1, noir 0, moitié-moitié au milieu', () => {
+  expect(brightness(rgba(Array(64).fill([255, 255, 255])))).toBeCloseTo(1)
+  expect(brightness(rgba(Array(64).fill([0, 0, 0])))).toBe(0)
+  expect(brightness([])).toBe(0)
+  const stripes = Array.from({ length: 32 }, (_, i) => (i % 2 ? [0, 0, 0] : [255, 255, 255]))
+  expect(brightness(rgba(stripes), 1)).toBeCloseTo(0.5)
+  expect(brightness(rgba(Array(64).fill([240, 236, 228])))).toBeGreaterThan(LIGHT_BACKDROP)
 })

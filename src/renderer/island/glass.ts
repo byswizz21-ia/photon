@@ -4,7 +4,7 @@
 // lui donne sa position dans la fenêtre (--glass-x, --glass-y). Image au quart de la résolution,
 // redessinée seulement quand la fenêtre bouge, quand le fond d'écran change, ou 4 fois par
 // seconde en mode live (fenêtre visible seulement).
-import { sourceCrop, type GlassPlace } from '../../shared/glass'
+import { brightness, LIGHT_BACKDROP, sourceCrop, type GlassPlace } from '../../shared/glass'
 
 const SCALE = 0.25 // le flou efface les détails : un quart des pixels suffit
 const MARGIN = 64 // DIP lus autour de la fenêtre : le flou des bords prend la vraie couleur voisine
@@ -39,17 +39,21 @@ function paint(source: Source | null): void {
   if (!place || !area || !source || !crop) {
     if (painted) root.style.removeProperty(BACKDROP) // repli : verre plein (glass.css)
     painted = ''
+    delete root.dataset.backdrop
     return
   }
   sharp.width = Math.ceil(area.width * SCALE)
   sharp.height = Math.ceil(area.height * SCALE)
-  const s = sharp.getContext('2d')
+  const s = sharp.getContext('2d', { willReadFrequently: true })
   const b = blurred.getContext('2d')
   if (!s || !b) return
   const { sx, sy, sw, sh, dx, dy, dw, dh } = crop
   // Étirée sur toute la zone d'abord : un bord d'écran (îlot collé en haut) reste coloré au flou.
   s.drawImage(source.image, sx, sy, sw, sh, 0, 0, sharp.width, sharp.height)
   s.drawImage(source.image, sx, sy, sw, sh, dx * SCALE, dy * SCALE, dw * SCALE, dh * SCALE)
+  // Fond clair ou sombre derrière la fenêtre : verre et texte du dock s'y adaptent (tokens.css).
+  const { data } = s.getImageData(0, 0, sharp.width, sharp.height)
+  root.dataset.backdrop = brightness(data) > LIGHT_BACKDROP ? 'light' : 'dark'
   blurred.width = Math.ceil(place.window.width * SCALE)
   blurred.height = Math.ceil(place.window.height * SCALE)
   b.filter = getComputedStyle(root).getPropertyValue('--island-glass-filter').trim() || 'none'

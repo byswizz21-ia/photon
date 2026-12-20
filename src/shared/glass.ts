@@ -60,3 +60,17 @@ export function sourceCrop(
     dh: bottom - top
   }
 }
+
+// Fond derrière la fenêtre plus clair que ça (luminance moyenne, 0 à 1) : « clair » (tokens.css).
+export const LIGHT_BACKDROP = 0.6
+
+// Luminance moyenne (0 à 1) de pixels RGBA, un pixel sur `step` : l'image est déjà réduite.
+export function brightness(data: ArrayLike<number>, step = 16): number {
+  let sum = 0
+  let count = 0
+  for (let i = 0; i + 2 < data.length; i += 4 * step) {
+    sum += (0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!) / 255
+    count++
+  }
+  return count ? sum / count : 0
+}

@@ -508,6 +508,40 @@
     linear-gradient(rgb(6 4 12 / 0.34) 0 0);
 }
 
+/* Fond d'écran clair derrière le dock (data-backdrop, island/glass.ts) : comme la maquette, verre
+   fumé en produit (Obsidienne, Horizon) ; Goutte reste claire et passe au texte sombre. Une couleur du
+   verre choisie dans les réglages (--dock-tint-user) garde le mélange normal. */
+[data-backdrop='light'] [data-look='obsidian']:not([style*='--dock-tint-user']) {
+  --dock-tint: linear-gradient(rgb(116 108 132) 0 0);
+  --dock-tint-blend: multiply;
+}
+
+[data-backdrop='light'] [data-look='horizon']:not([style*='--dock-tint-user']) {
+  --dock-tint: linear-gradient(180deg, rgb(134 116 168), rgb(84 66 124));
+  --dock-tint-blend: multiply;
+}
+
+[data-backdrop='light'] [data-look='drop'] {
+  --dock-tint: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.1));
+  --dock-sheen: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.46),
+    rgb(255 255 255 / 0) 48%,
+    rgb(255 255 255 / 0.18)
+  );
+  --dock-shadow: 0 22px 40px -20px rgb(70 50 90 / 0.55), 0 3px 10px -4px rgb(70 50 90 / 0.28);
+  --island-glass-text-shadow: none;
+}
+
+/* Texte sombre sur la Goutte claire, sauf dans l'îlot (posé sur les couleurs de la pochette). */
+[data-backdrop='light'] [data-look='drop'] .strip.dock {
+  --text: #14151c;
+  --text-muted: #3d3f4c;
+  --accent: #1a5f9e;
+  --dock-mark: #14151c;
+  --dock-mark-active: #1f78c4;
+}
+
 /* B · Goutte : verre clair et bombé, îlot en goutte aux couleurs de la pochette. */
 [data-look='drop'] {
   --dock-radius: var(--radius-pill);

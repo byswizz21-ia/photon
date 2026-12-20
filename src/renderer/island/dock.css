@@ -15,6 +15,13 @@
   --island-glass-shadow: var(--dock-shadow);
 }
 
+/* Fumée en « produit » sur fond clair (Obsidienne, Horizon) : le verre reste sombre et coloré au lieu
+   de virer au gris. Ordre des couches : glass.css. La carte du survol partage la teinte. */
+[data-look] .strip.dock,
+.stage.dock[data-look] > .card.glass-surface {
+  background-blend-mode: normal, normal, var(--dock-tint-blend, normal), normal, normal, normal;
+}
+
 [data-look] .strip.dock {
   gap: 12px;
   border-radius: var(--dock-radius);
