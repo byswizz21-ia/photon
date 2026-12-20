@@ -199,7 +199,7 @@ function createLayer(id: number, area: Bounds): Layer {
   win.setAlwaysOnTop(true, 'screen-saver') // au-dessus d'une fenêtre plein écran
   win.setIgnoreMouseEvents(true, { forward: true })
   win.webContents.on('will-navigate', (event) => event.preventDefault())
-  win.on('blur', () => setTimeout(() => lostFocus(layer), 0))
+  win.on('blur', () => setTimeout(() => lostFocus(layer) && clickedAway?.(), 0))
   // Dev : la console du calque (relevé des images perdues, erreurs) recopiée dans le terminal.
   if (!app.isPackaged) {
     win.webContents.on('console-message', ({ level, message }) => {
@@ -432,12 +432,20 @@ export function releaseFocus(restore: boolean): void {
 
 // L'utilisateur a cliqué ailleurs : inactivable, rien à rendre. Si c'est une fenêtre de Photon,
 // elle reprend le focus que setFocusable vient de donner à la fenêtre du dessous.
-function lostFocus(layer: Layer): void {
-  if (keyboard !== layer || layer.win.isDestroyed() || layer.win.isFocused()) return
+// true : le calque avait le clavier et l'a perdu (clic ailleurs, autre fenêtre activée).
+function lostFocus(layer: Layer): boolean {
+  if (keyboard !== layer || layer.win.isDestroyed() || layer.win.isFocused()) return false
   const other = BrowserWindow.getFocusedWindow()
   releaseFocus(false)
   if (other && other !== layer.win && !other.isDestroyed() && !layers.some((l) => l.win === other))
     other.focus()
+  return true
+}
+
+// Clic hors de la bulle qui avait le clavier (brain.ts la ferme).
+let clickedAway: (() => void) | null = null
+export const onClickAway = (next: () => void): void => {
+  clickedAway = next
 }
 
 function senderLayer(sender: WebContents): Layer | undefined {

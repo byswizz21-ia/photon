@@ -31,6 +31,7 @@ vi.mock('./window', () => ({
   focusBodyLayer: vi.fn(),
   hasKeyboard: vi.fn(),
   onBodyLayer: vi.fn(),
+  onClickAway: vi.fn(),
   releaseFocus: vi.fn(),
   sendBodyLayer: vi.fn(),
   showBubble: vi.fn()

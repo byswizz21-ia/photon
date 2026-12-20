@@ -25,6 +25,7 @@ import {
   focusBodyLayer,
   hasKeyboard,
   onBodyLayer,
+  onClickAway,
   releaseFocus,
   sendBodyLayer,
   showBubble
@@ -219,6 +220,10 @@ function summon(): void {
 }
 
 function registerChannels(): void {
+  // Clic ailleurs : la bulle se ferme, sauf si une action attend ton accord (rouvrir : clic sur lui).
+  onClickAway(() => {
+    if (open && last.approval === null) setOpen(false, { restore: false })
+  })
   onBodyLayer('companion:open', (want) => {
     if (want === true) setOpen(true, { focus: true })
     else if (want === false) setOpen(false)

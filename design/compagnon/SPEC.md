@@ -107,7 +107,7 @@ Le compagnon parle dans une bulle de verre accrochée à lui. Elle sert à la fo
 
 **Réponse.** Le texte arrive mot par mot et s'affiche avec le rendu Markdown du widget Claude (`src/renderer/widgets/claude/Markdown.svelte`). Pendant les outils, la bulle montre le statut déjà calculé par `claude.ts` (« Lecture de… », « Commande en cours… »). Un lien « Ouvrir dans Photon » reprend la conversation dans la barre Claude.
 
-**Fermeture.** La bulle se ferme 8 s après la fin de la réponse si la souris n'est pas dessus. Un clic sur le compagnon la rouvre sur la même conversation. « Nouvelle conversation » est dans le menu du clic droit.
+**Fermeture.** La bulle se ferme 8 s après la fin de la réponse si la souris n'est pas dessus. Un clic ailleurs la ferme aussi, sauf si une action attend ton accord. Un clic sur le compagnon la rouvre sur la même conversation. « Nouvelle conversation » est dans le menu du clic droit.
 
 **Conversation.** Le compagnon a sa propre conversation courante, enregistrée dans le même historique que la barre Claude, marquée de sa source pour la reprendre d'un côté ou de l'autre.
 
