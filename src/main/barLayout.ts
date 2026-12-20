@@ -34,9 +34,9 @@ export const barWindowOn = (display: Display): Rectangle =>
   barWindow(edgeArea(display), settings().edge, settings().height, gap())
 
 // Zone occupée par la barre sur chaque écran (px, écran virtuel), espace du dock compris ; vide
-// sans barre.
+// sans barre ou barre auto-masquée (les apps prennent tout l'écran).
 export function barRects(): { displayId: number; rect: Rectangle }[] {
-  if (!barMode()) return []
+  if (!barMode() || settings().autoHide) return []
   const { edge, height } = settings()
   return islandDisplays().map((d) => ({
     displayId: d.id,

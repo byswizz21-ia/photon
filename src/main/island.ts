@@ -235,6 +235,7 @@ async function tick(): Promise<void> {
         : '',
       edge: settings().edge,
       height: settings().height,
+      autoHide: settings().autoHide,
       ...islandMusic(music && musicTrack, musicService)
     }
     render()

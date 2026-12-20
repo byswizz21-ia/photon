@@ -79,6 +79,7 @@ export interface IslandSettings {
   dockOpacity: number // 0..1, opacité de cette couleur (ignorée sans dockTint)
   edge: BarEdge // bord de la barre
   height: number // px, hauteur de la barre (BAR_HEIGHT)
+  autoHide: boolean // barre ou dock cachés, sortis quand la souris touche le bord ; rien réservé
   // --- glass ---
   glass: IslandGlass // verre : fond d'écran flouté (léger) ou écran filmé (flou réel)
   // --- taskbar ---
@@ -108,6 +109,7 @@ export const defaultIsland = (): IslandSettings => ({
   dockOpacity: 0.35,
   edge: 'bottom',
   height: BAR_HEIGHT.default,
+  autoHide: true,
   // --- glass ---
   glass: 'wallpaper',
   // --- taskbar ---
@@ -157,6 +159,7 @@ function parseIsland(v: unknown): IslandSettings {
         : d.dockOpacity,
     edge: oneOf(v.edge, ['top', 'bottom'], d.edge),
     height: int(v.height, BAR_HEIGHT.min, BAR_HEIGHT.max, d.height),
+    autoHide: v.autoHide !== false,
     // --- glass ---
     glass: oneOf(v.glass, ISLAND_GLASS, d.glass),
     // --- taskbar ---

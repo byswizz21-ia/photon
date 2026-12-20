@@ -42,6 +42,8 @@
 
   const MUSIC_TYPES = ['spotify', 'deezer', 'ytmusic', 'soundcloud'] // --- dock --- lecteurs
   const CLOSE_DELAY = 250 // ms : la carte ne se referme pas sur un bref écart de la souris
+  const TUCK_DELAY = 600 // ms : barre auto-masquée, elle rentre après ce délai hors d'elle
+  const EDGE_PX = 3 // souris à moins de ça du bord de l'écran : la barre sort
 
   // Activités sans icône à elles : icône selon leur origine (pop-ups système, src/shared/hud.ts).
   const KIND_ICONS: Record<string, typeof SunIcon> = {
@@ -64,6 +66,8 @@
   let inside = false // souris sur la pilule ou la carte : la fenêtre capte les clics
   let closeTimer: ReturnType<typeof setTimeout> | undefined
   let dragging = $state(false) // fichiers glissés au-dessus : zone de dépôt à la place de la carte
+  let revealed = $state(false) // --- bar --- barre auto-masquée sortie
+  let tuckTimer: ReturnType<typeof setTimeout> | undefined
 
   window.island.onView((next) => (view = next))
   const live = islandMusic(() => view) // --- music --- teinte de la pochette, paroles
@@ -145,6 +149,30 @@
     const strip = target?.closest('.tb') != null // bande des apps : capte sans ouvrir la carte
     const over = strip || target?.closest('.hit') != null
     setInside(over, !strip && (bar ? target?.closest('.pill, .card.hit') != null : over))
+    autoHide(event.clientY, over)
+  }
+
+  // --- bar --- Auto-masquage : la souris qui touche le bord sort la barre ; loin d'elle (ni carte,
+  // ni menu, ni rangement en cours), elle rentre après TUCK_DELAY.
+  function autoHide(y: number | null, over = false): void {
+    if (!bar || !view?.autoHide) return
+    const bottom = view.edge === 'bottom'
+    const atEdge = y !== null && (bottom ? y >= window.innerHeight - EDGE_PX : y <= EDGE_PX)
+    if (atEdge) revealed = true
+    if (!revealed) return
+    const strip = document.querySelector('.strip')?.getBoundingClientRect()
+    const near =
+      y !== null && strip !== undefined && (bottom ? y >= strip.top - 16 : y <= strip.bottom + 16)
+    const busy = open || dragging || document.querySelector('.strip.editing') !== null
+    if (atEdge || near || over || busy) {
+      clearTimeout(tuckTimer)
+      tuckTimer = undefined
+    } else if (tuckTimer === undefined) {
+      tuckTimer = setTimeout(() => {
+        tuckTimer = undefined
+        if (!open && !inside) revealed = false
+      }, TUCK_DELAY)
+    }
   }
 
   function setInside(over: boolean, opens = over): void {
@@ -170,6 +198,7 @@
     closeTimer = undefined
     open = false
     inside = false
+    revealed = false
   }
 
   function control(event: MouseEvent, command: IslandMusicCommand): void {
@@ -180,7 +209,10 @@
 
 <svelte:document
   onmousemove={track}
-  onmouseleave={() => setInside(false)}
+  onmouseleave={() => {
+    setInside(false)
+    autoHide(null)
+  }}
   onvisibilitychange={reset}
 />
 <WheelVolume />
@@ -193,6 +225,7 @@
     class:still={view.still}
     class:tinted={live.tinted}
     class:docked={bar}
+    class:tucked={bar && view.autoHide && !revealed && !view.activity && !dragging}
     class:dock={view.layout === 'dock'}
     class:blank
     data-look={view.layout === 'dock' ? view.dockLook : undefined}
@@ -353,6 +386,20 @@
     display: flex;
     justify-content: center;
     pointer-events: none;
+    transition: transform var(--dur-hover) var(--ease-out);
+  }
+
+  /* --- bar --- Barre auto-masquée : tout sort de la fenêtre, côté bord ; la souris traverse. */
+  .stage.tucked[data-edge='bottom'] {
+    transform: translateY(100%);
+  }
+
+  .stage.tucked[data-edge='top'] {
+    transform: translateY(-100%);
+  }
+
+  .stage.still {
+    transition: none;
   }
 
   /* Matière : .glass-surface (glass.css), posée sur la pilule et la carte. */

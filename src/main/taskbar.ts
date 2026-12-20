@@ -46,6 +46,7 @@ const control = nativeTool(source, 'Photon.Taskbar')
 
 let hidden = false // barre de Windows cachée par Photon
 let lastHide: string | null = null // dernier compte rendu (le journal ne le répète pas)
+let applied = '' // zones de travail envoyées au dernier « hide »
 let preview = false // menu Debug : apps dans l'îlot sans cacher la barre de Windows
 let looping = false
 let list: WindowList | null = null
@@ -101,7 +102,8 @@ export function syncTaskbar(): void {
     if (!globalShortcut.isRegistered(RESCUE) && !globalShortcut.register(RESCUE, rescue))
       console.warn('[photon] raccourci de secours de la barre des tâches pris par une autre app')
   } else if (globalShortcut.isRegistered(RESCUE)) globalShortcut.unregister(RESCUE)
-  if (hiding() !== hidden) void apply()
+  // Barre cachée : hauteur, bord ou auto-masquage changés → nouvelles zones de travail.
+  if (hiding() !== hidden || (hidden && areas() !== applied)) void apply()
   if (wanted() && !looping) void loop()
   syncTray(replacing()) // barre de Windows remplacée : sa zone de notification aussi
   void publish()
@@ -134,7 +136,8 @@ function areas(): string {
 }
 
 async function hideBar(): Promise<void> {
-  const reply = await control.send(`hide ${process.pid} ${areas()}`)
+  applied = areas()
+  const reply = await control.send(`hide ${process.pid} ${applied}`)
   hidden = reply !== null && reply.includes('"hidden":true')
   if (hidden && !reply?.includes('"guard":true')) {
     // Sans gardien, un plantage la laisserait cachée : on ne prend pas le risque.

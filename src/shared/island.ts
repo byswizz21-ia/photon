@@ -49,6 +49,7 @@ export interface IslandView {
   dockGlass: string // couleur du verre du dock (rgb avec opacité) ; '' : celle du look
   edge: IslandSettings['edge']
   height: number // px, hauteur de la barre
+  autoHide: boolean // barre cachée tant que la souris ne touche pas le bord
 }
 
 export type IslandMusicCommand = Extract<MusicCommand, 'toggle' | 'next' | 'previous'>

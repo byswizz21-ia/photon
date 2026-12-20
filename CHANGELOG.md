@@ -62,6 +62,8 @@
     - **Icônes cachées** : quand Photon remplace la barre de Windows, une flèche ouvre les icônes
       des apps en arrière-plan (Wallpaper Engine, Lightshot, Discord…). Clic, clic droit et
       double-clic marchent comme dans la barre de Windows, qui reste à jour en dessous.
+  - **Masquer automatiquement** (activé par défaut) : la barre ou le dock se cachent et les apps
+    prennent tout l'écran ; la souris tout en bas (ou en haut) les fait sortir.
   - **Mélangeur** : un clic sur le volume de la barre ou du dock ouvre le mélangeur (volume
     général, sortie audio, volume de chaque app).
   - **Lecteur de la barre et du dock** redessiné : pochette, titre qui défile s'il est long,

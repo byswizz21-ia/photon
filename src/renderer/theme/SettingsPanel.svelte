@@ -819,6 +819,20 @@
           px,
           (height) => patchIsland({ height })
         )}
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={island.autoHide}
+            onchange={(event) => patchIsland({ autoHide: event.currentTarget.checked })}
+          />
+          <span>Masquer automatiquement</span>
+          <small>
+            Les apps prennent tout l'écran ; souris tout {island.edge === 'top'
+              ? 'en haut'
+              : 'en bas'}
+            pour faire sortir {island.layout === 'dock' ? 'le dock' : 'la barre'}
+          </small>
+        </label>
       {:else}
         <div class="field">
           <span class="line" aria-hidden="true">Forme</span>
