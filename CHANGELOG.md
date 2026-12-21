@@ -1,5 +1,11 @@
 # Mises à jour
 
+## 1.7.2 · 21 décembre 2026
+
+### Corrigé
+
+- **Rester ouvert** n'est plus grisé en plein écran : le cocher passe Photon en mode fenêtre.
+
 ## 1.7.1 · 21 décembre 2026
 
 ### Nouveau

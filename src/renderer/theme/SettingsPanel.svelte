@@ -602,15 +602,16 @@
     <label class="check">
       <input
         type="checkbox"
-        checked={app.settings.pinned}
-        disabled={app.settings.mode !== 'window'}
-        onchange={(event) => setting({ pinned: event.currentTarget.checked })}
+        checked={app.settings.pinned && app.settings.mode === 'window'}
+        onchange={(event) =>
+          setting(
+            event.currentTarget.checked ? { pinned: true, mode: 'window' } : { pinned: false }
+          )}
       />
       <span>Rester ouvert</span>
       <small>
-        {app.settings.mode === 'window'
-          ? 'Ni Échap ni une app ouverte ne cachent Photon, affiché au démarrage. Le raccourci le cache toujours.'
-          : 'Mode fenêtre uniquement'}
+        Passe en mode fenêtre. Ni Échap ni une app ouverte ne cachent Photon, affiché au démarrage.
+        Le raccourci le cache toujours.
       </small>
     </label>
     <label class="field">

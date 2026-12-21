@@ -57,9 +57,10 @@ export function refreshTray(shortcut: string | null): void {
       {
         label: 'Rester ouvert',
         type: 'checkbox',
-        checked: pinned,
-        enabled: mode === 'window',
-        click: (item) => actions.update({ pinned: item.checked })
+        checked: pinned && mode === 'window',
+        // Cocher passe aussi en mode fenêtre : l'option n'a de sens que là.
+        click: (item) =>
+          actions.update(item.checked ? { pinned: true, mode: 'window' } : { pinned: false })
       },
       { type: 'separator' },
       ...debugMenu(actions.update),
