@@ -53,7 +53,19 @@ import {
   syncClipboard
 } from './clipboard'
 import { gitOpen, gitStatus } from './git'
-import { createProfile, data, deleteProfile, saveProfile, saveTheme, switchProfile } from './data'
+import {
+  createProfile,
+  data,
+  deleteProfile,
+  exportConfig,
+  importConfig,
+  importProfile,
+  loadAll,
+  saveProfile,
+  saveTheme,
+  switchProfile
+} from './data'
+import { openFile, saveToFile } from './backup'
 import { markets, onMarketsProfile } from './markets'
 import { news, onNewsProfile, openNews } from './news'
 import { chessPuzzle, onChessProfile } from './chess'
@@ -186,6 +198,10 @@ const MAIN_ONLY: ReadonlySet<string> = new Set([
   'photon:switchProfile',
   'photon:createProfile',
   'photon:deleteProfile',
+  'photon:exportProfile',
+  'photon:exportConfig',
+  'photon:importProfile',
+  'photon:importConfig',
   'photon:hide',
   'photon:shown',
   'photon:intro',
@@ -261,6 +277,26 @@ export function registerIpc(actions: IpcActions): void {
   handle('photon:switchProfile', async (id) => switched(await switchProfile(id)))
   handle('photon:createProfile', async (source) => switched(await createProfile(source)))
   handle('photon:deleteProfile', async () => switched(await deleteProfile()))
+  // Import / export (src/main/backup.ts) : texte = erreur à afficher, null = annulé.
+  handle('photon:exportProfile', () => saveToFile(`Photon - ${data.profile.name}`, data.profile))
+  handle('photon:exportConfig', async () => saveToFile('Photon - config', await exportConfig()))
+  handle('photon:importProfile', async () => {
+    const raw = await openFile()
+    if (raw === undefined) return null
+    return (
+      (raw !== null && switched(await importProfile(raw))) ||
+      "Ce fichier n'est pas un profil Photon"
+    )
+  })
+  handle('photon:importConfig', async () => {
+    const raw = await openFile()
+    if (raw === undefined) return null
+    const settings = raw === null ? null : await importConfig(raw)
+    if (!settings) return "Ce fichier n'est pas une config Photon"
+    await actions.updateSettings(settings) // raccourcis, fenêtre, îlot… appliqués
+    await loadAll() // profil actif, son thème, liste des profils
+    return switched(true)
+  })
   on('photon:hide', (reason) => hideWindow(typeof reason === 'string' ? reason : 'interface'))
   on('photon:shown', logShown)
   on('photon:intro', (playing) => setIntro(playing === true))

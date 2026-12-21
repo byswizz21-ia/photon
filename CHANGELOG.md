@@ -1,5 +1,11 @@
 # Mises à jour
 
+## À venir
+
+### Nouveau
+
+- **Importer et exporter** (Réglages › Avancé) : un profil seul, qui s'ajoute aux tiens, ou toute la config (réglages, thèmes, profils) pour la passer sur un autre PC ou la partager. Importer une config remplace tout (anciens profils gardés en `.deleted`) ; le jeton du point d'entrée local ne sort jamais du PC.
+
 ## 1.8.0 · 21 décembre 2026
 
 ### Amélioré

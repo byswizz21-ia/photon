@@ -581,6 +581,12 @@ export interface PhotonApi {
   switchProfile(id: string): Promise<AppState | null>
   createProfile(source: ProfileSource): Promise<AppState | null>
   deleteProfile(): Promise<AppState | null> // le profil actif, jamais le dernier
+  // Import / export par boîte de dialogue. Export : false si annulé. Import : état du profil
+  // devenu actif, texte = erreur à afficher, null = annulé. Une config remplace tout.
+  exportProfile(): Promise<boolean> // profil actif
+  exportConfig(): Promise<boolean> // réglages, thèmes et profils
+  importProfile(): Promise<AppState | string | null> // ajouté aux autres
+  importConfig(): Promise<AppState | string | null>
   hide(reason: string): void // raison écrite dans le log
   shown(): void // première image après affichage (mesure du délai)
   onShow(callback: (event: ShowEvent) => void): () => void

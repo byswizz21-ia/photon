@@ -4,6 +4,7 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 
 ## État actuel
 
+Fait : import / export d'un profil ou de toute la config (Réglages › Avancé), testé par vitest ; pas encore vu dans l'app ni publié
 Fait : v1.7.0 publiée le 21/12 (release GitHub) : compagnon V0 à V5, dock v2 et retouches de la maquette « Dock Photon », verre sur fond clair
 À tester à la main : V5 « il vibe » (casque, danse) jamais validé par Hugo, visualiseur sur la vraie musique
 Bloquant : Claude Code de Windows déconnecté (« OAuth session expired ») : Hugo doit lancer `claude` puis `/login` dans PowerShell, sinon le compagnon ne répond pas
@@ -34,8 +35,11 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 - 2026-12-21 : le compagnon de `compagnon-planche` (V0 à V5, fait sur l'autre PC) remplace le V0 fait ici sur la branche `companion` (src/main/companion.ts, shared/companion.ts, body.ts supprimés) : il va plus loin et était déjà validé jusqu'au V4. Réglages `companion` repris de sa version (taille `small|medium|large` ; l'ancienne valeur `s|m|l` retombe sur Moyen, pas de migration).
 - 2026-12-21 : capsule musique fusionnée (Goutte, Horizon) à largeur fixe seulement avec des paroles (lrclib.net n'en a pas pour tous les morceaux) ; sans paroles, elle suit le titre.
 - 2026-12-21 : réglages filtrés dans le DOM (attribut hidden posé par section et par ligne) plutôt qu'un registre des réglages (zéro duplication, toute nouvelle ligne est trouvable ; mots-clés en data-keywords pour les synonymes).
+- 2026-12-21 : config exportée = réglages + thèmes + profils en un seul JSON (`photon: 'config'`), sans les données des widgets (notes, to-do… de data/) ni images/polices ; importer une config remplace tout, anciens profils renommés en .deleted (pas effacés) ; jeton du point d'entrée local jamais exporté, celui du PC gardé à l'import. Profil exporté = fichier de profil brut (parseProfile fait les migrations à l'import), importé sous un nouvel id sans thème attaché.
 
 ## Journal
+
+2026-12-21 : import / export de profil et de config (src/main/backup.ts boîtes de dialogue, data.ts exportConfig/importConfig/importProfile, BackupSettings.svelte, 2 tests) → tester dans l'app, puis version.
 
 2026-12-21 : réglages rangés en 6 rubriques (onglets, data-cat sur chaque section) + recherche (search.ts, accents ignorés, débuts de mots, mots-clés par section) ; 1.7.2 corrige Rester ouvert grisé en plein écran → 1.8.0 publiée.
 

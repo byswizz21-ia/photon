@@ -14,7 +14,8 @@ import {
   parseTheme,
   type Profile,
   type ProfileInfo,
-  type Settings
+  type Settings,
+  type Theme
 } from '../shared/model'
 import { TEMPLATES } from '../shared/templates'
 import { pending, readJson, writeJson } from './store'
@@ -119,7 +120,11 @@ export async function createProfile(source: unknown): Promise<boolean> {
           }
   if (!base) return false
   // Modèles et profil vierge sont au format actuel : aucune conversion à leur appliquer.
-  const profile = parseProfile({ version: PROFILE_VERSION, ...base, createdAt: Date.now() })
+  return addProfile(parseProfile({ version: PROFILE_VERSION, ...base, createdAt: Date.now() }))
+}
+
+// Ajoute un profil sous un nouvel id, puis bascule dessus.
+async function addProfile(profile: Profile): Promise<boolean> {
   let n = profile.createdAt
   while (data.profiles.some((p) => p.id === `p${n.toString(36)}`)) n++
   const id = `p${n.toString(36)}`
@@ -138,4 +143,75 @@ export async function deleteProfile(): Promise<boolean> {
   await pending(profileFile(id))
   await fs.rename(profileFile(id), `${profileFile(id)}.deleted`).catch(() => undefined)
   return true
+}
+
+// --- Import / export ---
+// Fichier de config : tous les réglages, thèmes et profils. Le jeton du point d'entrée local
+// n'en sort pas (il reste propre à ce PC).
+export interface ConfigFile {
+  photon: 'config'
+  settings: Settings
+  themes: Record<string, Theme>
+  profiles: Record<string, Profile>
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+
+export async function exportConfig(): Promise<ConfigFile> {
+  const files = await fs.readdir(file('themes')).catch(() => [] as string[])
+  const names = files.map((name) => name.replace(/\.json$/, '')).filter(isName)
+  const themes: Record<string, Theme> = {}
+  for (const name of names) themes[name] = await readJson(themeFile(name), parseTheme, defaultTheme)
+  themes[themeName()] = data.theme // thème en cours : peut-être pas encore écrit
+  const profiles: Record<string, Profile> = {}
+  for (const { id } of data.profiles) {
+    profiles[id] =
+      id === data.settings.activeProfile
+        ? data.profile
+        : await readJson(profileFile(id), parseProfile, defaultProfile)
+  }
+  const settings = { ...data.settings, bridge: { ...data.settings.bridge, token: '' } }
+  return { photon: 'config', settings, themes, profiles }
+}
+
+// Profil venu d'un fichier : ajouté à côté des autres (nouvel id), sans thème attaché (celui
+// d'un autre PC n'existe pas ici). false : pas un profil.
+export async function importProfile(raw: unknown): Promise<boolean> {
+  let profile: Profile
+  try {
+    profile = parseProfile(raw)
+  } catch {
+    return false
+  }
+  return addProfile({ ...profile, theme: null, createdAt: Date.now() })
+}
+
+// Config venue d'un fichier : thèmes et profils écrits, anciens profils mis de côté en .deleted
+// (récupérables à la main). Renvoie les réglages à appliquer (index.ts), null si fichier refusé.
+// Le point d'entrée local garde ceux de ce PC.
+export async function importConfig(raw: unknown): Promise<Settings | null> {
+  if (!isObject(raw) || raw.photon !== 'config' || !isObject(raw.profiles)) return null
+  const profiles: [string, Profile][] = []
+  for (const [id, p] of Object.entries(raw.profiles)) {
+    try {
+      if (isName(id)) profiles.push([id, parseProfile(p)])
+    } catch {
+      // profil illisible : ignoré
+    }
+  }
+  if (profiles.length === 0) return null
+  const themes = isObject(raw.themes) ? Object.entries(raw.themes).filter(([n]) => isName(n)) : []
+  for (const { id } of data.profiles) {
+    await pending(profileFile(id))
+    await fs.rename(profileFile(id), `${profileFile(id)}.deleted`).catch(() => undefined)
+  }
+  for (const [name, theme] of themes)
+    await writeJson(themeFile(name), parseTheme(theme), parseTheme)
+  for (const [id, profile] of profiles) await writeJson(profileFile(id), profile, parseProfile)
+  const settings = parseSettings(raw.settings)
+  const active = profiles.some(([id]) => id === settings.activeProfile)
+    ? settings.activeProfile
+    : profiles[0]![0]
+  return { ...settings, activeProfile: active, bridge: data.settings.bridge }
 }

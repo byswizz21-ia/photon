@@ -27,6 +27,7 @@
   import { HUD_KINDS, type HudKind } from '../../shared/hud'
   import { app, reducedMotion, saveTheme } from '../state.svelte'
   import { importedFamily, importedFontName, resolvedAccent } from './apply.svelte'
+  import BackupSettings from './BackupSettings.svelte'
   import BridgeSettings from './BridgeSettings.svelte'
   import { matchesQuery } from './search'
   import IslandImageSetting from './IslandImageSetting.svelte' // --- actions ---
@@ -1425,6 +1426,13 @@
       Ouvrir le dossier des plugins
     </button>
   </section>
+  <div
+    class="group"
+    data-cat="advanced"
+    data-keywords="sauvegarde importer exporter partager fichier config configuration transférer pc profil"
+  >
+    <BackupSettings />
+  </div>
   {#if empty}<p class="empty">Aucun réglage pour « {query.trim()} »</p>{/if}
 </div>
 
