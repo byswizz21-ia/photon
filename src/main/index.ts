@@ -22,6 +22,7 @@ import {
   createWindow,
   hideWindow,
   isVisible,
+  pinnedWindow,
   send,
   showWindow,
   toggleBar,
@@ -126,9 +127,10 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   return settings
 }
 
-// Interface prête : on affiche au lancement manuel, ou on renvoie l'état si déjà visible.
+// Interface prête : on affiche au lancement manuel (ou fenêtre épinglée, même au démarrage de
+// Windows), ou on renvoie l'état si déjà visible.
 function onRendererReady(): void {
-  if (isVisible() || (!booted && !startHidden)) void showWindow()
+  if (isVisible() || (!booted && (!startHidden || pinnedWindow()))) void showWindow()
   booted = true
 }
 

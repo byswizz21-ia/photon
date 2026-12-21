@@ -29,6 +29,7 @@ export interface Settings {
   barShortcut: string // mini-mode : la barre de commande seule
   mode: WindowMode
   alwaysOnTop: boolean // mode fenêtre uniquement
+  pinned: boolean // mode fenêtre : reste ouvert (ni Échap ni une app ouverte ne le cachent), affiché au démarrage
   windowBounds: Bounds | null // dernière position en mode fenêtre
   windowBoundsByScreens: Record<string, Bounds> // la même, par configuration d'écrans
   screen: string // 'mouse' (écran de la souris), 'primary' (principal) ou id d'un écran
@@ -361,6 +362,7 @@ export const defaultSettings = (): Settings => ({
   barShortcut: BAR_SHORTCUTS[0],
   mode: 'fullscreen',
   alwaysOnTop: false,
+  pinned: false,
   windowBounds: null,
   windowBoundsByScreens: {},
   screen: 'mouse',
@@ -537,6 +539,7 @@ export function parseSettings(raw: unknown): Settings {
     barShortcut: typeof v.barShortcut === 'string' && v.barShortcut ? v.barShortcut : d.barShortcut,
     mode: oneOf(v.mode, ['fullscreen', 'window'], d.mode),
     alwaysOnTop: typeof v.alwaysOnTop === 'boolean' ? v.alwaysOnTop : d.alwaysOnTop,
+    pinned: typeof v.pinned === 'boolean' ? v.pinned : d.pinned,
     windowBounds: parseBounds(v.windowBounds),
     windowBoundsByScreens: parseBoundsMap(v.windowBoundsByScreens),
     screen:

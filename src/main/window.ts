@@ -143,8 +143,16 @@ export async function showWindow(): Promise<void> {
   win.focus()
 }
 
+// Fenêtre épinglée (réglage « Rester ouvert ») : par exemple en permanence sur un 2e écran.
+export const pinnedWindow = (): boolean => data.settings.mode === 'window' && data.settings.pinned
+
+// Seuls ces gestes cachent une fenêtre épinglée ; Échap, une app, un lien ou un fichier ouvert
+// la laissent affichée. Pipette et enregistrement doivent la cacher pour lire ou filmer l'écran.
+const PINNED_HIDES = new Set(['raccourci', 'Alt+F4', 'Photon quitte', 'pipette', 'enregistrement'])
+
 export function hideWindow(reason: string): void {
   if (!win.isVisible()) return
+  if (pinnedWindow() && !PINNED_HIDES.has(reason)) return
   win.hide()
   send('photon:hide')
   console.log(`[photon] caché : ${reason}`)

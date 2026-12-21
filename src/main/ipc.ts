@@ -152,6 +152,7 @@ const EDITABLE: readonly string[] = [
   'barShortcut',
   'mode',
   'alwaysOnTop',
+  'pinned',
   'screen',
   'reduceMotion',
   'autoProfiles',

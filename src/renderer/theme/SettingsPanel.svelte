@@ -599,6 +599,20 @@
       <span>Toujours au-dessus</span>
       {#if app.settings.mode !== 'window'}<small>Mode fenêtre uniquement</small>{/if}
     </label>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={app.settings.pinned}
+        disabled={app.settings.mode !== 'window'}
+        onchange={(event) => setting({ pinned: event.currentTarget.checked })}
+      />
+      <span>Rester ouvert</span>
+      <small>
+        {app.settings.mode === 'window'
+          ? 'Ni Échap ni une app ouverte ne cachent Photon, affiché au démarrage. Le raccourci le cache toujours.'
+          : 'Mode fenêtre uniquement'}
+      </small>
+    </label>
     <label class="field">
       <span class="line">Écran</span>
       <select

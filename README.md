@@ -7,7 +7,7 @@
 **Une fenêtre de verre pleine de widgets, à un raccourci de distance.**
 
 ![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.7.0-7aa2ff)
+![Version](https://img.shields.io/badge/version-1.7.1-7aa2ff)
 ![Widgets](https://img.shields.io/badge/widgets-71-ff9d6c)
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![Svelte 5](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)
@@ -104,7 +104,8 @@ arrondi, densité et police réglables, pour un profil ou pour tous.
   l'Agenda, des anniversaires, des abonnements, de l'URSSAF…, source par source.
 - **Sons** : sound design discret, cinq ambiances au choix (Réglages › Sons), réglable ou coupé.
 - **Menu « Ajouter »** : widgets par rubrique, recherche, et catalogue avec aperçu en direct.
-- **Plein écran ou fenêtre**, au choix de l'écran, avec flou en direct en mode fenêtre.
+- **Plein écran ou fenêtre**, au choix de l'écran, avec flou en direct en mode fenêtre. En fenêtre,
+  **Rester ouvert** la garde affichée en permanence (deuxième écran, par exemple).
 - **Animation d'ouverture** à la toute première ouverture (passable d'un clic ou d'une touche,
   à revoir dans Réglages › Général).
 - **Îlot** (optionnel, Réglages › Îlot) : petite pilule en haut de l'écran, façon Dynamic Island,

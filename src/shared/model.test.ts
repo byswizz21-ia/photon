@@ -125,6 +125,12 @@ test('intro : pas encore vue par défaut, seul true compte', () => {
   expect(parseSettings({ introSeen: true }).introSeen).toBe(true)
 })
 
+test('rester ouvert : désactivé par défaut (anciens réglages), seul un booléen compte', () => {
+  expect(parseSettings({}).pinned).toBe(false)
+  expect(parseSettings({ pinned: 'oui' }).pinned).toBe(false)
+  expect(parseSettings({ pinned: true }).pinned).toBe(true)
+})
+
 test('favoris : vides par défaut, noms valides gardés (même inconnus), doublons retirés', () => {
   expect(parseSettings({}).favorites).toEqual([])
   expect(parseSettings({ favorites: 'clock' }).favorites).toEqual([])

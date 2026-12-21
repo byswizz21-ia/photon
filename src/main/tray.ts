@@ -29,7 +29,7 @@ export function createTray(trayActions: TrayActions, shortcut: string | null): v
 }
 
 export function refreshTray(shortcut: string | null): void {
-  const { mode, alwaysOnTop } = data.settings
+  const { mode, alwaysOnTop, pinned } = data.settings
   const show = shortcut ? `Afficher Photon (${shortcutLabel(shortcut)})` : 'Afficher Photon'
   tray.setContextMenu(
     Menu.buildFromTemplate([
@@ -53,6 +53,13 @@ export function refreshTray(shortcut: string | null): void {
         checked: alwaysOnTop,
         enabled: mode === 'window',
         click: (item) => actions.update({ alwaysOnTop: item.checked })
+      },
+      {
+        label: 'Rester ouvert',
+        type: 'checkbox',
+        checked: pinned,
+        enabled: mode === 'window',
+        click: (item) => actions.update({ pinned: item.checked })
       },
       { type: 'separator' },
       ...debugMenu(actions.update),

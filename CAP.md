@@ -13,6 +13,7 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 
 ## Décisions
 
+- 2026-12-21 : fenêtre épinglée (« Rester ouvert ») filtrée dans `hideWindow` par une liste de raisons autorisées plutôt qu'à chaque appel (une vingtaine d'endroits cachent Photon) ; demande d'un ami de Hugo (Photon en permanence sur son 2e écran)
 - 2026-12-20 : visualiseur du dock Obsidienne piloté par le niveau de crête déjà relevé pour l'onde (meter.cs), forme des bandes calculée (`spectrum`, src/shared/wave.ts) : pas de capture audio ni de FFT (rien de plus à installer, ~0,7 % de CPU) ; faux signal si l'onde est décochée
 - 2026-12-20 : Goutte et Horizon : la musique vit dans l'îlot (paroles, titre, pochette) et le widget musique de la barre s'efface pendant la lecture, au lieu de coller deux capsules (remplace la goutte en deux moitiés du 2026-12)
 - 2026-12-20 : compagnon V0 sur l'écran principal seulement, un calque plein écran, lecture des fenêtres par interrogation (250 ms, 33 ms quand une fenêtre bouge) ; un calque par écran et SetWinEventHook plus tard
@@ -35,6 +36,7 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 
 ## Journal
 
+- 2026-12-21 : réglage « Rester ouvert » (`settings.pinned`, mode fenêtre) : seuls raccourci, Alt+F4, pipette et enregistrement cachent la fenêtre, affichée au démarrage ; testé sur instance isolée → version 1.7.1 publiée.
 - 2026-12-21 : README refait pour GitHub : badges, 10 captures en WebP dans `docs/images/` (3 profils, bascule animée, barre de commande, mode édition, menu Ajouter, catalogue, réglages) prises sur un profil de démo isolé ; tableau des widgets dédoublonné (71, tiré des manifests), blocs de code de l'Îlot et des plugins réparés → commit et push à faire ; capture de l'Îlot manquante.
 - 2026-12-21 : compagnon « pas connecté » = Claude Code de Windows (`~/.local/bin/claude.exe`) dont la session OAuth a expiré, pas un bug de Photon → Hugo se reconnecte (`claude`, `/login`) ; message d'erreur plus clair à faire.
 - 2026-12-21 : bulle du compagnon fermée par un clic ailleurs (sauf accord en attente) ; `compagnon-v5` fusionné dans main, tag v1.7.0 et release GitHub → tester le V5 en vrai.

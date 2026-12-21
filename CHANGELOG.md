@@ -1,5 +1,19 @@
 # Mises à jour
 
+## 1.7.1 · 21 décembre 2026
+
+### Nouveau
+
+- **Rester ouvert** (Réglages, mode fenêtre, ou menu de l'icône de la zone de notification) :
+  Photon reste affiché, par exemple en permanence sur un deuxième écran. Ni Échap, ni une app, un
+  lien ou un fichier ouvert ne le cachent ; seuls le raccourci et Alt+F4 le font. Il s'affiche
+  aussi tout seul au démarrage de Windows.
+
+### Amélioré
+
+- README de GitHub refait : captures des profils, de la barre de commande, du mode édition, du
+  catalogue et des réglages.
+
 ## 1.7.0 · 21 décembre 2026
 
 ### Nouveau
