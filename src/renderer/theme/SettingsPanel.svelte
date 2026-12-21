@@ -1,5 +1,6 @@
 <script lang="ts">
   // Panneau « Réglages » : thème (fond, accent, verre) enregistré avec le thème, général via saveSettings.
+  import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon'
   import XIcon from 'phosphor-svelte/lib/XIcon'
   import {
     BAR_SHORTCUTS,
@@ -27,6 +28,7 @@
   import { app, reducedMotion, saveTheme } from '../state.svelte'
   import { importedFamily, importedFontName, resolvedAccent } from './apply.svelte'
   import BridgeSettings from './BridgeSettings.svelte'
+  import { matchesQuery } from './search'
   import IslandImageSetting from './IslandImageSetting.svelte' // --- actions ---
   import { BAR_HEIGHT } from '../../shared/bar' // --- bar ---
   import TaskbarSettings from './TaskbarSettings.svelte' // --- taskbar ---
@@ -341,6 +343,64 @@
     patchIsland({ apps: Object.fromEntries(Object.entries(apps).slice(0, MAX_ISLAND_APPS)) })
   }
 
+  // --- Rubriques et recherche ---
+  // Chaque <section> porte sa rubrique (data-cat, sur elle ou un parent) et des mots-clés
+  // (data-keywords). La recherche (search.ts) parcourt toutes les rubriques.
+  const CATEGORIES = [
+    ['look', 'Apparence'],
+    ['window', 'Fenêtre'],
+    ['companion', 'Compagnon'],
+    ['island', 'Îlot et barre'],
+    ['alerts', 'Sons et notifs'],
+    ['advanced', 'Avancé']
+  ] as const
+  let category = $state<(typeof CATEGORIES)[number][0]>('look')
+  let query = $state('')
+  let empty = $state(false)
+
+  function filter(): void {
+    if (!panel) return
+    const searching = query.trim() !== ''
+    const matches = (text: string): boolean => matchesQuery(text, query)
+    let found = false
+    for (const section of panel.querySelectorAll<HTMLElement>('section')) {
+      const group = section.closest<HTMLElement>('[data-cat]')
+      const rows = [...section.children].filter(
+        (child): child is HTMLElement => child instanceof HTMLElement && child.tagName !== 'H3'
+      )
+      if (!searching) {
+        section.hidden = group?.dataset.cat !== category
+        for (const row of rows) row.hidden = false
+        continue
+      }
+      // Titre trouvé : toute la section. Sinon les lignes trouvées (titre compris : « compagnon
+      // taille »), sinon toute la section si ses mots-clés correspondent (« transparence » → Verre).
+      const title = section.querySelector('h3')?.textContent ?? ''
+      const keywords = `${group?.dataset.keywords ?? ''} ${section.dataset.keywords ?? ''}`
+      const hits = rows.filter((row) => matches(`${title} ${row.textContent ?? ''}`))
+      const shown = matches(title) ? rows : hits.length > 0 ? hits : matches(keywords) ? rows : []
+      for (const row of rows) row.hidden = !shown.includes(row)
+      const any = shown.length > 0
+      section.hidden = !any
+      found ||= any
+    }
+    empty = searching && !found
+  }
+
+  $effect(() => {
+    void query
+    void category
+    filter()
+  })
+  // Lignes qui apparaissent après coup ({#if}) : on refiltre. Seul childList est observé, donc
+  // l'attribut hidden posé par filter ne relance pas l'observateur.
+  $effect(() => {
+    if (!panel) return
+    const observer = new MutationObserver(filter)
+    observer.observe(panel, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  })
+
   function setIslandApp(name: string, rule: IslandRule | null): void {
     const apps = { ...island.apps }
     if (rule) apps[name] = rule
@@ -417,7 +477,42 @@
     </button>
   </header>
 
-  <section>
+  <div class="finder">
+    <label class="search">
+      <MagnifyingGlassIcon size={16} aria-hidden="true" />
+      <input
+        bind:value={query}
+        type="search"
+        placeholder="Chercher un réglage"
+        aria-label="Chercher un réglage"
+        data-settings-search
+        onkeydown={(event) => {
+          // Échap vide d'abord la recherche, puis (recherche vide) ferme les réglages.
+          if (event.key === 'Escape' && query) {
+            event.stopPropagation()
+            query = ''
+          }
+        }}
+      />
+    </label>
+    {#if !query.trim()}
+      <div class="tabs" role="tablist" aria-label="Rubriques des réglages">
+        {#each CATEGORIES as [id, label] (id)}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={category === id}
+            onclick={() => (category = id)}>{label}</button
+          >
+        {/each}
+      </div>
+    {/if}
+  </div>
+
+  <section
+    data-cat="look"
+    data-keywords="fond d'écran image dégradé lumineux wallpaper couleur du panneau teinte musique"
+  >
     <h3>Fond</h3>
     {@render segmented('Type de fond', 'background', TABS, tab, pickTab)}
     {#if tab === 'image'}
@@ -452,7 +547,7 @@
     </label>
   </section>
 
-  <section>
+  <section data-cat="look" data-keywords="accent couleur thème">
     <h3>Couleur d'accent</h3>
     {@render segmented(
       "Mode de l'accent",
@@ -480,7 +575,10 @@
     </div>
   </section>
 
-  <section>
+  <section
+    data-cat="look"
+    data-keywords="transparence flou opacité arrondi coins densité compacte aérée verre"
+  >
     <h3>Verre</h3>
     <!-- Mode fenêtre : flou de Windows (acrylic, fixe), sauf avec le flou réglable. -->
     {@render range(
@@ -526,7 +624,7 @@
     </div>
   </section>
 
-  <section>
+  <section data-cat="look" data-keywords="texte écriture taille graisse gras font typographie">
     <h3>Police</h3>
     <label class="field">
       <span class="line">Police</span>
@@ -552,8 +650,11 @@
     )}
   </section>
 
-  <section>
-    <h3>Général</h3>
+  <section
+    data-cat="window"
+    data-keywords="plein écran fenêtre fenêtré écran moniteur deuxième second épingler permanent toujours devant au-dessus rester ouvert"
+  >
+    <h3>Fenêtre</h3>
     <div class="field">
       <span class="line" aria-hidden="true">Mode</span>
       {@render segmented(
@@ -626,6 +727,13 @@
       </select>
       <small>Jamais par-dessus un jeu ou une vidéo en plein écran s'il y a un autre écran</small>
     </label>
+  </section>
+
+  <section
+    data-cat="window"
+    data-keywords="raccourci clavier touche barre de commande animations intro ouverture profils automatique"
+  >
+    <h3>Raccourcis et comportement</h3>
     <label class="field">
       <span class="line">Raccourci</span>
       <select
@@ -670,7 +778,7 @@
     </label>
   </section>
 
-  <section>
+  <section data-cat="companion" data-keywords="assistant claude boule bulle agent personnage danse">
     <h3>Compagnon</h3>
     <label class="check">
       <input
@@ -781,7 +889,7 @@
     {/if}
   </section>
 
-  <section>
+  <section data-cat="alerts" data-keywords="son audio bruit clic ambiance volume">
     <h3>Sons</h3>
     <label class="check">
       <input
@@ -827,7 +935,7 @@
     {/if}
   </section>
 
-  <section>
+  <section data-cat="alerts" data-keywords="alertes rappels toast urssaf anniversaires">
     <h3>Notifications</h3>
     <label class="check">
       <input
@@ -877,7 +985,10 @@
     </button>
   </section>
 
-  <section>
+  <section
+    data-cat="island"
+    data-keywords="ilot dynamic island pilule dock barre musique pop-up volume luminosité batterie"
+  >
     <h3>Îlot</h3>
     <label class="check">
       <input
@@ -1143,11 +1254,23 @@
     {/if}
   </section>
   <!-- --- taskbar --- -->
-  <TaskbarSettings />
+  <div
+    class="group"
+    data-cat="island"
+    data-keywords="barre des tâches taskbar démarrer windows remplacer"
+  >
+    <TaskbarSettings />
+  </div>
   <!-- Point d'entrée local et micro -->
-  <BridgeSettings />
+  <div
+    class="group"
+    data-cat="advanced"
+    data-keywords="micro couper muet raccourci serveur http api local claude code jeton"
+  >
+    <BridgeSettings />
+  </div>
   <!-- --- Notifications Windows --- -->
-  <section>
+  <section data-cat="alerts" data-keywords="notifications windows applications toast">
     <h3>Notifications Windows</h3>
     <label class="check">
       <input
@@ -1167,141 +1290,142 @@
         enregistré.
       </small>
     </label>
-    <!-- --- Barre de jeu --- -->
-    <section>
-      <h3>Barre de jeu</h3>
-      <label class="check">
-        <input
-          type="checkbox"
-          checked={gameBar.enabled}
-          onchange={(event) => patchGameBar({ enabled: event.currentTarget.checked })}
-        />
-        <span>Barre d'infos par-dessus les jeux</span>
-        <small>
-          Jeux en plein écran fenêtré ou sans bordure. Windows ne laisse rien s'afficher par-dessus
-          un jeu en plein écran exclusif.
-        </small>
-      </label>
-      {#if gameBar.enabled}
-        <div class="field">
-          <span class="line" aria-hidden="true">Apparaît</span>
-          {@render segmented(
-            'Quand la barre apparaît',
-            'gameBarTrigger',
-            [
-              ['fullscreen', 'App en plein écran'],
-              ['apps', 'Apps choisies']
-            ],
-            gameBar.trigger,
-            (id) => patchGameBar({ trigger: id === 'apps' ? 'apps' : 'fullscreen' })
-          )}
-          <small class="hint">
-            {gameBar.trigger === 'apps'
-              ? 'Quand une de ces apps est au premier plan.'
-              : 'Quand l’app au premier plan couvre tout son écran (jeu, vidéo en plein écran).'}
-          </small>
-        </div>
-        {#if gameBar.trigger === 'apps'}
-          <div class="row">
-            {#each gameBar.apps as name (name)}
-              <button
-                type="button"
-                class="action"
-                title="Retirer"
-                onclick={() => patchGameBar({ apps: gameBar.apps.filter((a) => a !== name) })}
-              >
-                {name}
-                <XIcon size={12} weight="bold" aria-hidden="true" />
-              </button>
-            {/each}
-            <button type="button" class="action" onclick={addGameBarApps}>Ajouter une app…</button>
-          </div>
-        {/if}
-        <fieldset class="presets">
-          <legend>Éléments affichés</legend>
-          {#each gameBarItems as [item, label] (item)}
-            <label>
-              <input
-                type="checkbox"
-                checked={gameBar.items.includes(item)}
-                onchange={(event) => toggleGameBarItem(item, event.currentTarget.checked)}
-              />
-              <span>{label}</span>
-              {#if item === 'fps' && fpsCheck === 'denied'}
-                <small>FPS : droits requis</small>
-              {:else if item === 'fps' && fpsCheck === 'error'}
-                <small>FPS indisponible sur ce PC</small>
-              {:else if item === 'cpuTemp'}
-                <small>Avec LibreHardwareMonitor ouvert (serveur web activé)</small>
-              {/if}
-            </label>
-          {/each}
-        </fieldset>
-        {#if fpsCheck === 'denied' || fpsCheck === 'error'}
-          <button type="button" class="action" onclick={() => (fpsHelp = !fpsHelp)}>
-            {fpsHelp ? 'Masquer l’aide' : 'Pourquoi le FPS ne marche pas ?'}
-          </button>
-          {#if fpsHelp}
-            <small class="hint">
-              Le FPS se lit comme PresentMon ou la Xbox Game Bar : avec le suivi d’événements de
-              Windows, réservé aux administrateurs et au groupe « Utilisateurs du journal de
-              performances ». Le plus simple : ouvrir la Xbox Game Bar (Win+G), widget Performances,
-              onglet FPS, « Demander l’accès », puis redémarrer le PC. Photon ne change jamais vos
-              droits lui-même.
-            </small>
-          {/if}
-        {/if}
-        <div class="field">
-          <span class="line" aria-hidden="true">Coin</span>
-          {@render segmented('Coin de l’écran', 'gameBarCorner', CORNERS, gameBar.corner, (id) =>
-            patchGameBar({ corner: CORNERS.find(([corner]) => corner === id)?.[0] ?? 'top-left' })
-          )}
-        </div>
-        {@render range('Opacité', gameBar.opacity, 0.3, 1, 0.05, percent, (opacity) =>
-          patchGameBar({ opacity }, true)
-        )}
-        {@render range('Taille', gameBar.scale, 0.8, 1.6, 0.05, percent, (scale) =>
-          patchGameBar({ scale }, true)
-        )}
-        <label class="check">
-          <input
-            type="checkbox"
-            checked={gameBar.background}
-            onchange={(event) => patchGameBar({ background: event.currentTarget.checked })}
-          />
-          <span>Fond sombre derrière les chiffres</span>
-        </label>
-        <label class="field">
-          <span class="line">Afficher ou cacher</span>
-          <select
-            value={gameBar.shortcut}
-            onchange={(event) => patchGameBar({ shortcut: event.currentTarget.value })}
-          >
-            {#each gameBarShortcuts as shortcut (shortcut)}
-              <option value={shortcut}>{shortcutLabel(shortcut)}</option>
-            {/each}
-          </select>
-          <small>Jusqu’à ce qu’une autre app passe au premier plan</small>
-        </label>
-      {/if}
-    </section>
-    <!-- Widgets externes (src/main/plugins.ts) : coupés par défaut. -->
-    <section>
-      <h3>Widgets externes</h3>
-      <label class="check">
-        <input
-          type="checkbox"
-          checked={app.settings.plugins}
-          onchange={(event) => setting({ plugins: event.currentTarget.checked })}
-        />
-        <span>Autoriser les widgets externes</span>
-        <small>Isolés, sans réseau ni accès à Windows. Menu « Ajouter », rubrique Externes</small>
-      </label>
-      <button type="button" class="action" onclick={() => window.photon.pluginsOpen()}>
-        Ouvrir le dossier des plugins
-      </button>
-    </section>
   </section>
+  <!-- --- Barre de jeu --- -->
+  <section data-cat="advanced" data-keywords="jeu fps gpu cpu températures overlay gaming">
+    <h3>Barre de jeu</h3>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={gameBar.enabled}
+        onchange={(event) => patchGameBar({ enabled: event.currentTarget.checked })}
+      />
+      <span>Barre d'infos par-dessus les jeux</span>
+      <small>
+        Jeux en plein écran fenêtré ou sans bordure. Windows ne laisse rien s'afficher par-dessus un
+        jeu en plein écran exclusif.
+      </small>
+    </label>
+    {#if gameBar.enabled}
+      <div class="field">
+        <span class="line" aria-hidden="true">Apparaît</span>
+        {@render segmented(
+          'Quand la barre apparaît',
+          'gameBarTrigger',
+          [
+            ['fullscreen', 'App en plein écran'],
+            ['apps', 'Apps choisies']
+          ],
+          gameBar.trigger,
+          (id) => patchGameBar({ trigger: id === 'apps' ? 'apps' : 'fullscreen' })
+        )}
+        <small class="hint">
+          {gameBar.trigger === 'apps'
+            ? 'Quand une de ces apps est au premier plan.'
+            : 'Quand l’app au premier plan couvre tout son écran (jeu, vidéo en plein écran).'}
+        </small>
+      </div>
+      {#if gameBar.trigger === 'apps'}
+        <div class="row">
+          {#each gameBar.apps as name (name)}
+            <button
+              type="button"
+              class="action"
+              title="Retirer"
+              onclick={() => patchGameBar({ apps: gameBar.apps.filter((a) => a !== name) })}
+            >
+              {name}
+              <XIcon size={12} weight="bold" aria-hidden="true" />
+            </button>
+          {/each}
+          <button type="button" class="action" onclick={addGameBarApps}>Ajouter une app…</button>
+        </div>
+      {/if}
+      <fieldset class="presets">
+        <legend>Éléments affichés</legend>
+        {#each gameBarItems as [item, label] (item)}
+          <label>
+            <input
+              type="checkbox"
+              checked={gameBar.items.includes(item)}
+              onchange={(event) => toggleGameBarItem(item, event.currentTarget.checked)}
+            />
+            <span>{label}</span>
+            {#if item === 'fps' && fpsCheck === 'denied'}
+              <small>FPS : droits requis</small>
+            {:else if item === 'fps' && fpsCheck === 'error'}
+              <small>FPS indisponible sur ce PC</small>
+            {:else if item === 'cpuTemp'}
+              <small>Avec LibreHardwareMonitor ouvert (serveur web activé)</small>
+            {/if}
+          </label>
+        {/each}
+      </fieldset>
+      {#if fpsCheck === 'denied' || fpsCheck === 'error'}
+        <button type="button" class="action" onclick={() => (fpsHelp = !fpsHelp)}>
+          {fpsHelp ? 'Masquer l’aide' : 'Pourquoi le FPS ne marche pas ?'}
+        </button>
+        {#if fpsHelp}
+          <small class="hint">
+            Le FPS se lit comme PresentMon ou la Xbox Game Bar : avec le suivi d’événements de
+            Windows, réservé aux administrateurs et au groupe « Utilisateurs du journal de
+            performances ». Le plus simple : ouvrir la Xbox Game Bar (Win+G), widget Performances,
+            onglet FPS, « Demander l’accès », puis redémarrer le PC. Photon ne change jamais vos
+            droits lui-même.
+          </small>
+        {/if}
+      {/if}
+      <div class="field">
+        <span class="line" aria-hidden="true">Coin</span>
+        {@render segmented('Coin de l’écran', 'gameBarCorner', CORNERS, gameBar.corner, (id) =>
+          patchGameBar({ corner: CORNERS.find(([corner]) => corner === id)?.[0] ?? 'top-left' })
+        )}
+      </div>
+      {@render range('Opacité', gameBar.opacity, 0.3, 1, 0.05, percent, (opacity) =>
+        patchGameBar({ opacity }, true)
+      )}
+      {@render range('Taille', gameBar.scale, 0.8, 1.6, 0.05, percent, (scale) =>
+        patchGameBar({ scale }, true)
+      )}
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={gameBar.background}
+          onchange={(event) => patchGameBar({ background: event.currentTarget.checked })}
+        />
+        <span>Fond sombre derrière les chiffres</span>
+      </label>
+      <label class="field">
+        <span class="line">Afficher ou cacher</span>
+        <select
+          value={gameBar.shortcut}
+          onchange={(event) => patchGameBar({ shortcut: event.currentTarget.value })}
+        >
+          {#each gameBarShortcuts as shortcut (shortcut)}
+            <option value={shortcut}>{shortcutLabel(shortcut)}</option>
+          {/each}
+        </select>
+        <small>Jusqu’à ce qu’une autre app passe au premier plan</small>
+      </label>
+    {/if}
+  </section>
+  <!-- Widgets externes (src/main/plugins.ts) : coupés par défaut. -->
+  <section data-cat="advanced" data-keywords="plugins extensions html widget externe">
+    <h3>Widgets externes</h3>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={app.settings.plugins}
+        onchange={(event) => setting({ plugins: event.currentTarget.checked })}
+      />
+      <span>Autoriser les widgets externes</span>
+      <small>Isolés, sans réseau ni accès à Windows. Menu « Ajouter », rubrique Externes</small>
+    </label>
+    <button type="button" class="action" onclick={() => window.photon.pluginsOpen()}>
+      Ouvrir le dossier des plugins
+    </button>
+  </section>
+  {#if empty}<p class="empty">Aucun réglage pour « {query.trim()} »</p>{/if}
 </div>
 
 <style>
@@ -1332,6 +1456,102 @@
       opacity: 0;
       transform: translateX(16px);
     }
+  }
+
+  /* Recherche et rubriques : restent visibles en haut pendant le défilement. */
+  .finder {
+    position: sticky;
+    top: -20px;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: -8px -20px 0;
+    padding: 8px 20px 12px;
+    background: var(--drawer-bg-solid);
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    min-height: 40px;
+    border-radius: var(--radius-input);
+    background: var(--surface-field);
+    color: var(--text-faint);
+  }
+
+  .search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-13);
+  }
+
+  .search input::-webkit-search-cancel-button {
+    filter: invert(1);
+    opacity: 0.6;
+  }
+
+  .search:focus-within {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tabs button {
+    min-height: 30px;
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--white-4);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--text-13);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+  }
+
+  .tabs button:hover {
+    color: var(--text);
+    background: var(--white-6);
+  }
+
+  .tabs button[aria-selected='true'] {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .tabs button:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  /* Composants qui posent leurs propres sections : le groupe ne compte pas dans la mise en page. */
+  .group {
+    display: contents;
+  }
+
+  .settings :global([hidden]) {
+    display: none !important;
+  }
+
+  .empty {
+    margin: 0;
+    font-size: var(--text-13);
+    color: var(--text-muted);
+    text-align: center;
   }
 
   .head {

@@ -1,5 +1,11 @@
 # Mises à jour
 
+## 1.8.0 · 21 décembre 2026
+
+### Amélioré
+
+- **Réglages rangés** en six rubriques (Apparence, Fenêtre, Compagnon, Îlot et barre, Sons et notifs, Avancé) et **barre de recherche** : tape « transparence », « raccourci » ou « deuxième écran », seuls les réglages concernés restent. Taper au clavier quand les réglages sont ouverts écrit dans la recherche ; Échap la vide.
+
 ## 1.7.2 · 21 décembre 2026
 
 ### Corrigé

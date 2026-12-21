@@ -145,8 +145,9 @@
     const target = event.target as HTMLElement
     const typing = target.closest('input, textarea, select, [contenteditable]')
     if (typing || app.editing || event.ctrlKey || event.altKey || event.metaKey) return
-    if (event.key.length === 1)
-      document.querySelector<HTMLInputElement>('[data-command-input]')?.focus()
+    // Réglages ouverts : la frappe va à leur recherche, sinon à la barre de commande.
+    const field = settingsOpen ? '[data-settings-search]' : '[data-command-input]'
+    if (event.key.length === 1) document.querySelector<HTMLInputElement>(field)?.focus()
   }
 
   // Ctrl+1…9 : profil n° 1 à 9, dans l'ordre des pastilles.

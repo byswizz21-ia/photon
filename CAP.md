@@ -33,8 +33,11 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 - 2026-12-20 : widgets du dock restylés en CSS seulement (dock.css), sans toucher aux composants Bar* : la grille 2 lignes ne s'applique qu'aux widgets avec libellé.
 - 2026-12-21 : le compagnon de `compagnon-planche` (V0 à V5, fait sur l'autre PC) remplace le V0 fait ici sur la branche `companion` (src/main/companion.ts, shared/companion.ts, body.ts supprimés) : il va plus loin et était déjà validé jusqu'au V4. Réglages `companion` repris de sa version (taille `small|medium|large` ; l'ancienne valeur `s|m|l` retombe sur Moyen, pas de migration).
 - 2026-12-21 : capsule musique fusionnée (Goutte, Horizon) à largeur fixe seulement avec des paroles (lrclib.net n'en a pas pour tous les morceaux) ; sans paroles, elle suit le titre.
+- 2026-12-21 : réglages filtrés dans le DOM (attribut hidden posé par section et par ligne) plutôt qu'un registre des réglages (zéro duplication, toute nouvelle ligne est trouvable ; mots-clés en data-keywords pour les synonymes).
 
 ## Journal
+
+2026-12-21 : réglages rangés en 6 rubriques (onglets, data-cat sur chaque section) + recherche (search.ts, accents ignorés, débuts de mots, mots-clés par section) ; 1.7.2 corrige Rester ouvert grisé en plein écran → 1.8.0 publiée.
 
 - 2026-12-21 : réglage « Rester ouvert » (`settings.pinned`, mode fenêtre) : seuls raccourci, Alt+F4, pipette et enregistrement cachent la fenêtre, affichée au démarrage ; testé sur instance isolée → release GitHub v1.7.1 (installateur construit dans `dist/v1.7.1`, `dist/win-unpacked` verrouillé par le Photon de Hugo).
 - 2026-12-21 : README refait pour GitHub : badges, 10 captures en WebP dans `docs/images/` (3 profils, bascule animée, barre de commande, mode édition, menu Ajouter, catalogue, réglages) prises sur un profil de démo isolé ; tableau des widgets dédoublonné (71, tiré des manifests), blocs de code de l'Îlot et des plugins réparés + captures du compagnon et des 3 looks du dock (faux monde et faux morceau injectés côté main) → poussé.
