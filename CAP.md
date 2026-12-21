@@ -4,7 +4,7 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 
 ## État actuel
 
-Fait : import / export d'un profil ou de toute la config (Réglages › Avancé), testé par vitest ; pas encore vu dans l'app ni publié
+Fait : v1.9.0 publiée le 21/12 : import / export d'un profil ou de toute la config (Réglages › Avancé) ; pas encore essayé à la main dans l'app
 Fait : v1.7.0 publiée le 21/12 (release GitHub) : compagnon V0 à V5, dock v2 et retouches de la maquette « Dock Photon », verre sur fond clair
 À tester à la main : V5 « il vibe » (casque, danse) jamais validé par Hugo, visualiseur sur la vraie musique
 Bloquant : Claude Code de Windows déconnecté (« OAuth session expired ») : Hugo doit lancer `claude` puis `/login` dans PowerShell, sinon le compagnon ne répond pas
@@ -39,7 +39,7 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 
 ## Journal
 
-2026-12-21 : import / export de profil et de config (src/main/backup.ts boîtes de dialogue, data.ts exportConfig/importConfig/importProfile, BackupSettings.svelte, 2 tests) → tester dans l'app, puis version.
+2026-12-21 : import / export de profil et de config (src/main/backup.ts boîtes de dialogue, data.ts exportConfig/importConfig/importProfile, BackupSettings.svelte, 2 tests) → version 1.9.0 publiée (release GitHub) ; reste à l'essayer à la main.
 
 2026-12-21 : réglages rangés en 6 rubriques (onglets, data-cat sur chaque section) + recherche (search.ts, accents ignorés, débuts de mots, mots-clés par section) ; 1.7.2 corrige Rester ouvert grisé en plein écran → 1.8.0 publiée.
 
