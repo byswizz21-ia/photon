@@ -79,6 +79,32 @@ aperçu** ouvre le catalogue : chaque widget y tourne en direct avant d'être po
   </tr>
 </table>
 
+## Le compagnon
+
+Une petite boule de lumière qui vit sur tes fenêtres (Réglages › Compagnon). Elle se pose sur la
+fenêtre active et la suit, saute de l'une à l'autre, se cache en plein écran ; attrape-la à la
+souris et lance-la. **Win+Alt+C** (ou un clic) ouvre sa bulle : il répond via Claude, et en mode
+Agent il agit (fenêtres, apps, musique, pomodoro, to-do, notes, rappels) après ton accord. Il
+annonce tes notifications, lit une capture d'écran, met un casque et danse quand ta musique joue.
+
+<img src="docs/images/companion.webp" alt="Le compagnon posé sur le bord de la fenêtre de Photon, sa bulle ouverte : il liste les trois tâches restantes de la to-do et le temps du pomodoro" width="100%" />
+
+## L'îlot et le dock
+
+L'îlot (Réglages › Îlot) est une pilule façon Dynamic Island : heure, musique, minuteur, pop-ups de
+volume, de luminosité ou de batterie. En **dock**, il devient une barre flottante avec tes apps et
+tes widgets (heure, météo, lecteur, système, pomodoro), et peut remplacer la barre des tâches de
+Windows. Trois looks :
+
+<div align="center">
+<img src="docs/images/dock-obsidian.webp" alt="Dock Obsidienne : apps, visualiseur aux couleurs de la pochette, heure, météo, lecteur, système et pomodoro" width="100%" />
+<p><b>Obsidienne</b> : pendant la musique, l'îlot devient un visualiseur aux couleurs de la pochette</p>
+<img src="docs/images/dock-drop.webp" alt="Dock Goutte : îlot et lecteur fusionnés en une capsule avec titre et pochette" width="100%" />
+<p><b>Goutte</b> : l'îlot et le lecteur ne font qu'une capsule</p>
+<img src="docs/images/dock-horizon.webp" alt="Dock Horizon : barre fine avec capsule musique et égaliseur" width="100%" />
+<p><b>Horizon</b> : barre fine, égaliseur sous la pochette</p>
+</div>
+
 ## Ton thème
 
 Fond d'écran Windows, image, dégradé ou scène lumineuse ; accent extrait du fond ; flou, opacité,
