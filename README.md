@@ -6,17 +6,90 @@
 
 **Une fenêtre de verre pleine de widgets, à un raccourci de distance.**
 
-Windows 10 / 11 · Electron · Svelte 5 · TypeScript · gridstack.js
+![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white)
+![Version](https://img.shields.io/badge/version-1.7.0-7aa2ff)
+![Widgets](https://img.shields.io/badge/widgets-71-ff9d6c)
+![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
+![Svelte 5](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+
+<img src="docs/images/travail.webp" alt="Photon ouvert sur le profil Travail : horloge, météo, cours, to-do, notes, habitudes, pomodoro, système et fuseaux horaires sur un panneau de verre" width="100%" />
 
 </div>
-
----
 
 Photon s'ouvre d'un raccourci (**Win+Alt+Espace** par défaut) par-dessus tout le reste et remplace le
 bureau : une grille de widgets que tu disposes toi-même, sur un panneau de verre flouté. Il est
 créé au démarrage puis seulement affiché ou caché : l'ouverture est instantanée.
 
-## Ce qu'il fait
+## Un profil par moment de la journée
+
+Une disposition et un thème par usage. On passe de l'un à l'autre d'un clic, avec **Ctrl+1**,
+**Ctrl+2**…, ou tout seul au lancement d'une app ou à une heure donnée.
+
+<div align="center">
+<img src="docs/images/profils.webp" alt="Bascule animée entre les profils Travail, Chill et Focus" width="100%" />
+</div>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/chill.webp" alt="Profil Chill : lecteur Spotify, horloge cadran, météo soleil, échecs, citation, soleil et lune, compte à rebours, lecteur Deezer" /></td>
+    <td width="50%"><img src="docs/images/focus.webp" alt="Profil Focus : horloge, pomodoro, pause des yeux, to-do, suivi du temps, progression, historique d'habitudes, note" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Chill</b> : musique, échecs, météo, compte à rebours</td>
+    <td align="center"><b>Focus</b> : pomodoro, suivi du temps, habitudes</td>
+  </tr>
+</table>
+
+## Une barre de commande
+
+Tape pour lancer une app ou un fichier, calculer, chercher sur le web ou demander à Claude.
+Commence par `>` pour les commandes (son, musique, pomodoro, mise en veille…). **Alt+Espace** ouvre
+la barre seule, sans le reste.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/cmd.webp" alt="Barre de commande : commandes du pomodoro après avoir tapé « > pomo »" /></td>
+    <td width="50%"><img src="docs/images/calc.webp" alt="Barre de commande : calcul 1499 × 12 × 0,8 = 14 390,4" /></td>
+  </tr>
+  <tr>
+    <td align="center">Commandes avec <code>&gt;</code></td>
+    <td align="center">Calculs, web, Claude</td>
+  </tr>
+</table>
+
+## Ta grille, tes widgets
+
+Le crayon passe en mode édition : déplace, redimensionne, retire, épingle sur le bureau. Beaucoup
+de widgets ont plusieurs designs (Classique, Journée, Cadran pour l'horloge…), au choix dans la carte.
+
+<img src="docs/images/edit.webp" alt="Mode édition : choix du design de chaque widget, réglages dans les cartes, boutons épingler et supprimer" width="100%" />
+
+**Ajouter** ouvre la liste des widgets par rubrique, avec recherche. **Voir tous les widgets en
+aperçu** ouvre le catalogue : chaque widget y tourne en direct avant d'être posé.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/add.webp" alt="Menu Ajouter : widgets classés par rubrique avec recherche" /></td>
+    <td width="50%"><img src="docs/images/catalog.webp" alt="Catalogue de 71 widgets avec aperçu en direct du widget Progression" /></td>
+  </tr>
+  <tr>
+    <td align="center">Menu « Ajouter »</td>
+    <td align="center">Catalogue avec aperçu en direct</td>
+  </tr>
+</table>
+
+## Ton thème
+
+Fond d'écran Windows, image, dégradé ou scène lumineuse ; accent extrait du fond ; flou, opacité,
+arrondi, densité et police réglables, pour un profil ou pour tous.
+
+<img src="docs/images/settings.webp" alt="Réglages du thème : fond, couleur d'accent, flou et opacité du verre, arrondi, densité, police" width="100%" />
+
+> Les captures viennent d'un profil de démonstration : tâches, notes, habitudes et morceau sont
+> fictifs.
+
+## Tout ce qu'il fait
 
 - **Grille libre** : déplace, redimensionne, ajoute ou retire des widgets (crayon en haut à droite).
 - **Barre de commande** : **Alt+Espace** ouvre la barre seule. Elle lance une app ou un fichier ; tape
@@ -55,54 +128,20 @@ créé au démarrage puis seulement affiché ou caché : l'ouverture est instant
 
 ## Widgets
 
-| Catégorie     | Widgets                                                                                                                                                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Système       | Système, Disques, Réseau, Processus, Batteries, Son, Ports, Anti-veille, Minuteur d'arrêt, Corbeille, Test micro, Appel                                                                                       |
-| Système       | Système, Disques, Réseau, Processus, Batteries, Son, Ports, Anti-veille, Minuteur d'arrêt, Corbeille, Test micro, Accès rapides                                                                               |
-| Organisation  | Horloge, Fuseaux horaires, Agenda, Compte à rebours, Jours fériés, To-do, Notes, Habitudes, Anniversaires, Abonnements, Budget du mois                                                                        |
-| Concentration | Pomodoro, Suivi du temps, Pause des yeux                                                                                                                                                                      |
-| Musique       | Spotify, Deezer, SoundCloud, YT Music : design sobre ou « Adapté » au service, volume ; Twitch (lives suivis)                                                                                                 |
-| Raccourcis    | Lanceur, Dossiers, Presse-papiers, Projets Git, Outils dev, Pipette, Scripts, Captures récentes, Traduction, Tirage au sort, Tuiles, Agents                                                                   |
-| Raccourcis    | Lanceur, Dossiers, Presse-papiers, Projets Git, Outils dev, Pipette, Scripts, Captures récentes, Traduction, Tirage au sort, Étagère                                                                          |
-| Musique       | Spotify, Deezer, SoundCloud, YT Music : design sobre ou « Adapté » au service, volume, paroles synchronisées, teinte de la pochette ; Twitch (lives suivis, chat en lecture seule)                            |
-| Raccourcis    | Lanceur, Dossiers, Presse-papiers, Projets Git, Outils dev, Pipette, Scripts, Captures récentes, Traduction, Tirage au sort                                                                                   |
-| Infos         | Météo, Cours (bourse et crypto), Actualités, Citations, Claude, Usage Claude, Micro-entreprise, Moyenne, Bus et tram (Divia), Matchs (foot, LoL, Valorant), Jeux gratuits, Sorties                            |
-| Jeux          | Échecs : problème du jour, entraînement, contre l'ordi (3 niveaux), à deux                                                                                                                                    |
-| Apprendre     | Cerveau : cartes de révision tirées d'un cours par Claude (répétition espacée), séance de muscu mentale du jour, coach d'apprentissage                                                                        |
-| Décor         | Image, GIF, Vidéo                                                                                                                                                                                             |
-| Catégorie     | Widgets                                                                                                                                                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Système       | Système, Disques, Réseau, Processus, Batteries, Son, Ports, Anti-veille, Minuteur d'arrêt, Corbeille, Test micro                                                                                              |
-| Organisation  | Horloge, Fuseaux horaires, Agenda, Compte à rebours, Jours fériés, To-do, Notes, Habitudes, Anniversaires, Abonnements, Budget du mois, Progression, Soleil et lune                                           |
-| Concentration | Pomodoro, Suivi du temps, Pause des yeux                                                                                                                                                                      |
-| Musique       | Spotify, Deezer, SoundCloud, YT Music : design sobre ou « Adapté » au service, volume ; Twitch (lives suivis)                                                                                                 |
-| Raccourcis    | Lanceur, Dossiers, Presse-papiers, Projets Git, Outils dev, Pipette, Scripts, Captures récentes, Traduction, Tirage au sort, Calculatrice, Sites en ligne                                                     |
-| Infos         | Météo, Cours (bourse et crypto), Actualités, Citations, Claude, Usage Claude, Micro-entreprise, Moyenne, Bus et tram (Divia), Matchs (foot, LoL, Valorant), Jeux gratuits, Sorties, Devises, Qualité de l'air |
-| Jeux          | Échecs : problème du jour, entraînement, contre l'ordi (3 niveaux), à deux                                                                                                                                    |
-| Apprendre     | Cerveau : cartes de révision tirées d'un cours par Claude (répétition espacée), séance de muscu mentale du jour, coach d'apprentissage                                                                        |
-| Décor         | Image, GIF, Vidéo                                                                                                                                                                                             |
-| Catégorie     | Widgets                                                                                                                                                                                                       |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------                            |
-| Système       | Système, Disques, Réseau, Processus, Batteries, Son, Ports, Anti-veille, Minuteur d'arrêt, Corbeille, Test micro, Notifications                                                                               |
-| Organisation  | Horloge, Fuseaux horaires, Agenda, Compte à rebours, Jours fériés, To-do, Notes, Habitudes, Anniversaires, Abonnements, Budget du mois                                                                        |
-| Concentration | Pomodoro, Suivi du temps, Pause des yeux                                                                                                                                                                      |
-| Musique       | Spotify, Deezer, SoundCloud, YT Music : design sobre ou « Adapté » au service, volume ; Twitch (lives suivis)                                                                                                 |
-| Raccourcis    | Lanceur, Dossiers, Presse-papiers, Projets Git, Outils dev, Pipette, Scripts, Captures récentes, Traduction, Tirage au sort                                                                                   |
-| Infos         | Météo, Cours (bourse et crypto), Actualités, Citations, Claude, Usage Claude, Micro-entreprise, Moyenne, Bus et tram (Divia), Matchs (foot, LoL, Valorant), Jeux gratuits, Sorties                            |
-| Jeux          | Échecs : problème du jour, entraînement, contre l'ordi (3 niveaux), à deux                                                                                                                                    |
-| Apprendre     | Cerveau : cartes de révision tirées d'un cours par Claude (répétition espacée), séance de muscu mentale du jour, coach d'apprentissage                                                                        |
-| Décor         | Image, GIF, Vidéo                                                                                                                                                                                             |
-| Catégorie     | Widgets                                                                                                                                                                                                       |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------                            |
-| Système       | Système, Disques, Réseau, Processus, Batteries, Son, Ports, Anti-veille, Minuteur d'arrêt, Corbeille, Test micro                                                                                              |
-| Organisation  | Horloge, Fuseaux horaires, Agenda, Compte à rebours, Jours fériés, To-do, Notes, Habitudes, Anniversaires, Abonnements, Budget du mois                                                                        |
-| Concentration | Pomodoro, Suivi du temps, Pause des yeux                                                                                                                                                                      |
-| Musique       | Spotify, Deezer, SoundCloud, YT Music : design sobre ou « Adapté » au service, volume ; Twitch (lives suivis)                                                                                                 |
-| Raccourcis    | Lanceur, Dossiers, Presse-papiers, Projets Git, Outils dev, Pipette, Scripts, Captures récentes, Traduction, Tirage au sort, Enregistrer, Sites épinglés                                                      |
-| Infos         | Météo, Cours (bourse et crypto), Actualités, Citations, Claude, Usage Claude, Micro-entreprise, Moyenne, Bus et tram (Divia), Matchs (foot, LoL, Valorant), Jeux gratuits, Sorties                            |
-| Jeux          | Échecs : problème du jour, entraînement, contre l'ordi (3 niveaux), à deux                                                                                                                                    |
-| Apprendre     | Cerveau : cartes de révision tirées d'un cours par Claude (répétition espacée), séance de muscu mentale du jour, coach d'apprentissage                                                                        |
-| Décor         | Image, GIF, Vidéo                                                                                                                                                                                             |
+71 widgets, classés comme dans le menu « Ajouter ».
+
+| Rubrique             | Widgets                                                                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Temps                | Horloge, Fuseaux horaires, Agenda, Compte à rebours, Jours fériés, Pomodoro, Progression, Soleil et lune, Suivi du temps                                                 |
+| Infos                | Météo, Cours (bourse et crypto), Devises, Actualités, Citations, Qualité de l'air, Bus et tram (Divia), Matchs (foot, LoL, Valorant), Jeux gratuits, Sorties             |
+| Organisation         | To-do, Notes, Habitudes, Pause des yeux, Anniversaires, Abonnements, Budget du mois, Micro-entreprise, Moyenne                                                           |
+| Musique et médias    | Spotify, Deezer, SoundCloud, YT Music (design sobre ou « Adapté » au service, paroles synchronisées, teinte de la pochette), Twitch, Son, Enregistrer, Image, GIF, Vidéo |
+| Jeux                 | Échecs : problème du jour, entraînement, contre l'ordi (3 niveaux), à deux                                                                                               |
+| Apprendre            | Cerveau : cartes de révision tirées d'un cours par Claude (répétition espacée), séance de muscu mentale du jour, coach d'apprentissage                                   |
+| Raccourcis et outils | Lanceur, Dossiers, Étagère, Presse-papiers, Calculatrice, Pipette, Traduction, Captures récentes, Sites épinglés, Tirage au sort, Anti-veille, Minuteur d'arrêt          |
+| Système              | Système, Disques, Réseau, Processus, Batteries, Corbeille, Test micro, Appel, Accès rapides, Notifications                                                               |
+| Développement et IA  | Claude, Usage Claude, Agents, Projets Git, Outils dev, Scripts, Ports, Sites en ligne, Tuiles                                                                            |
+| Externes             | Widget externe : tes propres plugins HTML                                                                                                                                |
 
 Nouveautés de chaque version : [CHANGELOG.md](CHANGELOG.md).
 
@@ -119,6 +158,7 @@ depuis WSL : `npm install` y installerait les binaires Linux d'Electron.
 ```powershell
 npm install
 npm run dev        # Photon avec rechargement à chaud
+npm run dev:test   # profil de test à part (%TEMP%\photon-test), menu Debug dans la zone de notification
 npm run dist       # installateur dist/Photon-Setup-<version>.exe
 ```
 
@@ -245,7 +285,7 @@ les unités `cqw` / `cqh`. Couleurs, rayons, ombres, tailles et durées : tokens
 Une fonction de Photon (HUD du volume, alerte, micro coupé…) peut s'afficher un moment dans
 l'îlot, depuis le processus principal :
 
-````ts
+```ts
 import { hideIslandActivity, showIslandActivity } from './island'
 
 const shown = showIslandActivity({
@@ -257,7 +297,16 @@ const shown = showIslandActivity({
   durationMs: 2000, // facultatif : 4 s par défaut (1 à 60 s)
   sticky: false, // true : reste jusqu'à hideIslandActivity(id)
   id: 'volume' // même id = mise à jour de la même activité
-### Widgets sur le bureau
+})
+if (!shown) notify('…', { title: 'Volume', body: '42 %' }) // îlot désactivé ou caché : notification
+```
+
+`showIslandActivity` renvoie `false` quand l'îlot est désactivé, caché sur tous les écrans (app en
+plein écran, Photon ouvert en plein écran) ou réduit à un point : l'appelant se rabat alors sur une
+notification. La plus récente activité s'affiche ; textes et icône sont bornés dans
+`src/shared/island.ts` (`parseActivity`, testé).
+
+## Widgets sur le bureau (développeurs)
 
 Un widget épinglé (champ optionnel `desk` du widget dans le profil : position et taille de sa
 fenêtre) s'affiche dans une fenêtre transparente confiée à la fenêtre du bureau de Windows : elle
@@ -283,7 +332,7 @@ complet : [`docs/plugin-exemple/`](docs/plugin-exemple/).
      "version": "1.0.0",
      "size": { "w": 3, "h": 2 }
    }
-````
+   ```
 
 `name` (40 caractères) et `version` (`1`, `1.2`, `1.2.3`) sont obligatoires ; `size` en cases
 (12 colonnes), 3 × 2 par défaut.
@@ -306,15 +355,6 @@ de site extérieur, pas de `window.photon`. Il parle à Photon par `postMessage`
 Fond de page transparent (la carte de Photon est derrière), sans `color-scheme` (sinon Chromium
 peint un fond opaque). Un plugin cassé n'affiche son erreur que dans sa case. Les polices de Photon
 ne sont pas visibles du plugin : `theme.font` retombe sur une police de Windows.
-})
-if (!shown) notify('…', { title: 'Volume', body: '42 %' }) // îlot désactivé ou caché : notification
-
-```
-
-`showIslandActivity` renvoie `false` quand l'îlot est désactivé, caché sur tous les écrans (app en
-plein écran, Photon ouvert en plein écran) ou réduit à un point : l'appelant se rabat alors sur une
-notification. La plus récente activité s'affiche ; textes et icône sont bornés dans
-`src/shared/island.ts` (`parseActivity`, testé).
 
 ## Crédits
 
@@ -337,4 +377,3 @@ notification. La plus récente activité s'affiche ; textes et icône sont born�
 - Actualités : flux RSS de Google Actualités (usage personnel) ou de chaque site.
 
 Design doc : https://claude.ai/artifact/PozosXRE6sFL3Cmswz6uB1
-```

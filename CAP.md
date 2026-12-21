@@ -35,6 +35,7 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 
 ## Journal
 
+- 2026-12-21 : README refait pour GitHub : badges, 10 captures en WebP dans `docs/images/` (3 profils, bascule animée, barre de commande, mode édition, menu Ajouter, catalogue, réglages) prises sur un profil de démo isolé ; tableau des widgets dédoublonné (71, tiré des manifests), blocs de code de l'Îlot et des plugins réparés → commit et push à faire ; capture de l'Îlot manquante.
 - 2026-12-21 : compagnon « pas connecté » = Claude Code de Windows (`~/.local/bin/claude.exe`) dont la session OAuth a expiré, pas un bug de Photon → Hugo se reconnecte (`claude`, `/login`) ; message d'erreur plus clair à faire.
 - 2026-12-21 : bulle du compagnon fermée par un clic ailleurs (sauf accord en attente) ; `compagnon-v5` fusionné dans main, tag v1.7.0 et release GitHub → tester le V5 en vrai.
 - 2026-12-21 : fusion de `origin/compagnon-planche` (compagnon V0 à V5 + connexion Google de la musique) sur `compagnon-v5` ; conflits résolus dans model, api, index, ipc, backdrop (capture du compagnon + verre de l'îlot), notify, clipboard (`isPrivate` ajouté), Réglages (une seule section Compagnon) ; CHANGELOG 1.7.0 réécrit → Hugo teste le compagnon, puis main et release.
