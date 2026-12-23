@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { islandLyricsOn, lyricAt, lyricsPosition } from './islandLyrics'
+import { islandLyricsOn, lyricAt, lyricsPosition, steadyLyrics } from './islandLyrics'
 import { parseSettings } from './model'
 
 const lines = [
@@ -21,6 +21,16 @@ test('position : avance avec l’horloge pendant la lecture, figée en pause', (
   expect(lyricsPosition({ time: 10, at: 1_000 }, 3_500)).toBe(12.5)
   expect(lyricsPosition({ time: 10, at: 1_000 }, 500)).toBe(10) // horloge en retard : pas de recul
   expect(lyricsPosition({ time: 10, at: 0 }, 99_000)).toBe(10)
+})
+
+test('relecture : rien de neuf tant que l’horloge tombe juste', () => {
+  const sent = { lines, time: 10, at: 1000 }
+  const read = (time: number, at = 3000) => steadyLyrics(sent, { lines, time, at }, 3000)
+  expect(read(12.1)).toBe(sent)
+  expect(read(40)).not.toBe(sent) // avance rapide
+  expect(read(12, 0)).not.toBe(sent) // pause
+  expect(steadyLyrics(sent, { lines: [...lines], time: 12, at: 3000 }, 3000)).not.toBe(sent)
+  expect(steadyLyrics(null, sent, 3000)).toBe(sent)
 })
 
 test('paroles : coupées, activées, ou comme les widgets du service qui joue', () => {

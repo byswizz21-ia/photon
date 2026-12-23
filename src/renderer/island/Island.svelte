@@ -61,7 +61,7 @@
     desk: MonitorArrowUpIcon // lecteur posé sur le bureau
   }
 
-  let view = $state<IslandView | null>(null)
+  let view = $state.raw<IslandView | null>(null) // remplacé en entier à chaque envoi
   let now = $state(Date.now())
   let open = $state(false)
   let inside = false // souris sur la pilule ou la carte : la fenêtre capte les clics
@@ -244,6 +244,7 @@
     class:docked={bar}
     class:tucked={bar && view.autoHide && !revealed && !view.activity && !dragging}
     class:dock={view.layout === 'dock'}
+    class:playing={music?.playing === true}
     class:viz={vizOn}
     class:words
     class:merged
@@ -277,6 +278,7 @@
         {#if vizOn && !view.activity}<DockViz
             still={view.still}
             playing={music?.playing === true}
+            {words}
           />{/if}
         {#if view.activity}
           {@const a = view.activity}
@@ -319,7 +321,7 @@
             </span>
           {:else if vizOn && music}
             <span class="seg sung lyr">
-              {#if live.line}<IslandLyric text={live.line} still={view.still} />{:else}
+              {#if live.line}<IslandLyric text={live.line} still={view.still || !words} />{:else}
                 <span class="title">{music.title}</span>
                 {#if music.artist}<span class="muted">{music.artist}</span>{/if}
               {/if}
@@ -404,7 +406,7 @@
           </span>
           <DetachPlayer />
         </div>
-        {#if live.line}<IslandLyric text={live.line} still={view.still} tint />{/if}
+        {#if live.line}<IslandLyric text={live.line} still={view.still || !open} tint />{/if}
       {/if}
       {#if pomodoro}
         <div class="row">

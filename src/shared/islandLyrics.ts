@@ -1,5 +1,5 @@
 // Paroles en direct de l'îlot (src/main/islandMusic.ts) : qui a le droit de les chercher, et
-// quelle ligne montrer à un instant donné (horloge de la fenêtre de l'îlot, recalée à chaque tour).
+// quelle ligne montrer à un instant donné (horloge de la fenêtre de l'îlot, recalée si elle dérive).
 import type { LyricLine, MusicService } from './api'
 import type { IslandSettings, WidgetInstance } from './model'
 
@@ -33,6 +33,18 @@ export function islandLyricsOn(
 // Position de lecture (s) à l'instant `now` (ms).
 export const lyricsPosition = (l: Pick<IslandLyrics, 'time' | 'at'>, now: number): number =>
   l.at ? l.time + Math.max(0, now - l.at) / 1000 : l.time
+
+// Lecture relue à l'instant `now` : l'ancienne est gardée tant que son horloge tombe juste, la
+// fenêtre avance alors seule et ne reçoit rien (sinon tout l'état, paroles comprises, toutes les 2 s).
+const DRIFT_S = 0.25
+export function steadyLyrics(
+  previous: IslandLyrics | null,
+  next: IslandLyrics,
+  now: number
+): IslandLyrics {
+  const same = previous?.lines === next.lines && previous.at > 0 === next.at > 0
+  return same && Math.abs(lyricsPosition(previous, now) - next.time) < DRIFT_S ? previous : next
+}
 
 // Ligne chantée à `seconds` ; '' avant la première ligne (intro : le titre reste affiché).
 export function lyricAt(lines: readonly LyricLine[], seconds: number): string {

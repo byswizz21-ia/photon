@@ -4,7 +4,7 @@
 import { nativeImage } from 'electron'
 import type { LyricLine, MusicService, MusicTrack } from '../shared/api'
 import type { IslandView } from '../shared/island'
-import { islandLyricsOn } from '../shared/islandLyrics'
+import { islandLyricsOn, steadyLyrics, type IslandLyrics } from '../shared/islandLyrics'
 import { data } from './data'
 import { lyrics } from './lyrics'
 
@@ -14,6 +14,7 @@ const THUMB = 80 // px : la teinte, et la pochette nette de l’îlot fusionné 
 let thumb = { key: '', data: '' }
 // Paroles du morceau en cours ; null : pas (encore) trouvées.
 let words = { key: '', lines: null as LyricLine[] | null }
+let sung: IslandLyrics | null = null // dernières paroles envoyées, avec leur horloge
 
 function thumbnail(artwork: string): string {
   const key = `${artwork.length}:${artwork.slice(-96)}`
@@ -48,10 +49,11 @@ export function islandMusic(
   const on = fake ? setting !== 'off' : islandLyricsOn(setting, service, data.profile.widgets)
   // Réglage coupé : aucun appel réseau.
   const lines = on ? (fake ? FAKE_LINES : lyricLines(track)) : null
-  return {
-    cover: cover && track.artwork ? thumbnail(track.artwork) : '',
-    lyrics: lines?.length ? { lines, time: track.time, at: track.playing ? Date.now() : 0 } : null
-  }
+  const now = Date.now()
+  sung = lines?.length
+    ? steadyLyrics(sung, { lines, time: track.time, at: track.playing ? now : 0 }, now)
+    : null
+  return { cover: cover && track.artwork ? thumbnail(track.artwork) : '', lyrics: sung }
 }
 
 // --- Debug : faux morceau (pochette dessinée ici, paroles inventées) ---
