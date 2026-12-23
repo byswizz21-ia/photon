@@ -7,6 +7,7 @@ import { promises as fs } from 'node:fs'
 import { cpus, freemem, totalmem } from 'node:os'
 import { extname, isAbsolute, join } from 'node:path'
 import type { CpuRam, Disk, NetworkRate } from '../shared/api'
+import { nativeTool } from './native'
 import { withModal } from './window'
 
 const DRIVE_LETTERS = [...'CDEFGHIJKLMNOPQRSTUVWXYZ']
@@ -125,9 +126,18 @@ export async function fileIcon(path: string): Promise<string | null> {
   return null
 }
 
+const launcher = nativeTool('Launch', { rest: true })
+
 // Ouvre une app, un raccourci ou un dossier. Renvoie false si Windows n'a rien pu ouvrir.
+// Par l'Explorateur (launch.cs) : lancée par Photon, l'app serait son enfant et compterait dans sa
+// mémoire. Explorateur indisponible ou fichier absent : Electron ouvre, ou donne l'erreur.
 export async function launch(path: string): Promise<boolean> {
   if (!isAbsolute(path)) return false
+  const exists = await fs.access(path).then(
+    () => true,
+    () => false
+  )
+  if (exists && (await launcher.send(`open ${path}`)) === 'ok') return true
   const error = await shell.openPath(path)
   if (error) console.warn(`[photon] lancement impossible : ${path} (${error})`)
   return error === ''
