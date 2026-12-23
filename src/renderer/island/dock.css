@@ -351,6 +351,7 @@
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--dock-hi-2), transparent);
   opacity: 0; /* éteint en pause : seul le visualiseur (DockViz.svelte) l'allume, au rythme */
+  will-change: transform, opacity; /* son calque : sinon chaque battement repeint le verre */
 }
 
 [data-look='obsidian'] .strip.dock .cap {

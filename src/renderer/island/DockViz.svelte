@@ -3,8 +3,10 @@
   // 49 barres (tête lumineuse et traînée) montées par le son, 5 lueurs « aurore » dessous. Niveaux
   // réels de src/main/wave.ts (ceux de l'onde de l'îlot), faux signal si l'onde est décochée ;
   // forme des bandes : spectrum (src/shared/wave.ts). Pose aussi le halo de la pochette du lecteur
-  // (.halo, lib/music/BarMusic.svelte). Figé avec « Réduire les animations ». Classe .words sur la
-  // scène (Island.svelte) : paroles devant, visualiseur estompé (dock.css).
+  // (.halo, lib/music/BarMusic.svelte). Figé avec « Réduire les animations ». words : paroles
+  // devant (Island.svelte), visualiseur estompé.
+  // Un seul petit canvas (exception de l'onde, IslandWave.svelte) : barres et lueurs peintes une fois
+  // en planches, puis seulement recopiées. Un élément par barre redessinait tout le verre du dock.
   import { onMount } from 'svelte'
   import { nextFrame } from '../lib/frames'
   import {
@@ -17,7 +19,7 @@
     type WaveState
   } from '../../shared/wave'
 
-  let { still, playing }: { still: boolean; playing: boolean } = $props()
+  let { still, playing, words }: { still: boolean; playing: boolean; words: boolean } = $props()
 
   const BARS = 49
   const MID = (BARS - 1) / 2
@@ -28,31 +30,49 @@
   const FPS = 30 // les niveaux arrivent 20 fois par seconde : 60 n'apporte rien
   const UP = 26 // montée rapide d'une barre
   const DOWN = 7.5 // descente douce
+  const FADE = 14 // fondu quand les paroles passent devant (~200 ms)
+  const BEHIND = { bars: 0.13, glows: 0.6 } // opacité derrière les paroles
+
+  const BAR = 3 // px, largeur d'une barre
+  const PAD = 10 // px autour d'une barre dans la planche : lueur de sa tête
+  const CELL = BAR + 2 * PAD
+  const EDGE = 11 // px libres à gauche et à droite du champ
+  const TOP = 4 // px libres en haut : tête d'une barre à fond
+  const GLOW = { width: 150, height: 92, alpha: 0.62 } // une lueur, px
 
   // Couleur de chaque barre : --dock-hi-1 au centre, puis -2, -3 et -4 vers les bords.
-  const colors = Array.from({ length: BARS }, (_, k) => {
+  const barColor = (hi: string[], k: number): string => {
     const d = (Math.abs(k - MID) / MID) * 3
     const step = Math.min(Math.floor(d), 2)
-    const mix = Math.round((d - step) * 100)
-    return `color-mix(in srgb, var(--dock-hi-${step + 2}) ${mix}%, var(--dock-hi-${step + 1}))`
-  })
+    return `color-mix(in srgb, ${hi[step + 1]} ${Math.round((d - step) * 100)}%, ${hi[step]})`
+  }
   const distance = (k: number): number => Math.abs(k - MID) / MID
 
   let field: HTMLElement
+  let canvas: HTMLCanvasElement
+  let box = { width: 0, height: 0, ratio: 1 }
+  let sheets: { bars: OffscreenCanvas; glows: OffscreenCanvas[] } | null = null
   const levels = new Array<number>(BARS).fill(REST)
   let queue: { at: number; level: number }[] = []
   let wave: WaveState = WAVE_REST
   let level = 0
+  let fade = 0 // 0 : visualiseur seul, 1 : paroles devant
   let lastMessage = -Infinity
   let cancel: (() => void) | null = null
   let previous = 0
-  let travel = 0
   let halos: HTMLElement[] = []
 
   onMount(() => {
     const stop = window.island.onWave(receive)
+    // Taille (hauteur du dock, écran d'une autre échelle) ou couleurs changées : planches refaites.
+    const resized = new ResizeObserver(resize)
+    resized.observe(field, { box: 'device-pixel-content-box' })
+    const recolored = new MutationObserver(redraw)
+    recolored.observe(document.documentElement, { attributeFilter: ['style', 'data-backdrop'] })
     return () => {
       stop()
+      resized.disconnect()
+      recolored.disconnect()
       cancel?.()
       for (const halo of halos) halo.style.cssText = ''
     }
@@ -61,8 +81,10 @@
   // Lecture, pause ou réglage changés : la boucle repart (elle s'arrête d'elle-même au repos).
   $effect(() => {
     void playing
-    if (still) paint(stillLevels())
-    else wake()
+    if (still) {
+      fade = words ? 1 : 0
+      paint(stillLevels())
+    } else wake()
   })
 
   // Niveaux reçus : rejoués à leur cadence pendant le relevé suivant (comme IslandWave.svelte).
@@ -97,6 +119,7 @@
     // Onde décochée dans les réglages : aucun niveau, le faux signal fait vivre le champ.
     const now = time - lastMessage < STALE_MS ? level : fakeLevel(s)
     wave = stepWave(wave, playing ? now : 0, playing, dt)
+    fade += ((words ? 1 : 0) - fade) * (1 - Math.exp(-dt * FADE))
     let busy = playing
     for (let k = 0; k < BARS; k++) {
       const side = 1 + 0.1 * Math.sin(k * 2.3 + s * 3)
@@ -110,22 +133,118 @@
     else previous = 0
   }
 
-  // Barres, lueurs et halo de la pochette : transform et opacity seulement.
-  function paint(next: number[]): void {
-    if (!field) return
-    if (!travel) travel = Math.max(field.clientHeight - 8, 0)
-    const [aur, viz] = field.children as unknown as [HTMLElement, HTMLElement]
-    next.forEach((v, k) => {
-      const bar = viz.children[k] as HTMLElement | undefined
-      if (bar) bar.style.transform = `translateY(${((1 - v) * travel).toFixed(2)}px)`
+  function resize(): void {
+    box = { width: field.clientWidth, height: field.clientHeight, ratio: devicePixelRatio }
+    canvas.width = Math.round(box.width * box.ratio)
+    canvas.height = Math.round(box.height * box.ratio)
+    redraw()
+  }
+
+  function redraw(): void {
+    sheets = null
+    if (still) paint(stillLevels())
+    else wake()
+  }
+
+  // Planche vide, à l'échelle de l'écran : on y dessine en px de la page.
+  function sheet(
+    width: number,
+    height: number
+  ): [OffscreenCanvas, OffscreenCanvasRenderingContext2D] {
+    const size = [width, height].map((side) => Math.ceil(side * box.ratio)) as [number, number]
+    const plate = new OffscreenCanvas(...size)
+    const context = plate.getContext('2d')!
+    context.scale(box.ratio, box.ratio)
+    return [plate, context]
+  }
+
+  // Les 49 barres (traînée, tête, lueur) côte à côte, et une lueur par couleur d'aurore.
+  function drawSheets(): NonNullable<typeof sheets> {
+    const css = (name: string): string => {
+      canvas.style.color = `var(${name})` // couleur résolue (color-mix, palette de la pochette)
+      return getComputedStyle(canvas).color
+    }
+    const hi = [1, 2, 3, 4].map((n) => css(`--dock-hi-${n}`))
+    const white = css('--dock-hi-white')
+    canvas.style.color = ''
+
+    const height = box.height - TOP
+    const [bars, b] = sheet(CELL * BARS, height + PAD)
+    for (let k = 0; k < BARS; k++) {
+      b.fillStyle = barColor(hi, k)
+      b.beginPath()
+      b.roundRect(k * CELL + PAD, PAD, BAR, height, BAR / 2)
+      b.fill()
+    }
+    const trail = b.createLinearGradient(0, PAD, 0, PAD + height)
+    trail.addColorStop(2 / height, '#000')
+    trail.addColorStop(0.36, 'rgb(0 0 0 / 0.58)')
+    trail.addColorStop(0.88, 'rgb(0 0 0 / 0.1)')
+    b.globalCompositeOperation = 'destination-in'
+    b.fillStyle = trail
+    b.fillRect(0, 0, CELL * BARS, height + PAD)
+    b.globalCompositeOperation = 'source-over'
+    const dot = (k: number, radius: number, shift = 0): void => {
+      b.beginPath()
+      b.arc(k * CELL + PAD + BAR / 2 - shift, PAD + BAR / 2, radius, 0, 2 * Math.PI)
+      b.fill()
+    }
+    const away = CELL * BARS * 2 // la lueur seule : le rond qui la porte est dessiné hors planche
+    for (let k = 0; k < BARS; k++) {
+      const color = barColor(hi, k)
+      b.fillStyle = b.shadowColor = color
+      b.shadowBlur = 7 * box.ratio
+      b.shadowOffsetX = away * box.ratio
+      dot(k, BAR / 2 + 1, away)
+      b.shadowColor = 'transparent'
+      b.fillStyle = `color-mix(in srgb, ${color} 22%, ${white})`
+      dot(k, BAR / 2)
+    }
+
+    // Couleur pleine puis découpe : un dégradé de canvas vers « transparent » tirerait au noir.
+    const glows = [hi[3]!, hi[2]!, hi[1]!].map((color) => {
+      const [glow, g] = sheet(GLOW.width, GLOW.height)
+      const fade = g.createRadialGradient(0, 0, 0, 0, 0, 1)
+      fade.addColorStop(0, '#000')
+      fade.addColorStop(1, 'transparent')
+      g.translate(GLOW.width / 2, GLOW.height / 2)
+      g.scale(GLOW.width / 2, GLOW.height / 2)
+      g.fillStyle = color
+      g.fillRect(-1, -1, 2, 2)
+      g.globalCompositeOperation = 'destination-in'
+      g.fillStyle = fade
+      g.fillRect(-1, -1, 2, 2)
+      return glow
     })
+    return { bars, glows }
+  }
+
+  // Barres, lueurs et halo de la pochette.
+  function paint(next: number[]): void {
+    const c = canvas?.getContext('2d')
+    if (!c || box.width === 0 || box.height <= TOP) return
+    const { bars, glows } = (sheets ??= drawSheets())
+    const { width, height, ratio } = box
+    c.setTransform(ratio, 0, 0, ratio, 0, 0)
+    c.clearRect(0, 0, width, height)
+    c.globalAlpha = GLOW.alpha * (1 - fade * (1 - BEHIND.glows))
     AURORA.forEach((k, n) => {
-      const glow = aur.children[n] as HTMLElement | undefined
-      const v = (next[k - 1]! + next[k]! + next[k + 1]!) / 3
-      if (glow) glow.style.transform = `scaleY(${(0.25 + 1.15 * v).toFixed(3)})`
+      const level = (next[k - 1]! + next[k]! + next[k + 1]!) / 3
+      const tall = GLOW.height * (0.25 + 1.15 * level)
+      const x = ((8 + n * 21) / 100) * width - GLOW.width / 2
+      c.drawImage(glows[Math.min(n, 4 - n)]!, x, height - tall / 2, GLOW.width, tall)
+    })
+    const gap = (width - 2 * EDGE - BAR) / (BARS - 1)
+    const tall = height - TOP + PAD
+    c.globalAlpha = 1 - fade * (1 - BEHIND.bars)
+    next.forEach((level, k) => {
+      const x = Math.round((EDGE + k * gap) * ratio) / ratio
+      const y = TOP + (1 - level) * (height - 2 * TOP)
+      const from = k * CELL * ratio
+      c.drawImage(bars, from, 0, CELL * ratio, tall * ratio, x - PAD, y - PAD, CELL, tall)
     })
     if (!halos.every((h) => h.isConnected) || halos.length === 0)
-      halos = [...document.querySelectorAll<HTMLElement>('.halo')]
+      halos = [...document.querySelectorAll<HTMLElement>('.halo-clip > .halo')]
     const center = next[MID]!
     for (const halo of halos) {
       halo.style.transform = `scale(${(0.82 + 0.34 * center).toFixed(3)})`
@@ -135,12 +254,7 @@
 </script>
 
 <span class="field" bind:this={field} aria-hidden="true">
-  <span class="aur">
-    {#each AURORA as k, n (k)}<span style:left="{8 + n * 21}%" data-n={n}></span>{/each}
-  </span>
-  <span class="viz">
-    {#each colors as color, k (k)}<span style:--c={color}></span>{/each}
-  </span>
+  <canvas bind:this={canvas}></canvas>
 </span>
 
 <style>
@@ -153,73 +267,10 @@
     pointer-events: none;
   }
 
-  .aur,
-  .viz {
+  canvas {
     position: absolute;
     inset: 0;
-    transition: opacity var(--dur-hover) var(--ease-out);
-  }
-
-  .aur span {
-    position: absolute;
-    bottom: -46px;
-    width: 150px;
-    height: 92px;
-    margin-left: -75px;
-    border-radius: 50%;
-    opacity: 0.62;
-    background: radial-gradient(closest-side, var(--dock-hi-4), transparent);
-    transform: scaleY(0.33);
-  }
-
-  .aur span[data-n='1'],
-  .aur span[data-n='3'] {
-    background: radial-gradient(closest-side, var(--dock-hi-3), transparent);
-  }
-
-  .aur span[data-n='2'] {
-    background: radial-gradient(closest-side, var(--dock-hi-2), transparent);
-  }
-
-  .viz {
-    display: flex;
-    justify-content: space-between;
-    padding: 0 11px;
-  }
-
-  .viz span {
-    position: relative;
-    width: 3px;
-    height: calc(100% - 4px);
-    margin-top: 4px;
-    border-radius: 3px;
-    background: linear-gradient(
-      180deg,
-      var(--c) 2px,
-      color-mix(in srgb, var(--c) 58%, transparent) 36%,
-      color-mix(in srgb, var(--c) 10%, transparent) 88%
-    );
-    transform: translateY(100%);
-  }
-
-  /* Tête lumineuse. */
-  .viz span::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--c) 22%, var(--dock-hi-white));
-    box-shadow: 0 0 7px 1px var(--c);
-  }
-
-  :global(.words) .viz {
-    opacity: 0.13;
-  }
-
-  :global(.words) .aur {
-    opacity: 0.6;
+    width: 100%;
+    height: 100%;
   }
 </style>

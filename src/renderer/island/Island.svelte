@@ -278,6 +278,7 @@
         {#if vizOn && !view.activity}<DockViz
             still={view.still}
             playing={music?.playing === true}
+            {words}
           />{/if}
         {#if view.activity}
           {@const a = view.activity}
