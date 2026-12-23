@@ -33,6 +33,7 @@
     summon,
     type Body
   } from './behavior'
+  import { nextFrame } from '../lib/frames'
   import { fontStack } from '../theme/apply.svelte'
   import Bubble from './Bubble.svelte'
   import { bubbleEmotion, bubbleLimits, placeBubble, type BubbleSide } from './bubble'
@@ -54,7 +55,6 @@
   const Z_UP = 2.5
   const PAD = 2 // px : anticrénelage et trait de l'anneau
   const HIDE_MS = 3_600_000 // « Se cacher 1 h »
-  const GATE = 0.75 // part de l'intervalle visé : 30 → une image sur deux à 60 Hz
   const SLOW = 1.5 // image perdue : écart > 1,5 × l'intervalle à 60 images/s
   const LOG_MS = 10_000
   const CLICK_PX = 4 // appui sur le corps : au-delà, c'est un glisser
@@ -79,7 +79,7 @@
   let body: Body | null = null
   let sent: { state: string; perch: string | null } | null = null // dernier report envoyé
 
-  let raf = 0
+  let cancel: (() => void) | null = null // image demandée
   let rate: 0 | 30 | 60 = 0 // cadence décidée à l'image précédente
   let last = 0 // horloge de la dernière image
   let dirty = false // à redessiner même à l'arrêt (look changé, corps arrivé)
@@ -205,7 +205,7 @@
     return () => {
       offs.forEach((off) => off())
       clearInterval(timer)
-      cancelAnimationFrame(raf)
+      cancel?.()
       ear?.stop()
       ear = null
     }
@@ -266,8 +266,8 @@
     incoming = null
     syncEar() // plus voulue : arrêtée
     shock = null
-    cancelAnimationFrame(raf)
-    raf = 0
+    cancel?.()
+    cancel = null
     rate = 0
     ctx?.setTransform(1, 0, 0, 1, 0, 0)
     ctx?.clearRect(0, 0, canvas.width, canvas.height)
@@ -281,19 +281,15 @@
 
   // Relance la boucle (monde, souris, look, corps arrivé) ; sans effet si elle tourne déjà.
   function kick(): void {
-    if (raf || !body) return
-    raf = requestAnimationFrame(frame)
+    if (cancel || !body) return
+    cancel = nextFrame(frame, 0, 60)
   }
 
   function frame(time: number): void {
-    raf = 0
+    cancel = null
     if (!body || !world || !layer) return
     const now = performance.timeOrigin + time
     const gap = now - last
-    if (rate > 0 && last > 0 && gap < (GATE * 1000) / rate) {
-      raf = requestAnimationFrame(frame)
-      return
-    }
     if (rate === 60 && last > 0) {
       frames++
       if (gap > (SLOW * 1000) / 60) lost++
@@ -322,7 +318,7 @@
     const dancing = (music || heard) && ear !== null && body.state === 'perched'
     const idle = frameRate(body, now)
     rate = dancing || danceActive(groove) ? 60 : ear && idle === 0 ? 30 : idle
-    if (rate > 0) raf = requestAnimationFrame(frame)
+    if (rate > 0) cancel = nextFrame(frame, time, rate)
   }
 
   // Dessin limité au canvas, posé sur la figure et calé sur les pixels de l'écran.

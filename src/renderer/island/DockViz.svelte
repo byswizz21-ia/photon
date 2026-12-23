@@ -6,6 +6,7 @@
   // (.halo, lib/music/BarMusic.svelte). Figé avec « Réduire les animations ». Classe .words sur la
   // scène (Island.svelte) : paroles devant, visualiseur estompé (dock.css).
   import { onMount } from 'svelte'
+  import { nextFrame } from '../lib/frames'
   import {
     WAVE_POLL_MS,
     WAVE_REST,
@@ -24,7 +25,7 @@
   const AURORA = [5, 14, 24, 34, 43] // barre qui gonfle chaque lueur
   const STALE_MS = 300 // plus de niveaux depuis : onde coupée, faux signal
   const MAX_QUEUE = 240
-  const MIN_FRAME_MS = 15 // 60 images par seconde au plus
+  const FPS = 30 // les niveaux arrivent 20 fois par seconde : 60 n'apporte rien
   const UP = 26 // montée rapide d'une barre
   const DOWN = 7.5 // descente douce
 
@@ -43,7 +44,7 @@
   let wave: WaveState = WAVE_REST
   let level = 0
   let lastMessage = -Infinity
-  let frame = 0
+  let cancel: (() => void) | null = null
   let previous = 0
   let travel = 0
   let halos: HTMLElement[] = []
@@ -52,7 +53,7 @@
     const stop = window.island.onWave(receive)
     return () => {
       stop()
-      cancelAnimationFrame(frame)
+      cancel?.()
       for (const halo of halos) halo.style.cssText = ''
     }
   })
@@ -76,7 +77,7 @@
   }
 
   function wake(): void {
-    if (!frame && !still) frame = requestAnimationFrame(draw)
+    if (!still) cancel ??= nextFrame(draw, previous, FPS)
   }
 
   // Figé : un spectre posé, sans mouvement.
@@ -86,11 +87,7 @@
   }
 
   function draw(time: number): void {
-    frame = 0
-    if (previous && time - previous < MIN_FRAME_MS) {
-      frame = requestAnimationFrame(draw)
-      return
-    }
+    cancel = null
     const dt = previous ? Math.min((time - previous) / 1000, 0.05) : 1 / 60
     previous = time
     let due = -1
@@ -109,7 +106,7 @@
       if (Math.abs(to - levels[k]!) > 0.003) busy = true
     }
     paint(levels)
-    if (busy) frame = requestAnimationFrame(draw)
+    if (busy) cancel = nextFrame(draw, time, FPS)
     else previous = 0
   }
 

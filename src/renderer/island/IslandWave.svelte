@@ -18,6 +18,7 @@
     type IslandWave,
     type WaveState
   } from '../../shared/wave'
+  import { nextFrame } from '../lib/frames'
   import { glass } from './glass' // --- glass ---
 
   let { notch, edge = 'top' }: { notch: boolean; edge?: 'top' | 'bottom' } = $props()
@@ -29,7 +30,7 @@
   const STALE_MS = 300 // plus de niveaux depuis : silence
   const MAX_QUEUE = 240
   const REST = 0.004
-  const MIN_FRAME_MS = 15
+  const FPS = 30 // chaque image recompose la fenêtre
 
   let root: HTMLDivElement
   let body: HTMLDivElement
@@ -44,7 +45,7 @@
   let level = 0
   let strength = 1
   let lastMessage = -Infinity
-  let frame = 0
+  let cancel: (() => void) | null = null
   let previous = 0
   let pill: HTMLElement | null = null
   let size = { width: 0, height: 0, radius: 0, room: 0 }
@@ -55,7 +56,7 @@
     const stop = window.island.onWave(receive)
     return () => {
       stop()
-      cancelAnimationFrame(frame)
+      cancel?.()
       resize.disconnect()
     }
   })
@@ -73,7 +74,7 @@
     const levels = next.levels.length > 0 ? next.levels : [0]
     levels.forEach((v, i) => queue.push({ at: now + (i * WAVE_POLL_MS) / levels.length, level: v }))
     if (queue.length > MAX_QUEUE) queue.splice(0, queue.length - MAX_QUEUE)
-    if (!frame) frame = requestAnimationFrame(draw)
+    cancel ??= nextFrame(draw, previous, FPS)
   }
 
   // Pilule sœur, suivie par ResizeObserver (son contenu change sa largeur).
@@ -117,11 +118,6 @@
   }
 
   function draw(time: number): void {
-    // Écran à 144 Hz : 60 images par seconde suffisent (chaque image recompose la fenêtre).
-    if (previous && time - previous < MIN_FRAME_MS) {
-      frame = requestAnimationFrame(draw)
-      return
-    }
     const dt = previous ? (time - previous) / 1000 : 1 / 60
     previous = time
     const playing = time - lastMessage < STALE_MS
@@ -137,14 +133,14 @@
     if (!target || (!playing && wave.beat < REST)) {
       root?.classList.remove('on')
       wave = WAVE_REST
-      frame = 0
+      cancel = null
       previous = 0
       return
     }
     follow(target)
     paint()
     root.classList.add('on')
-    frame = requestAnimationFrame(draw)
+    cancel = nextFrame(draw, time, FPS)
   }
 
   function paint(): void {

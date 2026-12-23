@@ -4,6 +4,7 @@ import '../app.css'
 import './glass.css' // --- glass ---
 import './dock.css' // --- dock ---
 import { startGlass } from './glass' // --- glass ---
+import { capAnimations } from '../lib/frames'
 import { app } from '../state.svelte'
 import Island from './Island.svelte'
 
@@ -11,4 +12,5 @@ import Island from './Island.svelte'
 Object.assign(app, await window.photon.load())
 
 startGlass()
+capAnimations()
 mount(Island, { target: document.getElementById('island') as HTMLElement })
