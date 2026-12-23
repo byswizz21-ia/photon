@@ -53,6 +53,13 @@ export interface FileHit {
 async function scan(): Promise<void> {
   const nextDirs: string[] = []
   const nextEntries: Entry[] = []
+  // Texte partagé : index.html, 001.jpg… reviennent partout, et la clé est souvent le nom lui-même.
+  const texts = new Map<string, string>()
+  const share = (text: string): string => {
+    const known = texts.get(text)
+    if (known === undefined) texts.set(text, text)
+    return known ?? text
+  }
   async function walk(dir: string, depth: number): Promise<void> {
     const list = await readdir(dir, { withFileTypes: true }).catch(() => [])
     const index = nextDirs.push(dir) - 1
@@ -60,7 +67,12 @@ async function scan(): Promise<void> {
       if (nextEntries.length >= MAX_ENTRIES) return
       if (e.name.startsWith('.') || SKIP.has(e.name)) continue
       const folder = e.isDirectory()
-      nextEntries.push({ name: e.name, key: normalize(e.name), dir: index, folder })
+      nextEntries.push({
+        name: share(e.name),
+        key: share(normalize(e.name)),
+        dir: index,
+        folder
+      })
       if (folder && depth < MAX_DEPTH) await walk(join(dir, e.name), depth + 1)
     }
   }
