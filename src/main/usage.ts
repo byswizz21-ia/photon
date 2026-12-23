@@ -11,6 +11,7 @@ const WINDOW_MS = 5 * 3_600_000 // limites de Claude : fenêtres de 5 h
 const WEEK_MS = 7 * 86_400_000
 const HOUR_MS = 3_600_000
 const WSL_CHECK_MS = 60_000
+const CHUNK = 1024 * 1024
 const USAGE = Buffer.from('"usage"')
 
 export interface UsageEntry {
@@ -121,7 +122,8 @@ async function readNew(path: string, size: number, mtime: number): Promise<void>
   if (known?.mtime === mtime && known.offset === size) return
   let offset = known && known.offset <= size ? known.offset : 0 // fichier raccourci : tout relire
   let rest: Buffer = Buffer.alloc(0)
-  for await (const chunk of createReadStream(path, { start: offset })) {
+  // Morceaux de 1 Mo : une ligne peut faire plusieurs Mo (images collées), recopiée à chaque morceau.
+  for await (const chunk of createReadStream(path, { start: offset, highWaterMark: CHUNK })) {
     const data = rest.length ? Buffer.concat([rest, chunk as Buffer]) : (chunk as Buffer)
     let start = 0
     let end: number
@@ -146,12 +148,13 @@ async function scan(): Promise<void> {
   const since = Date.now() - WEEK_MS
   let dirs = 0
   for (const root of await roots()) {
-    const names = await fs.readdir(root, { recursive: true }).catch(() => null)
-    if (!names) continue
+    // withFileTypes : sans lui, Node interroge chaque nom en bloquant Photon (0,7 s à l'ouverture).
+    const list = await fs.readdir(root, { recursive: true, withFileTypes: true }).catch(() => null)
+    if (!list) continue
     dirs++
-    for (const name of names) {
+    for (const { name, parentPath } of list) {
       if (!name.endsWith('.jsonl')) continue
-      const path = join(root, name)
+      const path = join(parentPath, name)
       try {
         const stat = await fs.stat(path)
         if (stat.mtimeMs >= since) await readNew(path, stat.size, stat.mtimeMs)
