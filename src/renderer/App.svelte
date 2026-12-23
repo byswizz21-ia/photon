@@ -46,8 +46,9 @@
   const liveBlur = $derived(!fullscreen && app.settings.liveBlur)
 
   $effect(() => {
+    let shown = false
     const offShow = window.photon.onShow(({ origin, mini }) => {
-      app.visible = true
+      shown = app.visible = true
       app.mini = mini
       play('open')
       // Toute première ouverture : l'intro remplace la révélation habituelle.
@@ -59,7 +60,7 @@
     const offHide = window.photon.onHide(() => {
       play('close')
       endIntro()
-      app.visible = false
+      shown = app.visible = false
       app.editing = false
       settingsOpen = false
       catalogOpen = false
@@ -75,8 +76,12 @@
     const offBar = window.photon.onBarPatch(applyBar) // --- bar --- widgets de la barre
     const offOpenSettings = window.photon.onOpenSettings(() => (settingsOpen = true)) // --- taskbar ---
     const offShared = syncShared()
+    // Fenêtre épinglée couverte par une autre (src/main/window.ts) : plus rien ne tourne non plus.
+    const seen = (): void => void (app.visible = shown && document.visibilityState === 'visible')
+    document.addEventListener('visibilitychange', seen)
     window.photon.ready()
     return () => {
+      document.removeEventListener('visibilitychange', seen)
       offOpenSettings()
       offDesk()
       offBar()

@@ -74,6 +74,11 @@ export function createWindow(): BrowserWindow {
     if ((fullscreen || mini) && modals === 0 && !win.webContents.isDevToolsFocused())
       hideWindow('focus perdu')
   })
+  // Épinglée (« Rester ouvert »), elle reste affichée des heures : Chromium endort alors la page
+  // dès qu'une autre fenêtre la couvre. Cachée, la page reste prête, à l'arrêt (App.svelte) : la
+  // réveiller redessinerait tout, ≈ 35 ms de plus à l'ouverture.
+  win.on('show', sleepWhenCovered)
+  win.on('hide', () => win.webContents.setBackgroundThrottling(false))
   win.on('moved', rememberBounds)
   win.on('resized', rememberBounds)
   win.on('move', sendPlace)
@@ -113,8 +118,12 @@ export function applyMode(): void {
   win.setAlwaysOnTop(fullscreen || data.settings.alwaysOnTop)
   win.setContentProtection(liveBlurOn()) // hors des captures, dont la sienne (flou réglable)
   win.setMinimumSize(fullscreen ? 0 : MIN_SIZE.width, fullscreen ? 0 : MIN_SIZE.height)
-  if (win.isVisible()) place(screen.getDisplayMatching(win.getBounds()))
+  if (!win.isVisible()) return
+  sleepWhenCovered()
+  place(screen.getDisplayMatching(win.getBounds()))
 }
+
+const sleepWhenCovered = (): void => win.webContents.setBackgroundThrottling(pinnedWindow())
 
 // Écran choisi par la règle multi-écran (src/main/screens.ts) ; aucun écran libre : barre seule.
 export async function showWindow(): Promise<void> {

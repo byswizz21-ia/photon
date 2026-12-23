@@ -148,8 +148,12 @@
           onerror={() => (broken = true)}
         ></video>
       {:else}
+        <!-- GIF : caché avec Photon, sinon il continue de jouer fenêtre cachée. -->
         <img
           class:contain
+          style:visibility={!app.visible && (kind === 'gif' || file.endsWith('.gif'))
+            ? 'hidden'
+            : null}
           src={copyUrl(file)}
           alt=""
           draggable="false"
