@@ -22,7 +22,6 @@ import {
   type ClipKind,
   type ClipView
 } from '../shared/clipboard'
-import source from './clipboard.cs?raw'
 import { data } from './data'
 import { nativeTool } from './native'
 import { sharedLoad } from './shared'
@@ -32,7 +31,7 @@ const MAX_IMAGE_BYTES = 15 * 1024 * 1024 // PNG plus lourd (capture 8K…) : pas
 const THUMB = { width: 240, height: 120 }
 const RETRY_MS = 5_000 // outil natif indisponible : nouvel essai
 
-const tool = nativeTool(source, 'Photon.ClipboardWatch')
+const tool = nativeTool('ClipboardWatch')
 const dir = (): string => join(app.getPath('userData'), 'clipboard')
 const historyFile = (): string => join(dir(), 'history.json')
 const imageFile = (id: string): string => join(dir(), `${id}.png`)

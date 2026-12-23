@@ -12,7 +12,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
-namespace Photon {
+namespace Photon.Quick {
   public static class Quick {
     // --- Wi-Fi et Bluetooth : API Windows.Devices.Radios (WinRT), appelée par réflexion ---
     static readonly Type RadioType = Type.GetType("Windows.Devices.Radios.Radio, Windows.System.Devices, ContentType=WindowsRuntime");

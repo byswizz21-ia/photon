@@ -7,7 +7,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace Photon {
+namespace Photon.Desk {
   public static class Desk {
     delegate bool EnumProc(IntPtr hwnd, IntPtr param);
 

@@ -7,7 +7,7 @@
 //        "shuffle":<true|false|null>,"repeat":<"none"|"all"|"one"|null>,"art":"<clé>"}
 //   repeat fait tourner : désactivé → toute la file → ce morceau → désactivé.
 //   art → {"data":"data:image/…;base64,…"} (pochette du morceau en cours, "" sans pochette)
-// Les API WinRT sont appelées par réflexion : Add-Type (C# 5 de .NET Framework) ne sait pas
+// Les API WinRT sont appelées par réflexion : csc (C# 5 de .NET Framework) ne sait pas
 // référencer les .winmd de Windows.
 using System;
 using System.Collections;
@@ -18,7 +18,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Photon {
+namespace Photon.Spotify {
   [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator {}
 
   [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

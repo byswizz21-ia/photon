@@ -11,7 +11,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Photon {
+namespace Photon.Processes {
   public static class Processes {
     delegate bool EnumProc(IntPtr hwnd, IntPtr param);
     [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc callback, IntPtr param);
@@ -44,7 +44,7 @@ namespace Photon {
 
     // SYSTEM_PROCESS_INFORMATION en 64 bits : décalages fixes documentés par Microsoft (winternl.h).
     static string List() {
-      if (IntPtr.Size != 8) return "{\"error\":\"PowerShell 32 bits\"}";
+      if (IntPtr.Size != 8) return "{\"error\":\"outil 32 bits\"}";
       int needed;
       uint status;
       while ((status = NtQuerySystemInformation(5, buffer, bufferSize, out needed)) == 0xC0000004) {

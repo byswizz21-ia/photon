@@ -3,11 +3,10 @@
 // les cœurs depuis la lecture précédente, comme le Gestionnaire des tâches.
 import { cpus } from 'node:os'
 import type { ProcessGroup } from '../shared/api'
-import source from './processes.cs?raw'
 import { nativeTool } from './native'
 import { fileIcon } from './system'
 
-const tool = nativeTool(source, 'Photon.Processes')
+const tool = nativeTool('Processes', { rest: true })
 
 const TOP = 10
 const SHARE_MS = 1000 // plusieurs widgets : même mesure

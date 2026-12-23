@@ -10,7 +10,6 @@ import { join } from 'node:path'
 import type { DeskPatch } from '../shared/api'
 import { DESK_SIZE, MAX_DESK, parseDesk, type Bounds } from '../shared/model'
 import { data } from './data'
-import source from './desk.cs?raw'
 import { nativeTool } from './native'
 import { addMirror, send } from './window'
 
@@ -18,7 +17,7 @@ const MAX_SETTINGS = 200_000 // caractères JSON des réglages d'un widget
 const MARGIN = 24 // px entre un widget posé d'office et le bord de l'écran
 const MIN_VISIBLE = 48 // px d'un widget qui doivent rester sur un écran
 
-const tool = nativeTool(source, 'Photon.Desk')
+const tool = nativeTool('Desk')
 
 interface Slot {
   win: BrowserWindow

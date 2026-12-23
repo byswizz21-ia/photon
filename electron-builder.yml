@@ -13,9 +13,11 @@ files:
   - out/**
   - package.json
 
-# Tray et icône de fenêtre lisent de vrais fichiers .ico, hors de l'asar.
+# Tray et icône de fenêtre lisent de vrais fichiers .ico, hors de l'asar ; Windows ne lance les
+# outils natifs (src/main/native.ts) que depuis un vrai fichier aussi.
 asarUnpack:
   - out/main/chunks/*.ico
+  - out/tools/PhotonTools.exe
 
 # Verrous gravés dans Photon.exe : personne ne peut s'en servir comme Node (ELECTRON_RUN_AS_NODE,
 # NODE_OPTIONS, --inspect) ni lui faire charger un autre code que son app.asar vérifié.

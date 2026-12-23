@@ -16,7 +16,7 @@ using System.Text;
 using System.Threading;
 using Microsoft.Win32;
 
-namespace Photon {
+namespace Photon.Hud {
   [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class HudDeviceEnumerator {}
 
   [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -217,7 +217,7 @@ namespace Photon {
       }
     }
 
-    // Luminosité : WMI, chargé par réflexion (Add-Type ne référence pas System.Management).
+    // Luminosité : WMI, chargé par réflexion (csc ne référence pas System.Management).
     // Écran externe ou PC fixe : la requête échoue, le fil s'arrête sans bruit.
     static void WatchBrightness() {
       try {

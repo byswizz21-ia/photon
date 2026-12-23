@@ -3,9 +3,8 @@
 import { spawn } from 'node:child_process'
 import type { TrashState } from '../shared/api'
 import { nativeTool } from './native'
-import source from './trash.cs?raw'
 
-const tool = nativeTool(source, 'Photon.Trash')
+const tool = nativeTool('Trash', { rest: true })
 const EMPTY_WAIT_MS = 120_000 // des milliers de fichiers : Windows peut prendre du temps
 
 async function ask(command: string, wait?: number): Promise<TrashState | null> {

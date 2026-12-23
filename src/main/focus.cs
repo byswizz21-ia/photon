@@ -9,7 +9,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace Photon {
+namespace Photon.Dnd {
   // Méthodes aux emplacements 3 et 4 de la vtable, juste après IUnknown.
   [ComImport, Guid("6BFF4732-81EC-4FFB-AE67-B6C1BC29631F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IQuietHoursSettings {

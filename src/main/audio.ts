@@ -1,11 +1,10 @@
 // Volume et sortie audio de Windows, via l'outil natif audio.cs (src/main/native.ts) :
 // ≈ 5 ms par commande, lancé au premier usage seulement.
 import type { AudioApp, AudioState } from '../shared/api'
-import source from './audio.cs?raw'
 import { nativeTool } from './native'
 import { fileIcon } from './system'
 
-export const tool = nativeTool(source, 'Photon.Audio') // partagé avec mic.ts (même PowerShell)
+export const tool = nativeTool('Audio', { rest: true }) // partagé avec mic.ts (même processus)
 let last: AudioState | null = null
 
 function parse(line: string | null): AudioState | null {

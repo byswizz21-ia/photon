@@ -5,11 +5,10 @@
 // est arrêté. Îlot caché (jeu en plein écran, Photon ouvert) : rien, Windows affiche les siens.
 import { hudActivity, parseHudEvents, type PowerState } from '../shared/hud'
 import { data } from './data'
-import source from './hud.cs?raw'
 import { showIslandActivity } from './island'
 import { nativeTool } from './native'
 
-const tool = nativeTool(source, 'Photon.Hud')
+const tool = nativeTool('Hud')
 const WAIT_MS = 25_000 // attente d'un événement par tour (l'outil répond [] au bout)
 const RETRY_MS = 5_000 // outil tombé : relancé après une pause
 

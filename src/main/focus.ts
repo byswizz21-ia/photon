@@ -1,10 +1,9 @@
 // Profil Focus (design doc) : active « Ne pas déranger » de Windows et lance le pomodoro. En
 // quittant le profil (ou Photon), Windows retrouve le réglage d'avant le Focus.
-import source from './focus.cs?raw'
 import { nativeTool } from './native'
 import { pomodoro, pomodoroControl, setReminders } from './pomodoro'
 
-const tool = nativeTool(source, 'Photon.Dnd')
+const tool = nativeTool('Dnd', { rest: true })
 const DND_ON = 'Microsoft.QuietHoursProfile.PriorityOnly'
 const DND_OFF = 'Microsoft.QuietHoursProfile.Unrestricted' // réglage par défaut de Windows
 const PROFILE = /^Microsoft\.QuietHoursProfile\.\w+$/ // seule valeur transmise à l'outil

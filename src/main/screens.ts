@@ -3,13 +3,12 @@
 // écran libre ; aucun écran libre : mini-mode (barre seule) par-dessus, sur l'écran choisi.
 import { screen, type Display } from 'electron'
 import type { DisplayInfo } from '../shared/api'
-import source from './screens.cs?raw'
 import { nativeTool } from './native'
 
-const tool = nativeTool(source, 'Photon.Screens')
+const tool = nativeTool('Screens')
 // Au-delà, on ouvre sans connaître les pleins écrans : l'ouverture doit rester instantanée.
 const WAIT_MS = 150
-const WARM_UP_MS = 5000 // compilation de l'outil après le démarrage, pas pendant
+const WARM_UP_MS = 5000 // lancement de l'outil après le démarrage, pas pendant
 
 export function startScreens(): void {
   setTimeout(tool.start, WARM_UP_MS)

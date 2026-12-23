@@ -1,10 +1,9 @@
 // Batteries des appareils sans fil (widget Batteries), via l'outil natif batteries.cs
 // (src/main/native.ts) : lancé au premier usage, ≈ 1 ms par lecture.
 import type { Battery } from '../shared/api'
-import source from './batteries.cs?raw'
 import { nativeTool } from './native'
 
-const tool = nativeTool(source, 'Photon.Batteries')
+const tool = nativeTool('Batteries', { rest: true })
 
 // null : outil indisponible (lecture suivante = nouvel essai).
 export async function batteries(): Promise<Battery[] | null> {

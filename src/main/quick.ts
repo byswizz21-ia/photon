@@ -5,9 +5,8 @@
 import { shell } from 'electron'
 import type { PowerMode, QuickPage, QuickState, RadioState } from '../shared/api'
 import { nativeTool } from './native'
-import source from './quick.cs?raw'
 
-const tool = nativeTool(source, 'Photon.Quick')
+const tool = nativeTool('Quick', { rest: true })
 
 const PAGES: Record<QuickPage, string> = {
   wifi: 'ms-settings:network-wifi',

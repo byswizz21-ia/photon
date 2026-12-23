@@ -16,13 +16,12 @@ import {
   type GameBarView
 } from '../shared/gamebar'
 import { data } from './data'
-import source from './gamebar.cs?raw'
 import { nativeTool } from './native'
 import { registerShortcut, unregisterShortcut } from './shortcut'
 import { cpuRam, network } from './system'
 import { temperatures } from './temperatures'
 
-const tool = nativeTool(source, 'Photon.GameBar')
+const tool = nativeTool('GameBar', { rest: true })
 const TICK_MS = 1000 // une mesure par seconde, comme le widget Système
 const SIZE = { width: 760, height: 60 } // à l'échelle 1 ; la barre se cale dans le coin choisi
 const MARGIN = 12

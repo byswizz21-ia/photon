@@ -20,7 +20,6 @@ import {
 } from '../shared/winnotify'
 import { data } from './data'
 import { notify } from './notify'
-import source from './winnotify.cs?raw'
 import { nativeTool } from './native'
 import { hideWindow } from './window'
 
@@ -29,7 +28,7 @@ const CHECK_MS = 1_500 // relais Photon caché : vérification de la base
 const MAX_RELAY = 3 // cartes de Photon par lecture, au plus (rafale d'un client mail…)
 const WIDGET = 'winnotify'
 
-const tool = nativeTool(source, 'Photon.WinNotify')
+const tool = nativeTool('WinNotify', { rest: true })
 const folder = (): string =>
   join(process.env['LOCALAPPDATA'] ?? '', 'Microsoft', 'Windows', 'Notifications')
 

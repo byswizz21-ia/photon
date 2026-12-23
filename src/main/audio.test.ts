@@ -2,14 +2,14 @@ import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { expect, test, vi } from 'vitest'
 
-// Faux outil natif : lit le code C# jusqu'à la ligne de fin (native.ts), puis répond à chaque
-// commande comme audio.cs, ou se tait si `silent`.
+// Faux outil natif (native.ts) : répond à chaque commande comme audio.cs, ou se tait si `silent`.
 const sent: string[] = []
 let spawned = 0
 let silent = false
 let current = 'a'
 const kills: (() => void)[] = []
 
+vi.mock('electron', () => ({ app: { getAppPath: () => 'C:\\photon' } }))
 vi.mock('./system', () => ({ fileIcon: (path: string) => Promise.resolve(`icône de ${path}`) }))
 
 vi.mock('node:child_process', () => ({
@@ -24,13 +24,8 @@ vi.mock('node:child_process', () => ({
       kill: () => proc.emit('exit')
     })
     kills.push(proc.kill)
-    let compiled = false
     stdin.on('data', (chunk: Buffer) => {
       for (const line of chunk.toString().split('\n').filter(Boolean)) {
-        if (!compiled) {
-          compiled = line === '#photon-end-of-source'
-          continue
-        }
         sent.push(line)
         if (silent) continue
         if (line.startsWith('app')) {
@@ -75,6 +70,22 @@ test('outil arrêté : réponse null, relancé à la commande suivante', async (
   silent = false
   expect(await audio()).not.toBeNull()
   expect(spawned).toBe(2)
+})
+
+test('une minute sans commande : outil arrêté, un autre à la commande suivante', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  await audio()
+  vi.advanceTimersByTime(59_000)
+  await audio() // repart pour une minute
+  vi.advanceTimersByTime(59_000)
+  expect(await audio()).not.toBeNull()
+  expect(spawned).toBe(2)
+  vi.advanceTimersByTime(60_000)
+  const next = audio()
+  expect(spawned).toBe(3)
+  kills.at(-2)?.() // fin tardive de l'ancien : la réponse attendue du nouveau n'est pas perdue
+  expect(await next).not.toBeNull()
+  vi.useRealTimers()
 })
 
 test('volume par app : seulement une app de la liste lue, chemin gardé côté main', async () => {

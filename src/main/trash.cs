@@ -3,7 +3,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace Photon {
+namespace Photon.Trash {
   public static class Trash {
     // Alignement par défaut : celui de shellapi.h en 64 bits (8 octets).
     [StructLayout(LayoutKind.Sequential)]

@@ -6,15 +6,14 @@ import { ipcMain, nativeImage, type IpcMainEvent } from 'electron'
 import { parseTrayList, type RawTrayIcon, type TrayIcon } from '../shared/taskbar'
 import { isIslandSender, sendIslands } from './island'
 import { nativeTool } from './native'
-import source from './notifyArea.cs?raw'
 
 const WAIT_MS = 25_000 // attente d'un changement par tour (l'outil répond null au bout)
 const RETRY_MS = 5_000
 const SIZE = 32 // px des icônes reçues
 
 // Deux outils : « next » bloque le sien jusqu'au prochain changement, les clics passent par l'autre.
-const events = nativeTool(source, 'Photon.NotifyArea')
-const control = nativeTool(source, 'Photon.NotifyArea')
+const events = nativeTool('NotifyArea')
+const control = nativeTool('NotifyArea')
 
 let wanted = false
 let looping = false

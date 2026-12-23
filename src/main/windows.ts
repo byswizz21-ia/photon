@@ -2,11 +2,10 @@
 // lit l'outil natif windows.cs et convertit ses pixels physiques en pixels Electron.
 import { screen } from 'electron'
 import type { Bounds } from '../shared/model'
-import source from './windows.cs?raw'
 import { nativeTool } from './native'
 
-const tool = nativeTool(source, 'Photon.Windows')
-const WARM_UP_MS = 5000 // compilation de l'outil après le démarrage, pas pendant
+const tool = nativeTool('Windows')
+const WARM_UP_MS = 5000 // lancement de l'outil après le démarrage, pas pendant
 
 // Coordonnées en pixels Electron (DIP) de l'écran virtuel.
 export interface WinInfo {
@@ -86,7 +85,7 @@ export function parseWindowList(
 // la même réponse au lieu d'empiler une commande de plus.
 let pending: Promise<string | null> | null = null
 
-// null si l'outil ne répond pas en `wait` ms (compilation, Windows chargé).
+// null si l'outil ne répond pas en `wait` ms (lancement, Windows chargé).
 export async function listWindows(wait = 150): Promise<WindowList | null> {
   pending ??= tool.send(`list ${process.pid}`).finally(() => {
     pending = null

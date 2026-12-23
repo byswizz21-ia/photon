@@ -9,7 +9,7 @@ using System;
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-namespace Photon {
+namespace Photon.WinNotify {
   [ComImport, Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IShellItem {
     void BindToHandler(IntPtr bc, ref Guid bhid, ref Guid riid, out IntPtr ppv);
@@ -75,7 +75,7 @@ namespace Photon {
       return (name ?? "").Replace('\t', ' ') + "\t" + (pixels == null ? "0" : ICON.ToString()) + "\t" + (pixels ?? "");
     }
 
-    // API WinRT de .NET Framework, appelée par réflexion (Add-Type ne référence pas Windows.winmd).
+    // API WinRT de .NET Framework, appelée par réflexion (csc ne référence pas Windows.winmd).
     static string Remove(string tag, string group, string aumid) {
       var manager = Type.GetType("Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType=WindowsRuntime", true);
       object history = manager.GetProperty("History").GetValue(null, null);

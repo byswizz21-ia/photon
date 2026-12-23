@@ -4,9 +4,8 @@
 import { shell } from 'electron'
 import type { MusicCommand, MusicState } from '../shared/api'
 import { nativeTool } from './native'
-import source from './spotify.cs?raw'
 
-const tool = nativeTool(source, 'Photon.Spotify')
+const tool = nativeTool('Spotify', { rest: true })
 const NONE: MusicState = { ready: true, signedIn: false, track: null }
 
 interface RawState {

@@ -1,5 +1,5 @@
-// Outil natif du volume (src/main/audio.ts) : API Core Audio de Windows, compilée par PowerShell
-// (Add-Type) au premier usage. Une commande par ligne, une réponse JSON par ligne :
+// Outil natif du volume (src/main/audio.ts) : API Core Audio de Windows.
+// Une commande par ligne, une réponse JSON par ligne :
 //   state            → {"volume":42,"muted":false,"current":"<id>","devices":[{"id":…,"name":…}]}
 //   volume <0-100>   mute <0|1>   device <id>   → même réponse que state
 //   apps             → {"apps":[{"id":"spotify","name":"Spotify","volume":80,"muted":false,"path":…}]}
@@ -16,7 +16,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Photon {
+namespace Photon.Audio {
   [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator {}
   [ComImport, Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9")] class PolicyConfigClient {}
 

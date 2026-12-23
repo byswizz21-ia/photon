@@ -32,7 +32,6 @@ import { data } from './data'
 import { isIslandSender, sendIslands } from './island'
 import { nativeTool } from './native'
 import { fileIcon, launch } from './system'
-import source from './taskbar.cs?raw'
 import { startTray, syncTray } from './notifyArea'
 
 const RESCUE = 'Control+Alt+Shift+R'
@@ -41,8 +40,8 @@ const RETRY_MS = 5_000
 const STARTUP_MS = 5_000 // rétablissement au démarrage : après la mise en route, pas pendant
 
 // Deux outils : « next » bloque le sien jusqu'au prochain changement, les clics passent par l'autre.
-const events = nativeTool(source, 'Photon.Taskbar')
-const control = nativeTool(source, 'Photon.Taskbar')
+const events = nativeTool('Taskbar')
+const control = nativeTool('Taskbar')
 
 let hidden = false // barre de Windows cachée par Photon
 let lastHide: string | null = null // dernier compte rendu (le journal ne le répète pas)

@@ -8,10 +8,9 @@ import { app } from 'electron'
 import type { MusicService } from '../shared/api'
 import { WAVE_POLL_MS, fakeLevel, parseLevels, type IslandWave } from '../shared/wave'
 import { data } from './data'
-import source from './meter.cs?raw'
 import { nativeTool } from './native'
 
-const tool = nativeTool(source, 'Photon.Meter')
+const tool = nativeTool('Meter')
 const SIMULATE_MS = 10_000
 const FAKE_HZ = 60
 

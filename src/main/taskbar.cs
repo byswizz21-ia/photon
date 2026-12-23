@@ -21,7 +21,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-namespace Photon {
+namespace Photon.Taskbar {
   public static class Taskbar {
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)] struct MonitorInfo { public int Size; public Rect Monitor; public Rect Work; public int Flags; }
@@ -489,46 +489,10 @@ namespace Photon {
 
     // Photon disparu (plantage, arrêt forcé, fin de session) : la barre de Windows revient.
     // Cet outil ne peut pas s'en charger : Windows le tue avec Photon (Node range ses enfants dans
-    // un « job » détruit avec lui). Un gardien est donc lancé HORS du job (CREATE_BREAKAWAY_FROM_JOB) :
-    // il attend la fin de Photon, puis remontre les barres cachées et fait recalculer la zone de
-    // travail. Rétablie normalement, la barre n'a plus besoin de lui : il est arrêté.
-    const string GUARD = @"
-using System; using System.Runtime.InteropServices; using System.Text; using System.Threading;
-public static class PhotonGuard {
-  delegate bool EnumProc(IntPtr h, IntPtr l);
-  [DllImport(""user32.dll"")] static extern bool EnumWindows(EnumProc p, IntPtr l);
-  [DllImport(""user32.dll"", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
-  [DllImport(""user32.dll"", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string t);
-  [DllImport(""user32.dll"", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
-  [DllImport(""user32.dll"")] static extern bool IsWindowVisible(IntPtr h);
-  [DllImport(""user32.dll"")] static extern bool ShowWindow(IntPtr h, int c);
-  [DllImport(""kernel32.dll"")] static extern IntPtr OpenProcess(int a, bool i, uint pid);
-  [DllImport(""kernel32.dll"")] static extern uint WaitForSingleObject(IntPtr h, uint ms);
-  static bool ShowAll() {
-    bool hidden = false;
-    EnumWindows((h, l) => {
-      var s = new StringBuilder(64); GetClassName(h, s, 64); string c = s.ToString();
-      var t = new StringBuilder(16); GetWindowText(h, t, 16);
-      if ((c == ""Shell_TrayWnd"" || c == ""Shell_SecondaryTrayWnd"") && t.ToString() != ""PhotonTray"" && !IsWindowVisible(h)) { hidden = true; ShowWindow(h, 8); }
-      return true;
-    }, IntPtr.Zero);
-    IntPtr main = FindWindow(""Shell_TrayWnd"", """");
-    if (main != IntPtr.Zero && !IsWindowVisible(main)) { hidden = true; ShowWindow(main, 8); }
-    return hidden;
-  }
-  public static void Run(uint pid) {
-    IntPtr p = OpenProcess(0x100000, false, pid);
-    if (p == IntPtr.Zero) return;
-    WaitForSingleObject(p, 0xFFFFFFFF);
-    if (!ShowAll()) return;
-    for (int i = 0; i < 5 && ShowAll(); i++) Thread.Sleep(200);
-    Thread.Sleep(250);
-    IntPtr main = FindWindow(""Shell_TrayWnd"", """");
-    if (main == IntPtr.Zero) return;
-    ShowWindow(main, 0); Thread.Sleep(150); ShowWindow(main, 8);
-  }
-}";
-
+    // un « job » détruit avec lui). Un gardien (guard.cs) est donc lancé HORS du job
+    // (CREATE_BREAKAWAY_FROM_JOB) : il attend la fin de Photon, puis remontre les barres cachées et
+    // fait recalculer la zone de travail. Rétablie normalement, la barre n'a plus besoin de lui : il
+    // est arrêté.
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct StartupInfo {
       public int cb; public string reserved, desktop, title;
@@ -544,12 +508,25 @@ public static class PhotonGuard {
     static IntPtr guard = IntPtr.Zero;
     static uint guardedPid;
 
+    // Copie de cet exe hors du dossier de Photon : l'installateur d'une mise à jour tue tout ce qui
+    // tourne dans ce dossier, le gardien doit lui survivre. Copie impossible : l'exe lui-même.
+    static string GuardExe() {
+      string self = typeof(Taskbar).Assembly.Location;
+      try {
+        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Photon");
+        string copy = Path.Combine(folder, "PhotonGuard.exe");
+        Directory.CreateDirectory(folder);
+        try { File.Copy(self, copy, true); } catch (IOException) { } // un gardien tourne encore : déjà là
+        return File.Exists(copy) ? copy : self;
+      } catch (Exception) {
+        return self;
+      }
+    }
+
     static bool Guard(uint pid) {
       lock (barGate) {
         if (guard != IntPtr.Zero && guardedPid == pid) return true;
-        string script = "Add-Type -TypeDefinition @'\n" + GUARD + "\n'@\n[PhotonGuard]::Run(" + pid + ")";
-        string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
-        var cmd = new StringBuilder("powershell.exe -NoProfile -NonInteractive -EncodedCommand " + encoded);
+        var cmd = new StringBuilder("\"" + GuardExe() + "\" guard " + pid);
         var si = new StartupInfo { cb = Marshal.SizeOf(typeof(StartupInfo)) };
         ProcessInfo pi;
         if (!CreateProcess(null, cmd, IntPtr.Zero, IntPtr.Zero, false, CREATE_BREAKAWAY_FROM_JOB | CREATE_NO_WINDOW, IntPtr.Zero, null, ref si, out pi))
