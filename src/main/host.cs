@@ -21,8 +21,9 @@ namespace Photon {
     static int Main(string[] args) {
       // Pas de DLL étrangère accrochée par les crochets de Windows : RivaTuner (MSI Afterburner)
       // ajoutait 50 Mo à chaque outil. À poser avant la première fenêtre, que COM crée tout seul.
+      // Pas la pipette : elle pose elle-même un crochet de souris, jamais essayé avec ce refus.
       int disableExtensionPoints = 1;
-      SetProcessMitigationPolicy(6, ref disableExtensionPoints, new IntPtr(4));
+      if (args[0] != "ColorPicker") SetProcessMitigationPolicy(6, ref disableExtensionPoints, new IntPtr(4));
       int code = 1; // Photon voit l'outil tomber et le relance à la commande suivante
       var thread = new Thread(() => { try { Serve(args); code = 0; } catch (Exception) { } });
       thread.SetApartmentState(ApartmentState.STA); // COM : même modèle que l'ancien hôte PowerShell
