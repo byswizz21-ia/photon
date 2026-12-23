@@ -10,6 +10,7 @@ import { coverColors, type CoverColors } from './cover'
 
 const SAMPLE = 48 // côté (px) de la pochette réduite dont on lit les pixels
 const MAX_CACHED = 30
+const JUMP_S = 3
 // Couleurs déjà calculées, par pochette (plusieurs widgets, morceau rejoué). Registre interne,
 // jamais affiché : pas besoin d'une SvelteMap.
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -49,6 +50,10 @@ export class MusicSource {
   private artwork = $derived(this.track?.artwork ?? '')
   private playing = $derived(this.track?.playing ?? false)
   queue = $state.raw<MusicQueueItem[]>([])
+  // Saut dans le morceau (clic sur la barre, titre suivant) : la progression glisse jusqu'à sa
+  // place. Une seconde de plus = un pixel : posée d'un coup, sinon la fenêtre serait redessinée à
+  // la fréquence de l'écran presque la moitié du temps.
+  jumped = $state(false)
   wantQueue = $state(false) // la vue affiche « À suivre » (YT Music seulement)
   colors = $state.raw<CoverColors | null>(null) // couleurs de la pochette (lib/music/cover.ts)
   tint = $derived(this.colors?.average ?? '') // couleur moyenne de la pochette
@@ -88,7 +93,9 @@ export class MusicSource {
   }
 
   read = async (): Promise<void> => {
+    const before = this.track?.time ?? 0
     this.music = await window.photon.music(this.service)
+    this.jumped = Math.abs((this.track?.time ?? 0) - before) > JUMP_S
   }
 
   readQueue = async (): Promise<void> => {

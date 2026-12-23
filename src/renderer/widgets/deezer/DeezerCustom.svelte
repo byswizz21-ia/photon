@@ -29,6 +29,7 @@
   class="widget"
   class:paused={!track.playing}
   style:--tint={source.tint || 'var(--brand-deezer)'}
+  style:--glide={source.jumped ? null : '0s'}
 >
   <span class="wash" aria-hidden="true"></span>
 
@@ -504,7 +505,7 @@
     background: linear-gradient(90deg, var(--brand-deezer-deep), var(--brand-deezer-light));
     box-shadow: 0 0 10px color-mix(in srgb, var(--brand-deezer) 90%, transparent);
     transform-origin: left;
-    transition: transform var(--dur-fill) linear;
+    transition: transform var(--glide, var(--dur-fill)) linear;
   }
 
   button:focus-visible {

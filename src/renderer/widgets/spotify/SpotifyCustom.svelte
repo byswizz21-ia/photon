@@ -26,7 +26,12 @@
   }
 </script>
 
-<div class="widget" class:paused={!track.playing} style:--tint={source.tint || 'transparent'}>
+<div
+  class="widget"
+  class:paused={!track.playing}
+  style:--tint={source.tint || 'transparent'}
+  style:--glide={source.jumped ? null : '0s'}
+>
   <span class="wash" aria-hidden="true"></span>
   <span class="halo" aria-hidden="true"></span>
 
@@ -377,14 +382,14 @@
     background: var(--brand-spotify);
     box-shadow: 0 0 10px color-mix(in srgb, var(--brand-spotify) 80%, transparent);
     transform-origin: left;
-    transition: transform var(--dur-fill) linear;
+    transition: transform var(--glide, var(--dur-fill)) linear;
   }
 
   .thumb-rail {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    transition: transform var(--dur-fill) linear;
+    transition: transform var(--glide, var(--dur-fill)) linear;
   }
 
   .thumb {
