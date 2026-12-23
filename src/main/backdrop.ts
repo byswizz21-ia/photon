@@ -1,5 +1,5 @@
 // Flou réglable en mode fenêtre (réglage liveBlur) : Windows ne laisse pas régler son flou
-// acrylic, alors Photon filme l'écran derrière lui et le floute lui-même (backdrop-filter).
+// acrylic, alors Photon filme l'écran derrière lui et le floute lui-même (theme/LiveBackdrop.svelte).
 // La fenêtre est exclue de la capture (WDA_EXCLUDEFROMCAPTURE) : on ne filme que ce qu'il y a
 // derrière. L'interface ne filme que fenêtre visible : ≈ 2 % de CPU ouvert, rien caché.
 // V5 : le même gestionnaire accorde au calque du corps du compagnon le son du PC (groove.ts).
