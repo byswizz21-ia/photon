@@ -1,5 +1,16 @@
 # Mises à jour
 
+## Prochaine version
+
+### Amélioré
+
+- **Photon bien plus léger** : il ne dessine plus à la fréquence de l'écran (240 fois par seconde sur un écran 240 Hz) mais 30 fois par seconde pour ce qui tourne en boucle, et plus du tout quand rien ne bouge. Fenêtre cachée ou couverte : à l'arrêt.
+- **Dock au repos** : sans musique ni souris dessus, le logo et les titres longs finissent leur tour puis s'arrêtent. Ils repartent au survol ou avec la musique.
+- **Compagnon** : ses calques sur les autres écrans dorment tant qu'il ne bouge pas, et il danse à 30 images par seconde.
+- **Flou réglable** (mode fenêtre) : même rendu, écran filmé 15 fois par seconde au lieu de 30.
+- **Moins de mémoire** : les outils Windows tournent dans un petit programme à eux (`PhotonTools.exe`) au lieu d'une dizaine de PowerShell. Ceux qui ne servent pas s'arrêtent.
+- **Applications lancées depuis Photon** : elles ne dépendent plus de lui, comme lancées depuis le menu Démarrer.
+
 ## 1.9.0 · 21 décembre 2026
 
 ### Nouveau

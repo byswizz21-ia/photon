@@ -4,16 +4,21 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 
 ## État actuel
 
+Fait : optimisation des performances (branche `perf`, pas encore dans main) : au repos 6,8 → 1,0 % du processeur, fenêtre ouverte avec musique 25,4 → 7,5 %, mémoire 1,3-1,9 Go → 0,8-1,1 Go (banc, mode économie d'énergie, écran 240 Hz)
+En cours : widget « Ma journée » non commité, seulement dans la worktree `ergo-app-journee`
 Fait : v1.9.0 publiée le 21/12 : import / export d'un profil ou de toute la config (Réglages › Avancé) ; pas encore essayé à la main dans l'app
-Fait : v1.7.0 publiée le 21/12 (release GitHub) : compagnon V0 à V5, dock v2 et retouches de la maquette « Dock Photon », verre sur fond clair
+Prochaine étape : Hugo essaie la version optimisée (vraie musique, dock au repos, vidéo derrière le flou), puis fusion de `perf` et 1.10.0
 À tester à la main : V5 « il vibe » (casque, danse) jamais validé par Hugo, visualiseur sur la vraie musique
 Bloquant : Claude Code de Windows déconnecté (« OAuth session expired ») : Hugo doit lancer `claude` puis `/login` dans PowerShell, sinon le compagnon ne répond pas
-Prochaine étape : message clair dans la bulle quand Claude Code n'est pas connecté (aujourd'hui l'erreur brute)
-Prochaine étape : animations du V5 d'après la planche Claude Design (design/compagnon/REPRISE.md)
-Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, gardé en local : le repo est public)
+Prochaine étape : message clair dans la bulle quand Claude Code n'est pas connecté, animations du V5 (design/compagnon/REPRISE.md), traduction anglaise pour la vente
 
 ## Décisions
 
+- 2026-12-23 : boucles cadencées par `src/renderer/lib/frames.ts` (30 images/s, une seule image par battement pour toute la fenêtre) au lieu de la fréquence de l'écran : à 240 Hz, chaque image recompose une fenêtre transparente, et c'est leur nombre qui coûte, pas leur taille
+- 2026-12-23 : outils C# compilés au build dans un seul `PhotonTools.exe` (un process par outil, les rares s'arrêtent après 60 s) au lieu d'un `powershell.exe` de ~110 Mo chacun (remplace Add-Type à l'exécution) ; exe non signé : un antivirus peut râler
+- 2026-12-23 : applications lancées via l'Explorateur, plus enfants de Photon
+- 2026-12-23 : dock sans animation au repos (logo, titre en pause), reprise au survol ou en musique ; à valider par Hugo
+- 2026-12-23 : flou réglable dessiné dans un petit canvas (écran filmé à 15 images/s) au lieu d'un `backdrop-filter` ; deuxième exception à « transform/opacity » avec l'onde et le visualiseur du dock ; à valider par Hugo
 - 2026-12-21 : fenêtre épinglée (« Rester ouvert ») filtrée dans `hideWindow` par une liste de raisons autorisées plutôt qu'à chaque appel (une vingtaine d'endroits cachent Photon) ; demande d'un ami de Hugo (Photon en permanence sur son 2e écran)
 - 2026-12-20 : visualiseur du dock Obsidienne piloté par le niveau de crête déjà relevé pour l'onde (meter.cs), forme des bandes calculée (`spectrum`, src/shared/wave.ts) : pas de capture audio ni de FFT (rien de plus à installer, ~0,7 % de CPU) ; faux signal si l'onde est décochée
 - 2026-12-20 : Goutte et Horizon : la musique vit dans l'îlot (paroles, titre, pochette) et le widget musique de la barre s'efface pendant la lecture, au lieu de coller deux capsules (remplace la goutte en deux moitiés du 2026-12)
@@ -38,6 +43,8 @@ Prochaine étape : traduire l'app en anglais et préparer la vente (VENTE.md, ga
 - 2026-12-21 : config exportée = réglages + thèmes + profils en un seul JSON (`photon: 'config'`), sans les données des widgets (notes, to-do… de data/) ni images/polices ; importer une config remplace tout, anciens profils renommés en .deleted (pas effacés) ; jeton du point d'entrée local jamais exporté, celui du PC gardé à l'import. Profil exporté = fichier de profil brut (parseProfile fait les migrations à l'import), importé sous un nouvel id sans thème attaché.
 
 ## Journal
+
+2026-12-23 : performances, 4 agents fusionnés dans `perf` (frames.ts, PhotonTools.exe, calques du compagnon endormis, dock et visualiseur, flou réglable, page à l'arrêt cachée), 753 tests → reste l'essai de Hugo, PERF jamais mesuré, barre des tâches remplacée et mise à jour par l'installateur non testées.
 
 2026-12-21 : import / export de profil et de config (src/main/backup.ts boîtes de dialogue, data.ts exportConfig/importConfig/importProfile, BackupSettings.svelte, 2 tests) → version 1.9.0 publiée (release GitHub) ; reste à l'essayer à la main.
 
