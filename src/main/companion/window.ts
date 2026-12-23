@@ -41,6 +41,7 @@ interface Layer {
   area: Bounds
   ready: boolean // page chargée : peut recevoir les messages
   busy: boolean // plein écran : calque caché (affichage direct d'un jeu)
+  awake: boolean // a le corps, ou va peut-être le recevoir ; sinon caché, il ne coûte rien
   crashes: number[] // heures des derniers plantages
   handle: string // HWND en décimal, pour l'outil natif
 }
@@ -188,12 +189,20 @@ function createLayer(id: number, area: Bounds): Layer {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
-      backgroundThrottling: false,
       spellcheck: false
     }
   })
   const handle = win.getNativeWindowHandle().readBigUInt64LE(0).toString()
-  const layer: Layer = { win, screen: id, area, ready: false, busy: false, crashes: [], handle }
+  const layer: Layer = {
+    win,
+    screen: id,
+    area,
+    ready: false,
+    busy: false,
+    awake: false,
+    crashes: [],
+    handle
+  }
   // Échelles différentes entre écrans : second essai une fois la fenêtre au bon endroit.
   if (!sameRect(win.getBounds(), area)) win.setBounds(area)
   win.setAlwaysOnTop(true, 'screen-saver') // au-dessus d'une fenêtre plein écran
@@ -231,9 +240,9 @@ function createLayer(id: number, area: Bounds): Layer {
     if (lastWorld) win.webContents.send('companion:world', lastWorld)
     if (bubble) win.webContents.send('companion:bubble', bubble)
     if (music) win.webContents.send('companion:music', music)
-    if (!layer.busy && !win.isVisible()) win.showInactive()
     // Calque rechargé alors qu'il avait le corps : celui-ci est perdu, il réapparaît.
     if (owner?.screen === id && owner.sent) owner = { screen: id, snapshot: null, sent: false }
+    syncLayers()
     deliver()
     spawn()
   })
@@ -245,13 +254,13 @@ function createLayer(id: number, area: Bounds): Layer {
 
 function receiveWorld(next: CompanionWorld): void {
   lastWorld = next
-  for (const layer of layers) showBusy(layer, next.screens.find((s) => s.id === layer.screen)?.busy)
-  broadcast('companion:world', next)
+  for (const layer of layers)
+    layer.busy = next.screens.find((s) => s.id === layer.screen)?.busy ?? false
+  syncLayers()
+  for (const layer of layers) if (layer.awake) sendWorld(layer)
   spawn()
 }
 
-// Écran en plein écran : calque caché (un calque transparent par-dessus peut casser
-// l'affichage direct d'un jeu), remontré à la fin. Les messages arrivent toujours.
 // Une fenêtre de Photon passe devant : Windows n'a qu'un étage « toujours devant », la dernière
 // affichée gagne. Les calques reprennent la tête, sinon le compagnon disparaît sous Photon.
 function raiseLayers(focused: BrowserWindow): void {
@@ -260,11 +269,33 @@ function raiseLayers(focused: BrowserWindow): void {
     if (!layer.win.isDestroyed() && layer.win.isVisible()) layer.win.moveTop()
 }
 
-function showBusy(layer: Layer, busy = false): void {
-  if (busy === layer.busy || layer.win.isDestroyed()) return
-  layer.busy = busy
-  if (busy) layer.win.hide()
-  else if (layer.ready) layer.win.showInactive()
+// Corps posé, endormi ou caché : les autres calques dorment (cachés, ralentis par Chromium). Dès
+// qu'il quitte sa place, tous se réveillent : le voisin est prêt avant qu'il n'y arrive.
+// Écran en plein écran : calque réveillé ou non, jamais montré (un calque transparent par-dessus
+// peut casser l'affichage direct d'un jeu) ; le corps y guette quand même la fin du plein écran.
+function syncLayers(): void {
+  const away = bodyState === 'moving' || bodyState === 'falling' || bodyState === 'grabbed'
+  for (const layer of layers) {
+    const { win } = layer
+    if (win.isDestroyed()) continue
+    const awake = layer.ready && (away || owner?.screen === layer.screen)
+    if (awake !== layer.awake) {
+      layer.awake = awake
+      win.webContents.setBackgroundThrottling(!awake)
+      if (awake) sendWorld(layer) // pas tenu au courant pendant son sommeil
+    }
+    const shown = awake && !layer.busy
+    if (shown === win.isVisible()) continue
+    if (shown) {
+      win.showInactive()
+      win.moveTop() // Photon a pu passer devant pendant son sommeil
+    } else win.hide()
+  }
+}
+
+function sendWorld(layer: Layer): void {
+  if (lastWorld && layer.ready && !layer.win.isDestroyed())
+    layer.win.webContents.send('companion:world', lastWorld)
 }
 
 // Apparition : écran de la fenêtre active si elle a un bord visible, sinon celui du curseur.
@@ -276,6 +307,7 @@ function spawn(): void {
   if (!target) return
   spawnPending = false
   owner = { screen: target.screen, snapshot: null, sent: false }
+  syncLayers()
   deliver()
 }
 
@@ -300,6 +332,7 @@ function handoff(from: Layer, snapshot: BodySnapshot): void {
   owner = { screen: target.screen, snapshot: target === from ? null : snapshot, sent: false }
   for (const layer of layers)
     if (layer !== target && layer.ready) layer.win.webContents.send('companion:leave')
+  syncLayers()
   deliver()
   if (keyboard === from && target !== from) takeKeyboard(target) // la bulle suit le corps
 }
@@ -319,6 +352,7 @@ function registerChannels(): void {
     const body = parseBody(raw)
     if (!body || owner?.screen !== layer.screen) return
     bodyState = body.state
+    syncLayers()
     world?.setBody(body)
   })
   on('companion:handoff', (layer, raw) => {

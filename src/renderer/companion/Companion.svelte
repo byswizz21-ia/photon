@@ -18,6 +18,7 @@
     drag,
     figure,
     frameRate,
+    REST_FPS,
     gesture,
     grab,
     haloBox,
@@ -31,13 +32,14 @@
     snapshot,
     step,
     summon,
-    type Body
+    type Body,
+    type Fps
   } from './behavior'
   import { nextFrame } from '../lib/frames'
   import { fontStack } from '../theme/apply.svelte'
   import Bubble from './Bubble.svelte'
   import { bubbleEmotion, bubbleLimits, placeBubble, type BubbleSide } from './bubble'
-  import { createDance, dance, danceActive, grooveBounds, type DanceEvents } from './dance'
+  import { createDance, dance, danceRate, grooveBounds, type DanceEvents } from './dance'
   import { drawFigure } from './draw'
   import Halo from './Halo.svelte'
   import { pickHop } from './hop'
@@ -53,6 +55,7 @@
   const HALO = 2.3 // rayon du halo en R (draw.ts)
   const Z_RIGHT = 1.8 // « z » du sommeil : débord à droite et en haut, en R
   const Z_UP = 2.5
+  const STILL_PX = 0.08 // respiration : en dessous, l'image est la même à l'œil
   const PAD = 2 // px : anticrénelage et trait de l'anneau
   const HIDE_MS = 3_600_000 // « Se cacher 1 h »
   const SLOW = 1.5 // image perdue : écart > 1,5 × l'intervalle à 60 images/s
@@ -80,8 +83,9 @@
   let sent: { state: string; perch: string | null } | null = null // dernier report envoyé
 
   let cancel: (() => void) | null = null // image demandée
-  let rate: 0 | 30 | 60 = 0 // cadence décidée à l'image précédente
+  let rate: Fps = 0 // cadence décidée à l'image précédente
   let last = 0 // horloge de la dernière image
+  let drawnSy = 0 // étirement vertical de la dernière image dessinée
   let dirty = false // à redessiner même à l'arrêt (look changé, corps arrivé)
 
   let mouse: { x: number; y: number; at: number } | null = null // curseur global, Date.now()
@@ -153,9 +157,11 @@
     const offs = [
       api.onLayer((next) => (layer = next)),
       api.onWorld((next) => {
+        // Rien n'a bougé : l'image suivante du repos suffit pour le lire.
+        const still = JSON.stringify(next.platforms) === JSON.stringify(world?.platforms)
         world = next
         adopt()
-        kick()
+        if (!still || !cancel) kick()
       }),
       api.onLook((look) => {
         const style = document.documentElement.style
@@ -279,10 +285,15 @@
     setHover(false)
   }
 
-  // Relance la boucle (monde, souris, look, corps arrivé) ; sans effet si elle tourne déjà.
+  // Relance la boucle (monde, look, geste, corps arrivé) ; sans effet si elle tourne déjà, sauf au
+  // ralenti du repos : l'image suivante est avancée.
   function kick(): void {
-    if (cancel || !body) return
-    cancel = nextFrame(frame, 0, 60)
+    if (!body || (cancel && rate !== REST_FPS)) return
+    if (cancel) {
+      cancel()
+      rate = 30
+      cancel = nextFrame(frame, last - performance.timeOrigin, rate)
+    } else cancel = nextFrame(frame, 0, 60)
   }
 
   function frame(time: number): void {
@@ -307,24 +318,25 @@
     const at = pointer()
     if (!menu && dragging === null && at) hoverAt(at)
     // Endormi ou caché sans changement : calcul seul, aucune image.
-    const events = rate > 0 || body.state !== before || dirty ? paint(now, dt) : null
+    const rest = !dirty && rate === REST_FPS && frameRate(body, now) === REST_FPS
+    const events = rate > 0 || body.state !== before || dirty ? paint(now, dt, rest) : null
     dirty = false
     last = now
     if (events) onDance(events)
     if (!body) return
-    // Musique : 60 images/s tant qu'il danse (posé, oreille ouverte) ou que le casque, l'aura,
-    // les notes bougent. Sans oreille (refusée, mouvement réduit) : cadence habituelle.
-    // Oreille ouverte sans danse (mode écoute, endormi) : 30 images/s au moins pour l'entendre.
-    const dancing = (music || heard) && ear !== null && body.state === 'perched'
-    const idle = frameRate(body, now)
-    rate = dancing || danceActive(groove) ? 60 : ear && idle === 0 ? 30 : idle
+    // Oreille ouverte, même sans danse (mode écoute, endormi) : 30 images/s au moins pour entendre.
+    // Sans oreille (refusée, mouvement réduit) : cadence habituelle.
+    rate = Math.max(frameRate(body, now), danceRate(groove), ear ? 30 : 0) as Fps
     if (rate > 0) cancel = nextFrame(frame, time, rate)
   }
 
-  // Dessin limité au canvas, posé sur la figure et calé sur les pixels de l'écran.
-  function paint(now: number, dt: number): DanceEvents | null {
+  // Dessin limité au canvas, posé sur la figure et calé sur les pixels de l'écran. rest : seule la
+  // respiration bouge ; presque arrêtée en haut et en bas, elle ne redessine rien.
+  function paint(now: number, dt: number, rest: boolean): DanceEvents | null {
     if (!body || !layer || !ctx) return null
     const fig = figure(body, now, size, reduced())
+    if (rest && Math.abs(fig.pose.sy - drawnSy) * size < STILL_PX) return null
+    drawnSy = fig.pose.sy
     const frame = ear ? ear.read(now) : null
     heard = frame !== null && ear?.source === 'mic' && hears(rhythm, frame, now)
     const live = music || heard
@@ -521,7 +533,7 @@
     mouse = { ...at, at: Date.now() }
     if (menu || dragging !== null) return
     hoverAt(at)
-    if (body && body.state !== 'hidden') kick()
+    if (body && body.state !== 'hidden' && !cancel) kick()
   }
 
   // Souris sortie du calque (autre écran, barre des tâches) : position et menu oubliés.

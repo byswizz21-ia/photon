@@ -13,7 +13,7 @@ import {
 const RATE = 48000
 const BINS = 1024 // fftSize 2048
 const HZ = RATE / (2 * BINS)
-const FRAME = 1000 / 60
+const FRAME = 1000 / 30 // cadence de la danse (dance.ts › danceRate)
 
 // Morceau synthétique : un coup de grosse caisse par temps sur un fond qui descend vers les aigus.
 interface Song {

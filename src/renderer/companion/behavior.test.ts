@@ -6,6 +6,7 @@ import {
   drag,
   figure,
   frameRate,
+  REST_FPS,
   gesture,
   grab,
   haloBox,
@@ -334,21 +335,25 @@ describe('corps', () => {
     expect(s.body.emotion).toBe('neutral')
   })
 
-  test('respire et cligne au repos à 30 images/s', () => {
+  test('au repos : 15 images/s, 30 le temps d’un clignement ou d’un regard', () => {
     const s = sim(world([win('A', 300, 300, 400)], { active: 'A' }))
     s.pointer = { x: 10, y: 10 }
     run(s, 1)
-    expect(frameRate(s.body, s.now)).toBe(30)
+    const rates = new Set<number>()
     let minEye = 1
     let minSy = 2
     let maxSy = 0
     for (let i = 0; i < 600; i++) {
       run(s, DT)
       const p = figure(s.body, s.now, D, false).pose
+      const rate = frameRate(s.body, s.now)
+      rates.add(rate)
+      if (rate === REST_FPS) expect(p.eyeOpen).toBe(1) // jamais un clignement au ralenti
       minEye = Math.min(minEye, p.eyeOpen)
       minSy = Math.min(minSy, p.sy)
       maxSy = Math.max(maxSy, p.sy)
     }
+    expect([...rates].sort()).toEqual([REST_FPS, 30])
     expect(minEye).toBeLessThan(0.5) // au moins un clignement en 10 s
     expect(minSy).toBeLessThan(0.99)
     expect(maxSy).toBeGreaterThan(1.01)
