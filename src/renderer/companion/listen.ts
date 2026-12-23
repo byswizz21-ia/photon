@@ -22,7 +22,7 @@ const MIC: MediaStreamConstraints = {
 export async function startEar(source: EarSource = 'system'): Promise<Ear | null> {
   let stream: MediaStream
   try {
-    // Vidéo exigée par getDisplayMedia : réduite au minimum, jamais lue.
+    // Vidéo exigée par getDisplayMedia, jamais lue : au minimum, puis arrêtée (le son continue).
     stream =
       source === 'mic'
         ? await navigator.mediaDevices.getUserMedia(MIC)
@@ -39,6 +39,7 @@ export async function startEar(source: EarSource = 'system'): Promise<Ear | null
     stopTracks()
     return null
   }
+  for (const video of stream.getVideoTracks()) video.stop()
   let context: AudioContext | null = null
   let analyser: AnalyserNode
   try {
