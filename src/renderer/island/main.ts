@@ -4,7 +4,7 @@ import '../app.css'
 import './glass.css' // --- glass ---
 import './dock.css' // --- dock ---
 import { startGlass } from './glass' // --- glass ---
-import { capAnimations } from '../lib/frames'
+import { LOOP_FPS, capAnimations } from '../lib/frames'
 import { app } from '../state.svelte'
 import Island from './Island.svelte'
 
@@ -12,5 +12,7 @@ import Island from './Island.svelte'
 Object.assign(app, await window.photon.load())
 
 startGlass()
-capAnimations()
+// Toujours à l'écran : sans musique ni souris sur la barre, le logo et le titre finissent leur tour
+// puis se reposent (chaque image recompose toute la fenêtre).
+capAnimations(LOOP_FPS, () => !document.querySelector('.stage.playing, .strip:hover'))
 mount(Island, { target: document.getElementById('island') as HTMLElement })

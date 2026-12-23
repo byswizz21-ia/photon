@@ -244,6 +244,7 @@
     class:docked={bar}
     class:tucked={bar && view.autoHide && !revealed && !view.activity && !dragging}
     class:dock={view.layout === 'dock'}
+    class:playing={music?.playing === true}
     class:viz={vizOn}
     class:words
     class:merged
