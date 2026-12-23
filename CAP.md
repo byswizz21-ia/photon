@@ -7,7 +7,7 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 Fait : optimisation des performances (branche `perf`, pas encore dans main) : au repos 6,8 → 1,0 % du processeur, fenêtre ouverte avec musique 25,4 → 7,5 %, mémoire 1,3-1,9 Go → 0,8-1,1 Go (banc, mode économie d'énergie, écran 240 Hz)
 En cours : widget « Ma journée » non commité, seulement dans la worktree `ergo-app-journee`
 Fait : v1.9.0 publiée le 21/12 : import / export d'un profil ou de toute la config (Réglages › Avancé) ; pas encore essayé à la main dans l'app
-Prochaine étape : Hugo essaie la version optimisée (vraie musique, dock au repos, vidéo derrière le flou), puis fusion de `perf` et 1.10.0
+Prochaine étape : Hugo essaie la version optimisée, installée dans son Photon le 23/12 (vraie musique, dock au repos, vidéo derrière le flou), puis fusion de `perf` et 1.10.0
 À tester à la main : V5 « il vibe » (casque, danse) jamais validé par Hugo, visualiseur sur la vraie musique
 Bloquant : Claude Code de Windows déconnecté (« OAuth session expired ») : Hugo doit lancer `claude` puis `/login` dans PowerShell, sinon le compagnon ne répond pas
 Prochaine étape : message clair dans la bulle quand Claude Code n'est pas connecté, animations du V5 (design/compagnon/REPRISE.md), traduction anglaise pour la vente
