@@ -1,7 +1,7 @@
 // Îlot qui vit avec la musique : teinte et palette de la pochette posées en variables CSS sur la
 // racine (--island-tint, --island-ink, --island-glass, --island-wave-color, --island-palette-1..4),
 // couleurs du fond « aurora » (palette) et ligne de paroles en cours,
-// calculée avec l'horloge de la fenêtre (recalée à chaque tour de 2 s de src/main/island.ts).
+// calculée avec l'horloge de la fenêtre (recalée par src/main/island.ts si elle dérive).
 // À appeler pendant l'initialisation de Island.svelte.
 import type { IslandView } from '../../shared/island'
 import { lyricAt, lyricsPosition } from '../../shared/islandLyrics'
@@ -13,8 +13,6 @@ interface Cover {
   colors: CoverColors
   palette: CoverPalette | null
 }
-
-const LYRICS_TICK_MS = 250
 
 // Pixels de la pochette réduite (data URL : lisible malgré la CSP de island.html).
 async function readCover(src: string): Promise<Cover | null> {
@@ -63,13 +61,19 @@ export function islandMusic(view: () => IslandView | null): {
     const vars = tinted ? tintVars(cover?.colors ?? null, cover?.palette) : tintVars(null)
     for (const [name, value] of Object.entries(vars)) style.setProperty(name, value)
   })
-  // Horloge des paroles : seulement pendant la lecture, fenêtre visible.
+  // Horloge des paroles : pendant la lecture, un réveil par ligne.
   $effect(() => {
     const lyrics = view()?.lyrics
-    if (!lyrics?.at || document.visibilityState === 'hidden') return
-    now = Date.now()
-    const timer = setInterval(() => (now = Date.now()), LYRICS_TICK_MS)
-    return () => clearInterval(timer)
+    if (!lyrics?.at) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const tick = (): void => {
+      now = Date.now()
+      const at = lyricsPosition(lyrics, now)
+      const next = lyrics.lines.find((line) => line.time > at)
+      if (next) timer = setTimeout(tick, (next.time - at) * 1000 + 5)
+    }
+    tick()
+    return () => clearTimeout(timer)
   })
 
   return {
