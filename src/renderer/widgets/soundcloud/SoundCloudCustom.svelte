@@ -66,7 +66,7 @@
   </span>
 {/snippet}
 
-<div class="widget" class:paused={!track.playing}>
+<div class="widget" class:paused={!track.playing} style:--glide={source.jumped ? null : '0s'}>
   <span class="wash" aria-hidden="true"></span>
 
   <header>
@@ -328,12 +328,12 @@
     inset: 0;
     overflow: hidden;
     transform: translateX(calc(var(--p) - 100%));
-    transition: transform var(--dur-fill) linear;
+    transition: transform var(--glide, var(--dur-fill)) linear;
   }
 
   .reveal .layer {
     transform: translateX(calc(100% - var(--p)));
-    transition: transform var(--dur-fill) linear;
+    transition: transform var(--glide, var(--dur-fill)) linear;
   }
 
   /* Reflet qui balaie la partie lue. */

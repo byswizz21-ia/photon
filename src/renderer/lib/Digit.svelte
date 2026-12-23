@@ -2,21 +2,52 @@
   // Un chiffre : une bande 0→9 qui glisse vers la valeur avec un ressort (transform seulement).
   // La position est cumulée et prend le plus court chemin : 9 → 0 avance d'un cran au lieu de
   // redescendre toute la bande. Le « 0 » répété en bas rend le passage 9 → 0 continu.
+  // Même ressort que Spring de Svelte, mais à 60 images par seconde : à 240 Hz, la seconde d'une
+  // horloge redessinait la fenêtre 90 fois par seconde.
   import { untrack } from 'svelte'
-  import { Spring } from 'svelte/motion'
   import { reducedMotion } from '../state.svelte'
+  import { nextFrame } from './frames'
 
   let { value }: { value: number } = $props()
 
+  const FPS = 60
+  const STIFFNESS = 0.12
+  const DAMPING = 0.62
+  const PRECISION = 0.01
+
   let target = untrack(() => value)
-  const position = new Spring(target, { stiffness: 0.12, damping: 0.62 })
+  let position = $state(target)
+  let speed = 0 // par 60e de seconde
+  let last = 0
+  let cancel: (() => void) | undefined
+
+  function step(time: number): void {
+    const dt = last ? Math.min(time - last, 1000 / 30) * 0.06 : 1
+    last = time
+    speed += STIFFNESS * (target - position) - DAMPING * speed
+    position += speed * dt
+    if (Math.abs(speed * dt) < PRECISION && Math.abs(target - position) < PRECISION) stop()
+    else cancel = nextFrame(step, last, FPS)
+  }
+
+  function stop(): void {
+    cancel?.()
+    cancel = undefined
+    position = target
+    speed = last = 0
+  }
 
   $effect(() => {
     target += ((((value - target) % 10) + 15) % 10) - 5 // écart le plus court, de -5 à +4
-    void position.set(target, { instant: reducedMotion() })
+    const still = reducedMotion()
+    untrack(() => {
+      if (still) stop()
+      else if (target !== position) cancel ??= nextFrame(step, 0, FPS)
+    })
   })
+  $effect(() => () => cancel?.())
 
-  const offset = $derived(((position.current % 10) + 10) % 10)
+  const offset = $derived(((position % 10) + 10) % 10)
 </script>
 
 <span class="digit">

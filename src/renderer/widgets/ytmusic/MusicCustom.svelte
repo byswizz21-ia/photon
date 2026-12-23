@@ -54,6 +54,7 @@
   class="widget"
   class:paused={!track.playing}
   style:--tint={source.tint || 'var(--brand-ytmusic)'}
+  style:--glide={source.jumped ? null : '0s'}
 >
   <span class="wash" aria-hidden="true"></span>
 
@@ -463,6 +464,12 @@
     animation: kenburns var(--dur-disc) ease-in-out infinite alternate;
   }
 
+  /* Face cachée (Titre ou Clip) : elle ne tourne pas dans le vide. */
+  .disc-box:not(.shown) .disc,
+  .cover:not(.shown) .zoom {
+    animation-play-state: paused;
+  }
+
   @keyframes kenburns {
     from {
       transform: scale(1.1);
@@ -500,7 +507,7 @@
     inset: 0;
     background: var(--brand-ytmusic);
     transform-origin: left;
-    transition: transform var(--dur-fill) linear;
+    transition: transform var(--glide, var(--dur-fill)) linear;
   }
 
   .side {
@@ -656,14 +663,14 @@
     inset: 0;
     background: var(--brand-ytmusic);
     transform-origin: left;
-    transition: transform var(--dur-fill) linear;
+    transition: transform var(--glide, var(--dur-fill)) linear;
   }
 
   .thumb-rail {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    transition: transform var(--dur-fill) linear;
+    transition: transform var(--glide, var(--dur-fill)) linear;
   }
 
   .thumb {

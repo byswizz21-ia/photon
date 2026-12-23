@@ -46,8 +46,9 @@
   const liveBlur = $derived(!fullscreen && app.settings.liveBlur)
 
   $effect(() => {
+    let shown = false
     const offShow = window.photon.onShow(({ origin, mini }) => {
-      app.visible = true
+      shown = app.visible = true
       app.mini = mini
       play('open')
       // Toute première ouverture : l'intro remplace la révélation habituelle.
@@ -59,7 +60,7 @@
     const offHide = window.photon.onHide(() => {
       play('close')
       endIntro()
-      app.visible = false
+      shown = app.visible = false
       app.editing = false
       settingsOpen = false
       catalogOpen = false
@@ -75,8 +76,12 @@
     const offBar = window.photon.onBarPatch(applyBar) // --- bar --- widgets de la barre
     const offOpenSettings = window.photon.onOpenSettings(() => (settingsOpen = true)) // --- taskbar ---
     const offShared = syncShared()
+    // Fenêtre épinglée couverte par une autre (src/main/window.ts) : plus rien ne tourne non plus.
+    const seen = (): void => void (app.visible = shown && document.visibilityState === 'visible')
+    document.addEventListener('visibilitychange', seen)
     window.photon.ready()
     return () => {
+      document.removeEventListener('visibilitychange', seen)
       offOpenSettings()
       offDesk()
       offBar()
@@ -216,10 +221,14 @@
     <div class="backdrop" aria-hidden="true">
       <!-- Plein écran seulement : en mode fenêtre, le flou acrylic de Windows fait le verre. -->
       {#if fullscreen}<Background />{/if}
-      {#if liveBlur && app.visible && place}<LiveBackdrop {place} {display} />{/if}
+      {#if liveBlur && app.visible && place}<LiveBackdrop
+          {place}
+          {display}
+          blur={app.theme.blur}
+        />{/if}
       <div class="veil"></div>
+      <div class="light"></div>
     </div>
-    <div class="light" aria-hidden="true"></div>
     {#if intro.playing && fullscreen}<Intro layer="back" />{/if}
     <!-- Clic droit = raccourci souris : le bouton « Ajouter » reste là au clavier. -->
     <main class="panel" class:intro={intro.playing} data-void oncontextmenu={onContextMenu}>
@@ -361,9 +370,9 @@
     isolation: isolate;
   }
 
-  /* Flou réglable (mode fenêtre) : le panneau floute la capture de l'écran posée derrière lui. */
-  .live .panel {
-    backdrop-filter: var(--panel-filter);
+  /* Flou réglable (mode fenêtre) : capture déjà floutée (LiveBackdrop), teintée avec le voile. */
+  .live .backdrop {
+    filter: var(--panel-tone);
   }
 
   /* Bord en dégradé accent → violet : anneau de 1 px découpé par masque. */
