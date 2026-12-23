@@ -30,6 +30,15 @@
   const progress = $derived(
     track && track.duration > 0 ? Math.min(1, Math.max(0, track.time / track.duration)) : 0
   )
+  // La jauge glisse pour un saut (clic, autre morceau) ; une seconde de lecture (~1 px) se pose
+  // d'un coup : un glissement permanent redessine la fenêtre à la fréquence de l'écran.
+  const JUMP = 0.02
+  let shown = 0
+  const slide = $derived.by(() => {
+    const far = Math.abs(progress - shown) > JUMP
+    shown = progress
+    return far ? undefined : 'none'
+  })
   const clock = (seconds: number): string => {
     const s = Math.max(0, Math.floor(seconds))
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -74,8 +83,9 @@
         </span>
         <span class="artist">{track.artist}</span>
         <span class="prog" aria-hidden="true"
-          ><span style:transform="scaleX({progress})"></span><i
+          ><span style:transition={slide} style:transform="scaleX({progress})"></span><i
             class="hd"
+            style:transition={slide}
             style:transform="translateX({progress * 100}%)"><i></i></i
           ></span
         >
