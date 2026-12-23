@@ -187,8 +187,11 @@ Le compagnon a sa rubrique Réglages › Compagnon et un seul champ nouveau dans
 **Budget de performances.**
 
 - En mouvement : 60 images/s, dessin limité au rectangle du compagnon et de sa bulle.
-- Au repos (respiration, regard) : 30 images/s.
+- Au repos : 15 images/s pour la respiration, 30 le temps d'un clignement ou d'un regard.
+- Danse : 30 images/s, 60 pour la vrille du drop et le casque qui tombe ou s'envole.
 - Endormi ou caché : aucune image (pose figée), `list` ralenti à 1 s.
+- Calques sans le corps : cachés et ralentis, réveillés dès que le corps quitte sa place.
+- Le coût suit le nombre d'images, pas la taille de la fenêtre (mesuré : 256×256 = plein écran).
 - Cible à mesurer au V0 : moins de 1 % de processeur au repos, aucune image perdue en déplaçant une fenêtre.
 
 **Exigences de Photon.** Animations sur `transform` et `opacity` pour la bulle ; couleurs, rayons et durées par les tokens de `tokens.css` ; textes en français ; `contextIsolation` et `sandbox` actifs dans le calque.

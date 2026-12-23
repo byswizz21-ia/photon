@@ -340,19 +340,19 @@ export function dance(d: Dance, fig: Figure, input: DanceInput): DanceEvents {
   return events
 }
 
-// Casque, aura, notes ou vrille encore en mouvement → 60 images/s.
-// Casque posé et immobile : rien à animer (la musique décide déjà de la cadence).
-export function danceActive(d: Dance): boolean {
-  return (
-    !idle(d.phones, d.phonesOn ? 1 : 0) ||
+// Cadence de la danse : 60 images/s pour les gestes vifs (casque qui tombe ou s'envole, vrille du
+// drop), 30 pour le reste (rebond, penche, aura, notes). 0 : casque posé et immobile, rien à
+// animer (la musique décide déjà de la cadence).
+export function danceRate(d: Dance): 0 | 30 | 60 {
+  if (d.twistT0 !== null || !idle(d.phones, d.phonesOn ? 1 : 0)) return 60
+  const moving =
     d.amount.x > EPS ||
     !idle(d.amount, 0) ||
     !idle(d.hop, 0) ||
     !idle(d.squash, 0) ||
     !idle(d.tilt, 0) ||
-    d.notes.length > 0 ||
-    d.twistT0 !== null
-  )
+    d.notes.length > 0
+  return moving ? 30 : 0
 }
 
 // Rectangle global dessiné en plus par le groove (aura, casque, notes) ; null sans groove.

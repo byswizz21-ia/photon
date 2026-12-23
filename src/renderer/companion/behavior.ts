@@ -1392,7 +1392,12 @@ function springIdle(s: SpringState, target: number): boolean {
   return Math.abs(s.x - target) < T.shape.restEps && Math.abs(s.v) < T.shape.restSpeed
 }
 
-export function frameRate(body: Body, now: number): 0 | 30 | 60 {
+// Au repos seule la respiration bouge (2 px/s au plus) : 15 images/s ne se voient pas. Le temps
+// d'un clignement ou d'un regard qui se déplace : 30.
+export const REST_FPS = 15
+export type Fps = 0 | typeof REST_FPS | 30 | 60
+
+export function frameRate(body: Body, now: number): Fps {
   switch (body.state) {
     case 'hidden':
       return now - body.hideT0 < T.hide.outMs ? 60 : 0
@@ -1408,7 +1413,18 @@ export function frameRate(body: Body, now: number): 0 | 30 | 60 {
   if (!EMOTION_LOOPS[body.emotion]) return 60
   if (body.prevEmotion && now - body.emotionT0 < T.emotion.blendLoopMs) return 60
   if (body.appearT0 !== null || settling(body)) return 60
-  return 30
+  return body.emotion === 'neutral' && eyesStill(body, now) ? REST_FPS : 30
+}
+
+function eyesStill(body: Body, now: number): boolean {
+  const b = T.blink
+  const blinkMs = b.closeMs + b.holdMs + b.openMs + (body.blink.double ? b.doubleGapMs : 0)
+  const { x, y } = body.gaze
+  return (
+    now - body.blink.t0 > blinkMs &&
+    Math.hypot(x.v, y.v) < T.gaze.restSpeed &&
+    Math.abs(body.eyes - 1) < T.shape.restEps
+  )
 }
 
 // Fenêtre portée qui bouge, glissade, ressort pas encore au repos.

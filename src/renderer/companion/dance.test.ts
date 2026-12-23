@@ -3,7 +3,7 @@ import {
   createDance,
   type Dance,
   dance,
-  danceActive,
+  danceRate,
   type DanceEvents,
   type DanceInput,
   grooveBounds
@@ -125,7 +125,7 @@ describe('casque', () => {
     expect(on.fig.groove?.phones).toBeCloseTo(1, 1)
     const off = play(d, 1500, 3500, () => ({ playing: false }))
     expect(off.fig.groove).toBeUndefined()
-    expect(danceActive(d)).toBe(false)
+    expect(danceRate(d)).toBe(0)
   })
 
   test('endormi : casque gardé, aucune danse', () => {
@@ -172,7 +172,7 @@ describe('mouvement réduit', () => {
     const off = play(d, 2000, 2000 + STEP, () => ({ reduced: true, playing: false }))
     expect(off.fig.groove).toBeUndefined()
     expect(off.fig.pose).toEqual(base)
-    expect(danceActive(d)).toBe(false)
+    expect(danceRate(d)).toBe(0)
   })
 })
 
@@ -320,6 +320,7 @@ describe('danse', () => {
     let lift = 0
     let turn = 0
     let notes = 0
+    expect(danceRate(d)).toBe(30) // casque posé, il danse
     const at = 2000
     const s = play(
       d,
@@ -328,6 +329,7 @@ describe('danse', () => {
       (t) => ({ frame: song(t, { drop: t >= at }) }),
       (st) => {
         if (st.ev.drop) drops++
+        if (st.ev.drop) expect(danceRate(d)).toBe(60) // vrille
         if (st.ev.drop) notes = st.fig.groove?.notes.length ?? 0
         lift = Math.max(lift, Y - st.fig.pose.y)
         turn = Math.max(turn, st.fig.pose.rot)
@@ -378,7 +380,7 @@ describe('danse', () => {
     expect(Math.min(...ys)).toBeLessThan((ys[0] ?? 0) - R)
     // Musique coupée : les notes finissent leur vol puis disparaissent.
     play(d, 2600, 4500, () => ({ playing: false, frame: null }))
-    expect(danceActive(d)).toBe(false)
+    expect(danceRate(d)).toBe(0)
   })
 })
 

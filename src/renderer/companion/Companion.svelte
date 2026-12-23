@@ -18,6 +18,7 @@
     drag,
     figure,
     frameRate,
+    REST_FPS,
     gesture,
     grab,
     haloBox,
@@ -31,13 +32,14 @@
     snapshot,
     step,
     summon,
-    type Body
+    type Body,
+    type Fps
   } from './behavior'
   import { nextFrame } from '../lib/frames'
   import { fontStack } from '../theme/apply.svelte'
   import Bubble from './Bubble.svelte'
   import { bubbleEmotion, bubbleLimits, placeBubble, type BubbleSide } from './bubble'
-  import { createDance, dance, danceActive, grooveBounds, type DanceEvents } from './dance'
+  import { createDance, dance, danceRate, grooveBounds, type DanceEvents } from './dance'
   import { drawFigure } from './draw'
   import Halo from './Halo.svelte'
   import { pickHop } from './hop'
@@ -80,7 +82,7 @@
   let sent: { state: string; perch: string | null } | null = null // dernier report envoyé
 
   let cancel: (() => void) | null = null // image demandée
-  let rate: 0 | 30 | 60 = 0 // cadence décidée à l'image précédente
+  let rate: Fps = 0 // cadence décidée à l'image précédente
   let last = 0 // horloge de la dernière image
   let dirty = false // à redessiner même à l'arrêt (look changé, corps arrivé)
 
@@ -153,9 +155,11 @@
     const offs = [
       api.onLayer((next) => (layer = next)),
       api.onWorld((next) => {
+        // Rien n'a bougé : l'image suivante du repos suffit pour le lire.
+        const still = JSON.stringify(next.platforms) === JSON.stringify(world?.platforms)
         world = next
         adopt()
-        kick()
+        if (!still || !cancel) kick()
       }),
       api.onLook((look) => {
         const style = document.documentElement.style
@@ -279,10 +283,15 @@
     setHover(false)
   }
 
-  // Relance la boucle (monde, souris, look, corps arrivé) ; sans effet si elle tourne déjà.
+  // Relance la boucle (monde, look, geste, corps arrivé) ; sans effet si elle tourne déjà, sauf au
+  // ralenti du repos : l'image suivante est avancée.
   function kick(): void {
-    if (cancel || !body) return
-    cancel = nextFrame(frame, 0, 60)
+    if (!body || (cancel && rate !== REST_FPS)) return
+    if (cancel) {
+      cancel()
+      rate = 30
+      cancel = nextFrame(frame, last - performance.timeOrigin, rate)
+    } else cancel = nextFrame(frame, 0, 60)
   }
 
   function frame(time: number): void {
@@ -312,12 +321,9 @@
     last = now
     if (events) onDance(events)
     if (!body) return
-    // Musique : 60 images/s tant qu'il danse (posé, oreille ouverte) ou que le casque, l'aura,
-    // les notes bougent. Sans oreille (refusée, mouvement réduit) : cadence habituelle.
-    // Oreille ouverte sans danse (mode écoute, endormi) : 30 images/s au moins pour l'entendre.
-    const dancing = (music || heard) && ear !== null && body.state === 'perched'
-    const idle = frameRate(body, now)
-    rate = dancing || danceActive(groove) ? 60 : ear && idle === 0 ? 30 : idle
+    // Oreille ouverte, même sans danse (mode écoute, endormi) : 30 images/s au moins pour entendre.
+    // Sans oreille (refusée, mouvement réduit) : cadence habituelle.
+    rate = Math.max(frameRate(body, now), danceRate(groove), ear ? 30 : 0) as Fps
     if (rate > 0) cancel = nextFrame(frame, time, rate)
   }
 
@@ -521,7 +527,7 @@
     mouse = { ...at, at: Date.now() }
     if (menu || dragging !== null) return
     hoverAt(at)
-    if (body && body.state !== 'hidden') kick()
+    if (body && body.state !== 'hidden' && !cancel) kick()
   }
 
   // Souris sortie du calque (autre écran, barre des tâches) : position et menu oubliés.

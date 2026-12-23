@@ -174,6 +174,7 @@ export const TUNING = {
     idleX: 0.6,
     idleY: 0.5,
     max: 1.2,
+    restSpeed: 0.3, // 1/s : regard arrêté (0,06 px par image à 15 images/s)
     grabUp: -0.9
   },
   // Passage d'une émotion à l'autre (fondu entre les deux surcouches)
