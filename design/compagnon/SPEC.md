@@ -187,7 +187,7 @@ Le compagnon a sa rubrique Réglages › Compagnon et un seul champ nouveau dans
 **Budget de performances.**
 
 - En mouvement : 60 images/s, dessin limité au rectangle du compagnon et de sa bulle.
-- Au repos : 15 images/s pour la respiration, 30 le temps d'un clignement ou d'un regard.
+- Au repos : 15 images/s au plus pour la respiration (rien n'est redessiné sous 0,08 px), 30 le temps d'un clignement ou d'un regard.
 - Danse : 30 images/s, 60 pour la vrille du drop et le casque qui tombe ou s'envole.
 - Endormi ou caché : aucune image (pose figée), `list` ralenti à 1 s.
 - Calques sans le corps : cachés et ralentis, réveillés dès que le corps quitte sa place.

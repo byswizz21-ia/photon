@@ -55,6 +55,7 @@
   const HALO = 2.3 // rayon du halo en R (draw.ts)
   const Z_RIGHT = 1.8 // « z » du sommeil : débord à droite et en haut, en R
   const Z_UP = 2.5
+  const STILL_PX = 0.08 // respiration : en dessous, l'image est la même à l'œil
   const PAD = 2 // px : anticrénelage et trait de l'anneau
   const HIDE_MS = 3_600_000 // « Se cacher 1 h »
   const SLOW = 1.5 // image perdue : écart > 1,5 × l'intervalle à 60 images/s
@@ -84,6 +85,7 @@
   let cancel: (() => void) | null = null // image demandée
   let rate: Fps = 0 // cadence décidée à l'image précédente
   let last = 0 // horloge de la dernière image
+  let drawnSy = 0 // étirement vertical de la dernière image dessinée
   let dirty = false // à redessiner même à l'arrêt (look changé, corps arrivé)
 
   let mouse: { x: number; y: number; at: number } | null = null // curseur global, Date.now()
@@ -316,7 +318,8 @@
     const at = pointer()
     if (!menu && dragging === null && at) hoverAt(at)
     // Endormi ou caché sans changement : calcul seul, aucune image.
-    const events = rate > 0 || body.state !== before || dirty ? paint(now, dt) : null
+    const rest = !dirty && rate === REST_FPS && frameRate(body, now) === REST_FPS
+    const events = rate > 0 || body.state !== before || dirty ? paint(now, dt, rest) : null
     dirty = false
     last = now
     if (events) onDance(events)
@@ -327,10 +330,13 @@
     if (rate > 0) cancel = nextFrame(frame, time, rate)
   }
 
-  // Dessin limité au canvas, posé sur la figure et calé sur les pixels de l'écran.
-  function paint(now: number, dt: number): DanceEvents | null {
+  // Dessin limité au canvas, posé sur la figure et calé sur les pixels de l'écran. rest : seule la
+  // respiration bouge ; presque arrêtée en haut et en bas, elle ne redessine rien.
+  function paint(now: number, dt: number, rest: boolean): DanceEvents | null {
     if (!body || !layer || !ctx) return null
     const fig = figure(body, now, size, reduced())
+    if (rest && Math.abs(fig.pose.sy - drawnSy) * size < STILL_PX) return null
+    drawnSy = fig.pose.sy
     const frame = ear ? ear.read(now) : null
     heard = frame !== null && ear?.source === 'mic' && hears(rhythm, frame, now)
     const live = music || heard
