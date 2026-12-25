@@ -35,6 +35,7 @@ import { startAuto } from './auto'
 import { startReminders } from './reminders'
 import { startMemos } from './companion/memos'
 import { startFeeds } from './feeds'
+import { loadJournee } from './journee'
 import { stopScripts } from './scripts'
 import { createToasts } from './toast'
 // --- Îlot ---
@@ -145,7 +146,7 @@ if (!app.requestSingleInstanceLock()) {
   registerBackgroundScheme() // doit précéder app.whenReady()
 
   void app.whenReady().then(async () => {
-    await Promise.all([loadAll(), loadClaude(), loadSearch()])
+    await Promise.all([loadAll(), loadClaude(), loadSearch(), loadJournee()])
     serveBackgrounds()
     servePlugins()
     registerIpc({ ready: onRendererReady, updateSettings })

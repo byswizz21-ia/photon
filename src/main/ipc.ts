@@ -107,6 +107,7 @@ import { freeGames } from './freegames'
 import { twitch, twitchLogin, twitchLogout } from './twitch'
 import { twitchChat, twitchChatClose, twitchChatOpen } from './twitchChat'
 import { footTeams, matches } from './matches'
+import { journee, journeeCheck, journeeLogin, journeeLogout, journeeRefresh } from './journee'
 import { releases } from './releases'
 import { screenshotCopy, screenshotDelete, screenshotDrag, screenshots } from './screenshots'
 import { scriptStart, scripts, scriptStop } from './scripts'
@@ -448,6 +449,12 @@ export function registerIpc(actions: IpcActions): void {
     twitchLogin()
   })
   handle('photon:twitchLogout', twitchLogout)
+  // --- Ma journée --- (adresse, action et id validés dans journee.ts ; aucun jeton renvoyé)
+  handle('photon:journee', journee)
+  handle('photon:journeeLogin', journeeLogin)
+  handle('photon:journeeCheck', journeeCheck)
+  handle('photon:journeeRefresh', journeeRefresh)
+  handle('photon:journeeLogout', journeeLogout)
   // --- Chat Twitch --- (pseudo validé dans twitchChat.ts)
   handle('photon:twitchChatOpen', twitchChatOpen)
   handle('photon:twitchChat', twitchChat)
