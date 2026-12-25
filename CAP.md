@@ -4,10 +4,11 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 
 ## État actuel
 
-Fait : optimisation des performances (branche `perf`, pas encore dans main) : au repos 6,8 → 1,0 % du processeur, fenêtre ouverte avec musique 25,4 → 7,5 %, mémoire 1,3-1,9 Go → 0,8-1,1 Go (banc, mode économie d'énergie, écran 240 Hz)
-En cours : widget « Ma journée » non commité, seulement dans la worktree `ergo-app-journee`
-Fait : v1.9.0 publiée le 21/12 : import / export d'un profil ou de toute la config (Réglages › Avancé) ; pas encore essayé à la main dans l'app
-Prochaine étape : Hugo essaie la version optimisée, installée dans son Photon le 23/12 (vraie musique, dock au repos, vidéo derrière le flou), puis fusion de `perf` et 1.10.0
+Fait : optimisation des performances et widget « Ma journée » fusionnés dans main le 25/12 (pas encore de version 1.10.0)
+Fait : mesuré le 25/12, PC en usage, mode performance : au repos 5,8 → 2,6 % du processeur, fenêtre ouverte avec musique 30,9 → 8,9 %, mémoire 1,4-2,0 Go → 0,8-1,2 Go (banc du 23/12, PC calme, mode éco : 6,8 → 1,0 % et 25,4 → 7,5 %)
+Fait : Photon de Hugo sur ce même code depuis le 23/12, « Ma journée » connectée au vrai Cap, barre des tâches remplacée
+Prochaine étape : numéro 1.10.0, installateur et release GitHub ; tester la mise à jour par l'installateur (jamais essayée avec PhotonTools.exe)
+À valider par Hugo : dock immobile au repos, écran filmé à 15 images/s derrière le flou, compagnon qui danse à 30
 À tester à la main : V5 « il vibe » (casque, danse) jamais validé par Hugo, visualiseur sur la vraie musique
 Bloquant : Claude Code de Windows déconnecté (« OAuth session expired ») : Hugo doit lancer `claude` puis `/login` dans PowerShell, sinon le compagnon ne répond pas
 Prochaine étape : message clair dans la bulle quand Claude Code n'est pas connecté, animations du V5 (design/compagnon/REPRISE.md), traduction anglaise pour la vente
@@ -43,6 +44,8 @@ Prochaine étape : message clair dans la bulle quand Claude Code n'est pas conne
 - 2026-12-21 : config exportée = réglages + thèmes + profils en un seul JSON (`photon: 'config'`), sans les données des widgets (notes, to-do… de data/) ni images/polices ; importer une config remplace tout, anciens profils renommés en .deleted (pas effacés) ; jeton du point d'entrée local jamais exporté, celui du PC gardé à l'import. Profil exporté = fichier de profil brut (parseProfile fait les migrations à l'import), importé sous un nouvel id sans thème attaché.
 
 ## Journal
+
+2026-12-25 : `perf` et « Ma journée » vérifiés puis fusionnés dans main (766 tests, chaque outil natif essayé, widget testé de bout en bout contre un faux Cap : connexion, cases, panne, hors ligne, déconnexion), 21 worktrees fusionnées supprimées → reste la 1.10.0 et la mise à jour par l'installateur.
 
 2026-12-23 : performances, 4 agents fusionnés dans `perf` (frames.ts, PhotonTools.exe, calques du compagnon endormis, dock et visualiseur, flou réglable, page à l'arrêt cachée), 753 tests → reste l'essai de Hugo, PERF jamais mesuré, barre des tâches remplacée et mise à jour par l'installateur non testées.
 
