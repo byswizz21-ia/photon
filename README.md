@@ -8,7 +8,7 @@
 
 ![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white)
 ![Version](https://img.shields.io/badge/version-1.7.1-7aa2ff)
-![Widgets](https://img.shields.io/badge/widgets-71-ff9d6c)
+![Widgets](https://img.shields.io/badge/widgets-72-ff9d6c)
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![Svelte 5](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
@@ -155,13 +155,13 @@ arrondi, densité et police réglables, pour un profil ou pour tous.
 
 ## Widgets
 
-71 widgets, classés comme dans le menu « Ajouter ».
+72 widgets, classés comme dans le menu « Ajouter ».
 
 | Rubrique             | Widgets                                                                                                                                                                  |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Temps                | Horloge, Fuseaux horaires, Agenda, Compte à rebours, Jours fériés, Pomodoro, Progression, Soleil et lune, Suivi du temps                                                 |
 | Infos                | Météo, Cours (bourse et crypto), Devises, Actualités, Citations, Qualité de l'air, Bus et tram (Divia), Matchs (foot, LoL, Valorant), Jeux gratuits, Sorties             |
-| Organisation         | To-do, Notes, Habitudes, Pause des yeux, Anniversaires, Abonnements, Budget du mois, Micro-entreprise, Moyenne                                                           |
+| Organisation         | Ma journée, To-do, Notes, Habitudes, Pause des yeux, Anniversaires, Abonnements, Budget du mois, Micro-entreprise, Moyenne                                               |
 | Musique et médias    | Spotify, Deezer, SoundCloud, YT Music (design sobre ou « Adapté » au service, paroles synchronisées, teinte de la pochette), Twitch, Son, Enregistrer, Image, GIF, Vidéo |
 | Jeux                 | Échecs : problème du jour, entraînement, contre l'ordi (3 niveaux), à deux                                                                                               |
 | Apprendre            | Cerveau : cartes de révision tirées d'un cours par Claude (répétition espacée), séance de muscu mentale du jour, coach d'apprentissage                                   |
@@ -213,6 +213,7 @@ Dans `%APPDATA%\Photon\`, en JSON lisible et modifiable à la main :
 | `profiles/<id>.json` | un profil : nom, règles, widgets (type, position, taille, réglages)            |
 | `data/<clé>.json`    | données partagées (notes, to-do…) ; `<clé>-<profil>.json` si propres au profil |
 | `tiles.json`         | tuiles envoyées par tes scripts (point d’entrée local, POST /tile)             |
+| `cap/`               | widget Ma journée : session chiffrée par Windows, dernière journée lue         |
 | `plugins/<id>/`      | widgets externes installés (`manifest.json`, `index.html`…)                    |
 
 Chaque fichier est écrit de façon atomique avec une copie `.bak`. Un fichier abîmé est remplacé par

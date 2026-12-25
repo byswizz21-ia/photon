@@ -140,6 +140,14 @@ const photon: PhotonApi = {
   twitch: (settings) => ipcRenderer.invoke('photon:twitch', settings),
   twitchLogin: () => ipcRenderer.send('photon:twitchLogin'),
   twitchLogout: () => ipcRenderer.invoke('photon:twitchLogout'),
+  // --- Ma journée ---
+  journee: () => ipcRenderer.invoke('photon:journee'),
+  onJournee: listen('photon:journeeChanged'),
+  journeeLogin: (address, email, password) =>
+    ipcRenderer.invoke('photon:journeeLogin', address, email, password),
+  journeeCheck: (action, id, done) => ipcRenderer.invoke('photon:journeeCheck', action, id, done),
+  journeeRefresh: () => ipcRenderer.invoke('photon:journeeRefresh'),
+  journeeLogout: () => ipcRenderer.invoke('photon:journeeLogout'),
   // --- Point d'entrée local, agents Claude Code, micro ---
   bridgeStatus: () => ipcRenderer.invoke('photon:bridgeStatus'),
   bridgeNewToken: () => ipcRenderer.invoke('photon:bridgeNewToken'),

@@ -2,6 +2,10 @@
 
 ## Prochaine version
 
+### Nouveau
+
+- **Ma journée** : ta journée de Cap (l'app d'organisation) dans un widget. En petit : la section en cours, la suivante et les habitudes. En grand : tout l'emploi du temps, les tâches, le texte des sections libres et les habitudes avec leur % du mois et leur série. Cocher une tâche ou une habitude la coche aussi dans Cap. Hors ligne, la dernière journée reste affichée, en lecture seule. On se connecte une fois dans le widget : le mot de passe n'est jamais gardé, la session est chiffrée par Windows et ne part dans aucun export.
+
 ### Amélioré
 
 - **Photon bien plus léger** : il ne dessine plus à la fréquence de l'écran (240 fois par seconde sur un écran 240 Hz) mais 30 fois par seconde pour ce qui tourne en boucle, et plus du tout quand rien ne bouge. Fenêtre cachée ou couverte : à l'arrêt.

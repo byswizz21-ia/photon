@@ -6,6 +6,7 @@ import type { AgentSession, Tile } from './bridge'
 import type { CallState } from './call'
 import type { WinNotifyState } from './winnotify'
 import type { PluginInfo } from './plugins'
+import type { CheckAction, JourneeState } from './journee'
 import type { BarPatch } from './bar' // --- bar ---
 
 export interface AppState {
@@ -723,6 +724,14 @@ export interface PhotonApi {
   ): Promise<{ feed: Feed<TwitchStream>; signedIn: boolean }>
   twitchLogin(): void // fenêtre de connexion de Twitch
   twitchLogout(): Promise<void>
+  // --- Ma journée (src/main/journee.ts) : cache seulement, jamais de jeton ---
+  journee(): Promise<JourneeState>
+  onJournee(callback: (state: JourneeState) => void): () => void
+  // Réseau, sur action seulement. Renvoient l'erreur à afficher, null si c'est fait.
+  journeeLogin(address: string, email: string, password: string): Promise<string | null>
+  journeeCheck(action: CheckAction, id: string, done: boolean): Promise<string | null>
+  journeeRefresh(): Promise<void>
+  journeeLogout(): Promise<void>
   // --- Point d'entrée local, agents Claude Code, micro ---
   bridgeStatus(): Promise<BridgeStatus>
   bridgeNewToken(): Promise<Settings> // nouveau jeton : les anciens scripts sont refusés
