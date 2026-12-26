@@ -86,6 +86,8 @@ fenêtre active et la suit, saute de l'une à l'autre, se cache en plein écran 
 souris et lance-la. **Win+Alt+C** (ou un clic) ouvre sa bulle : il répond via Claude, et en mode
 Agent il agit (fenêtres, apps, musique, pomodoro, to-do, notes, rappels) après ton accord. Il
 annonce tes notifications, lit une capture d'écran, met un casque et danse quand ta musique joue.
+Laissé tranquille, il se promène d'une fenêtre à l'autre et te parle de temps en temps (les deux se
+règlent ou se coupent).
 
 <img src="docs/images/companion.webp" alt="Le compagnon posé sur le bord de la fenêtre de Photon, sa bulle ouverte : il liste les trois tâches restantes de la to-do et le temps du pomodoro" width="100%" />
 

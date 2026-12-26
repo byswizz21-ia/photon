@@ -278,6 +278,21 @@ Chaque étape se termine avec `npm run typecheck`, `npm run lint` et `npm test` 
 - [x] Mémoire, relue dans les réglages
 - [x] Essai par Hugo dans son Photon (26/12)
 
+**V7 · Il vit** (demandé après le V6)
+
+- [x] Corps de verre, ombre et lueur au sol, yeux avec reflet, joues (`draw.ts`)
+- [x] Un accessoire par situation, un seul à la fois : toque, loupe, bonnet (`outfit.ts`)
+- [x] Bulle à la couleur du thème, pastille des modes, trois points de réflexion
+- [x] Vie libre (`behavior.ts`, réglage `roam`) : marche, visite d'une fenêtre à moins de 450 px (même sur l'écran voisin, jamais au sol ni en plein écran) puis retour sur la fenêtre active, étirement, petit saut, caresse. Immobile si la souris est proche, s'il a été posé à la main, si la bulle est ouverte ou en mouvement réduit
+- [x] Parole spontanée (`src/main/companion/life.ts`, réglage `talk`) : au moins 45 min entre deux phrases (« Parfois ») ou 15 min (« Souvent »), doublé à chaque phrase ignorée. Écrite par un Claude léger à part, sans outil ni historique. Part chez Claude : le nom de l'app active, le moment, la mémoire du compagnon. Jamais un titre de fenêtre ni une image
+- [x] Quatre matières au choix, réglage `material` : verre (défaut), lumière, bonbon, classique (le dessin d'avant)
+- [x] Jeux de souris (`play.ts`, `behavior.ts`) : câlin, tournis, sursaut, salto, jeu du chat
+- [x] Réactions sans phrase (`src/main/companion/reactions.ts`) : tâche ou habitude cochée, image copiée, secteur ; mots doux reconnus sur place (`reactionTo`)
+- [x] Tenue selon l'app (lunettes, béret), calme pendant un pomodoro. Le nom de l'app reste sur le PC
+- [x] Danse : figures de 8 battements, horloge recalée sur chaque battement reconnu (`dance.ts`)
+- [ ] Essai par Hugo dans son Photon
+- [x] Skins (`skins.ts`, réglage `skin`) : boule, chat, lapin, fantôme, flamme, robot. Un skin = un contour fermé (`traceSkin`) que la matière remplit, plus ce qui est derrière, devant et le museau. Ajouter un skin : une entrée dans `COMPANION_SKINS` et son dessin dans `skins.ts`
+
 ## Questions ouvertes et risques
 
 Le plus gros risque est le coût d'un calque transparent par écran ; le V0 sert à le mesurer avant d'aller plus loin.

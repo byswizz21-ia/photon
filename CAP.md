@@ -4,6 +4,8 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 
 ## État actuel
 
+Fait : compagnon V7 « il vit » commité et poussé sur la branche `compagnon-vivant` : nouveau dessin, quatre matières, six skins, accessoires, balade sur la fenêtre active et ses voisines, parole spontanée, jeux de souris, réactions, nouvelle danse ; installé dans le Photon de Hugo le 26/12
+Prochaine étape : fusionner `compagnon-vivant` dans main
 Fait : optimisation des performances et widget « Ma journée » fusionnés dans main le 25/12 (pas encore de version 1.10.0)
 Fait : mesuré le 25/12, PC en usage, mode performance : au repos 5,8 → 2,6 % du processeur, fenêtre ouverte avec musique 30,9 → 8,9 %, mémoire 1,4-2,0 Go → 0,8-1,2 Go (banc du 23/12, PC calme, mode éco : 6,8 → 1,0 % et 25,4 → 7,5 %)
 Fait : Photon de Hugo sur ce même code depuis le 23/12, « Ma journée » connectée au vrai Cap, barre des tâches remplacée
@@ -15,6 +17,15 @@ Prochaine étape : message clair dans la bulle quand Claude Code n'est pas conne
 
 ## Décisions
 
+- 2026-12-26 : parole spontanée = seul le nom de l'app active part à Claude (plus le moment et la mémoire du compagnon), jamais un titre de fenêtre ni une image (vie privée)
+- 2026-12-26 : ces phrases viennent d'un processus Claude à part (haiku, sans outil ni historique, 20 s max), pour ne pas polluer la conversation ni user le quota ; « Répondre » la verse dans la conversation
+- 2026-12-26 : les quatre matières du compagnon sont gardées, au choix dans les réglages, Verre par défaut (demande de Hugo)
+- 2026-12-26 : balade limitée au haut de la fenêtre active et aux fenêtres à moins de 450 px, puis retour (demande de Hugo : pas d'aller à l'autre bout pour rien) ; remplace la balade sur un écran au hasard
+- 2026-12-26 : la balade tire d'abord un écran au hasard, puis un bord dessus ; « en visite » passe d'un calque à l'autre avec le corps, sinon il rentrait aussitôt
+- 2026-12-26 : la danse garde sa propre horloge, recalée sur les battements reconnus (avant, il se figeait dès qu'il en manquait un), et tire une figure tous les 8 battements ; amplitudes doublées
+- 2026-12-26 : réactions du compagnon sans phrase ni appel à Claude (rien n'est envoyé, aucun quota) ; seule la parole spontanée utilise Claude
+- 2026-12-26 : skins faits avant la 1.10.0 (demande de Hugo) ; un skin ne change que la forme, la couleur reste celle du thème et la matière un réglage à part ; remplace le report ci-dessous
+- 2026-12-26 : skins du compagnon repoussés après la 1.10.0
 - 2026-12-25 : processus Claude Code gardé ouvert 3 min et prélancé à l'ouverture de la bulle, au lieu d'un par question (premier mot 2,4-3,6 s → 0,7-0,9 s ; coûte ≈ 400 Mo pendant ce temps)
 - 2026-12-25 : compagnon sur Sonnet effort low, la barre Photon garde le modèle par défaut (mesuré : 2 fois plus rapide qu'Opus, aussi précis sur une capture, ≈ 1 px)
 - 2026-12-25 : repères du mode prof en pixels de la dernière capture, convertis par Photon ; image bornée à ce que Claude voit sans la réduire, sinon ils tombent à côté
@@ -50,6 +61,9 @@ Prochaine étape : message clair dans la bulle quand Claude Code n'est pas conne
 
 ## Journal
 
+2026-12-26 : skins du compagnon (skins.ts, SkinPicker.svelte, réglage skin) et balade limitée aux fenêtres proches ; 816 tests, essayé en instance isolée → avis de Hugo, puis commit et fusion
+2026-12-26 : compagnon V7, suite : jeux (play.ts, jeu du chat), réactions (reactions.ts), effets (fx.ts), tenues selon l'app, danse refaite ; 813 tests, essayé en instance isolée, danse pas plus coûteuse que l'ancienne → avis de Hugo, puis commit et fusion
+2026-12-26 : compagnon V7 codé sur `compagnon-vivant` (draw.ts, outfit.ts, behavior.ts, companion/life.ts, Bubble.svelte), 801 tests, essayé dans une instance isolée (balade, phrase spontanée, réponse, accessoires), pas de surcoût mesuré au repos → choix de la matière et essai par Hugo
 2026-12-26 : compagnon V6 installé dans le Photon de Hugo, validé, fusionné dans main → version 1.10.0 (installateur, release GitHub)
 2026-12-25 : compagnon V6 codé sur la branche `assistant` (claude.ts, companion/guide.ts, companion/memory.ts, Guide.svelte) → essai par Hugo sur FL Studio, puis fusion et 1.10.0
 2026-12-25 : `perf` et « Ma journée » vérifiés puis fusionnés dans main (766 tests, chaque outil natif essayé, widget testé de bout en bout contre un faux Cap : connexion, cases, panne, hors ligne, déconnexion), 21 worktrees fusionnées supprimées → reste la 1.10.0 et la mise à jour par l'installateur.
