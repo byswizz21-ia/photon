@@ -4,8 +4,7 @@ Lu par Cap (app d'organisation) et par Claude à chaque session. Tenu à jour pa
 
 ## État actuel
 
-Fait : compagnon V7 « il vit » commité et poussé sur la branche `compagnon-vivant` : nouveau dessin, quatre matières, six skins, accessoires, balade sur la fenêtre active et ses voisines, parole spontanée, jeux de souris, réactions, nouvelle danse ; installé dans le Photon de Hugo le 26/12
-Prochaine étape : fusionner `compagnon-vivant` dans main
+Fait : compagnon V7 « il vit » fusionné dans main le 26/12 : nouveau dessin, quatre matières, six skins, accessoires, balade sur la fenêtre active et ses voisines, parole spontanée, jeux de souris, réactions, nouvelle danse ; installé dans le Photon de Hugo le 26/12
 Fait : optimisation des performances et widget « Ma journée » fusionnés dans main le 25/12 (pas encore de version 1.10.0)
 Fait : mesuré le 25/12, PC en usage, mode performance : au repos 5,8 → 2,6 % du processeur, fenêtre ouverte avec musique 30,9 → 8,9 %, mémoire 1,4-2,0 Go → 0,8-1,2 Go (banc du 23/12, PC calme, mode éco : 6,8 → 1,0 % et 25,4 → 7,5 %)
 Fait : Photon de Hugo sur ce même code depuis le 23/12, « Ma journée » connectée au vrai Cap, barre des tâches remplacée
@@ -61,6 +60,7 @@ Prochaine étape : message clair dans la bulle quand Claude Code n'est pas conne
 
 ## Journal
 
+2026-12-26 : compagnon V7 (skins compris) fusionné dans main → version 1.10.0 (installateur, release GitHub)
 2026-12-26 : skins du compagnon (skins.ts, SkinPicker.svelte, réglage skin) et balade limitée aux fenêtres proches ; 816 tests, essayé en instance isolée → avis de Hugo, puis commit et fusion
 2026-12-26 : compagnon V7, suite : jeux (play.ts, jeu du chat), réactions (reactions.ts), effets (fx.ts), tenues selon l'app, danse refaite ; 813 tests, essayé en instance isolée, danse pas plus coûteuse que l'ancienne → avis de Hugo, puis commit et fusion
 2026-12-26 : compagnon V7 codé sur `compagnon-vivant` (draw.ts, outfit.ts, behavior.ts, companion/life.ts, Bubble.svelte), 801 tests, essayé dans une instance isolée (balade, phrase spontanée, réponse, accessoires), pas de surcoût mesuré au repos → choix de la matière et essai par Hugo
