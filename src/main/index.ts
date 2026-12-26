@@ -56,6 +56,8 @@ import { startTaskbar, syncTaskbar } from './taskbar' // --- taskbar ---
 import { applyCompanion, startCompanion } from './companion/window'
 import { applyBrain, startBrain } from './companion/brain'
 import { startBrief } from './companion/brief'
+import { startLife } from './companion/life'
+import { startReactions } from './companion/reactions'
 import { applyGroove, startGroove } from './companion/groove'
 import { COMPANION_TOOLS } from './companion/tools'
 import { startMcp, stopMcp } from './mcp'
@@ -202,6 +204,8 @@ if (!app.requestSingleInstanceLock()) {
     startCompanion() // calques 5 s après le lancement
     startBrain() // bulle, conversation et raccourci du compagnon
     startBrief() // brief du matin : réveil, déverrouillage, 2 min après le lancement
+    startLife() // il parle de lui-même et réagit aux apps
+    startReactions()
     startGroove(update) // casque et danse sur la musique ; mode écoute (micro)
     // Outils de Photon pour Claude Code quand le compagnon répond (127.0.0.1, jeton par lancement).
     void startMcp({

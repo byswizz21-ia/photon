@@ -1,6 +1,10 @@
 // Pose du compagnon à un instant : ce que behavior.ts calcule et ce que draw.ts dessine.
 // Valeurs et noms repris de BASE dans design/compagnon/companion.js.
 
+import type { CompanionMaterial, CompanionSkin } from '../../shared/model'
+import type { FxKind } from './fx'
+import type { Outfit } from './outfit'
+
 export interface Pose {
   x: number // point de contact (milieu du bas du corps), en pixels du canvas
   y: number
@@ -90,6 +94,12 @@ export interface Figure {
   stretch: { angle: number; along: number; across: number } | null // étirement de vitesse
   zzz: number | null // ms depuis l'endormissement (petits « z »), null éveillé
   groove?: GrooveLook // posé par dance.ts quand la musique joue
+  ground?: number // hauteur du bord sous lui : ombre et lueur au sol ; absent : en l'air, tenu
+  material?: CompanionMaterial // matière du corps ; absent : verre
+  skin?: CompanionSkin // forme du corps (skins.ts) ; absent : boule
+  t?: number // ms, pour ce qui bouge tout seul dans un skin ; absent : immobile
+  fx?: { kind: FxKind; t: number } // cœurs, étoiles, confettis : ms depuis le début
+  outfit?: { kind: Outfit; on: number } | null // accessoire (outfit.ts), 0 absent → 1 posé
   listening?: number // mode écoute sans musique reconnue : niveau du micro 0..1 (petites ondes)
 }
 

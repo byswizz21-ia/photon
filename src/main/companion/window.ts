@@ -12,6 +12,7 @@ import type {
   CompanionBody,
   CompanionBubble,
   CompanionLayer,
+  CompanionWear,
   CompanionLook,
   CompanionMusic,
   CompanionWorld,
@@ -101,6 +102,15 @@ export function setCompanionLook(theme: ToastLook): void {
   broadcast('companion:look', look())
 }
 
+// Accessoire selon l'app active, et calme pendant un pomodoro (life.ts).
+let mood: { wear: CompanionWear | null; calm: boolean } = { wear: null, calm: false }
+
+export function setCompanionMood(next: typeof mood): void {
+  if (next.wear === mood.wear && next.calm === mood.calm) return
+  mood = next
+  broadcast('companion:look', look())
+}
+
 const diameter = (): number => COMPANION_SIZES[data.settings.companion.size][1]
 
 function look(): CompanionLook {
@@ -110,6 +120,10 @@ function look(): CompanionLook {
     onAccent: theme?.onAccent ?? '',
     reduceMotion: data.settings.reduceMotion,
     size: diameter(),
+    roam: data.settings.companion.roam && !mood.calm,
+    wear: mood.wear,
+    material: data.settings.companion.material,
+    skin: data.settings.companion.skin,
     ...(theme
       ? { radius: theme.radius, font: theme.font, weight: theme.weight, scale: theme.scale }
       : {})
@@ -253,8 +267,19 @@ function createLayer(id: number, area: Bounds): Layer {
   return layer
 }
 
+// Une autre app (ni un calque, ni Photon) passe au premier plan (life.ts).
+let activeWindow: string | null = null
+let activeListener: ((handle: string) => void) | null = null
+export const onActiveWindow = (listener: (handle: string) => void): void => {
+  activeListener = listener
+}
+
 function receiveWorld(next: CompanionWorld): void {
   lastWorld = next
+  if (next.active && next.active !== activeWindow && !BrowserWindow.getFocusedWindow()) {
+    activeWindow = next.active
+    activeListener?.(next.active)
+  }
   for (const layer of layers)
     layer.busy = next.screens.find((s) => s.id === layer.screen)?.busy ?? false
   syncLayers()
@@ -544,7 +569,8 @@ function parseSnapshot(raw: unknown): BodySnapshot | null {
   const hiddenUntil =
     until === null ? null : typeof until === 'number' && isFinite(until) ? until : undefined
   if (hiddenUntil === undefined) return null
-  const snapshot: BodySnapshot = { ...body, vx: v.vx, vy: v.vy, target: v.target, hiddenUntil }
+  const away = v.away === true
+  const snapshot = { ...body, vx: v.vx, vy: v.vy, target: v.target, hiddenUntil, away }
   const move = parseMove(v.move)
   return move ? { ...snapshot, move } : snapshot
 }

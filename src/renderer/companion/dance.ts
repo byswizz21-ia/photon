@@ -1,4 +1,6 @@
 // Danse sur la musique (V5 « Il vibe ») : rebond, penche, vrille, casque, aura spectre, notes.
+// V7 : il enchaîne des figures (rebond, pas chassé, hochement, roulade, tour sur lui-même) et garde
+// le tempo entre deux battements reconnus, au lieu de s'arrêter dès qu'il en manque un.
 // Pur : lit une image d'écoute (groove.ts), modifie fig.pose et pose fig.groove. Tout passe par
 // des ressorts : une image d'écoute qui saute ne fait jamais sauter le dessin.
 
@@ -10,6 +12,22 @@ import { TUNING } from './tuning'
 const G = TUNING.groove
 const MOODS: readonly Mood[] = ['calm', 'groove', 'wild']
 const PI2 = Math.PI * 2
+
+export type Step = 'bounce' | 'shuffle' | 'nod' | 'roll' | 'spin'
+const STEPS: Record<Mood, readonly Step[]> = {
+  calm: ['bounce'], // le calme a son propre balancement
+  groove: ['bounce', 'shuffle', 'nod', 'roll'],
+  wild: ['bounce', 'shuffle', 'spin', 'roll']
+}
+// Part du rebond et de la penche gardée par chaque figure
+const STYLE: Record<Step, { hop: number; tilt: number }> = {
+  bounce: { hop: 1, tilt: 1 },
+  shuffle: { hop: 0.7, tilt: 0.8 },
+  nod: { hop: 0, tilt: 0.45 },
+  roll: { hop: 0.25, tilt: 0 },
+  spin: { hop: 1, tilt: 0.7 }
+}
+const STEP_NAMES = Object.keys(STYLE) as Step[]
 const EPS = 0.002
 
 export interface DanceInput {
@@ -63,6 +81,14 @@ export interface Dance {
   notes: Note[]
   twistT0: number | null // début de la vrille du drop
   lastHop: number
+  clock: number // battements écoulés : entier sur le battement, avance seul entre deux
+  heardAt: number // dernier battement reconnu
+  kickAt: number // dernier écrasement sur le temps
+  step: Step
+  stepAt: number // battement où la figure a commencé
+  steps: Record<Step, number> // fondu entre figures
+  slide: SpringState // décalage de côté, × R
+  spin1: { t0: number; dir: number } | null // tour sur lui-même en cours
 }
 
 const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v)
@@ -92,7 +118,15 @@ export function createDance(random: () => number = Math.random): Dance {
     spin: 0,
     notes: [],
     twistT0: null,
-    lastHop: -Infinity
+    lastHop: -Infinity,
+    clock: 0,
+    heardAt: -Infinity,
+    kickAt: -Infinity,
+    step: 'bounce',
+    stepAt: 0,
+    steps: { bounce: 1, shuffle: 0, nod: 0, roll: 0, spin: 0 },
+    slide: spring(),
+    spin1: null
   }
 }
 
@@ -102,7 +136,7 @@ function settleReduced(d: Dance, playing: boolean): void {
   d.phones.v = 0
   d.phonesOn = playing
   d.phonesLanded = true
-  for (const s of [d.amount, d.hop, d.squash, d.tilt]) {
+  for (const s of [d.amount, d.hop, d.squash, d.tilt, d.slide]) {
     s.x = 0
     s.v = 0
   }
@@ -110,6 +144,7 @@ function settleReduced(d: Dance, playing: boolean): void {
   d.bands.fill(0)
   d.notes = []
   d.twistT0 = null
+  d.spin1 = null
   d.side = 0
 }
 
@@ -225,6 +260,36 @@ export function dance(d: Dance, fig: Figure, input: DanceInput): DanceEvents {
   const beat = fresh && frame.beat && dancing
   const strength = frame ? clamp(frame.strength, 0, 1) : 0
 
+  // Tempo gardé : l'horloge avance seule, chaque battement reconnu la recale sur le temps.
+  const before = Math.floor(d.clock)
+  if (beat) {
+    if (now - d.heardAt > G.lostMs) d.stepAt = Math.round(d.clock) // la danse (re)commence
+    d.clock = Math.round(d.clock)
+    d.heardAt = now
+  } else d.clock += (dt * 1000) / d.beatMs
+  // Musique coupée : le geste en cours finit, c'est k qui l'éteint en douceur.
+  const locked = now - d.heardAt < G.lostMs
+  const count = Math.floor(d.clock)
+  // Sur le temps : battement reconnu, ou deviné quand l'oreille en a manqué un.
+  const onBeat = dancing && locked && (beat || count !== before) && now - d.kickAt > 0.5 * d.beatMs
+  if (onBeat) d.kickAt = now
+
+  // Figure suivante, jamais deux fois la même ; un changement d'humeur garde une figure permise.
+  const allowed = STEPS[d.mood]
+  if (onBeat && (count - d.stepAt >= G.stepBeats || !allowed.includes(d.step))) {
+    const others = allowed.filter((s) => s !== d.step)
+    d.step = others[Math.floor(d.random() * others.length)] ?? 'bounce'
+    d.stepAt = count
+  }
+  const stepMix = 1 - Math.exp((-dt * 1000) / G.stepMs)
+  let hopStyle = 0
+  let tiltStyle = 0
+  for (const s of STEP_NAMES) {
+    d.steps[s] += ((s === d.step ? 1 : 0) - d.steps[s]) * stepMix
+    hopStyle += d.steps[s] * STYLE[s].hop
+    tiltStyle += d.steps[s] * STYLE[s].tilt
+  }
+
   // Spectre et basse : montée vive, descente lente, retombent sans écoute.
   const src = heard && on ? frame.bands : null
   for (let i = 0; i < d.bands.length; i++)
@@ -242,6 +307,7 @@ export function dance(d: Dance, fig: Figure, input: DanceInput): DanceEvents {
   }
   let twist = 0
   let air = 0
+  let spinAir = 0
   if (d.twistT0 !== null) {
     const u = (now - d.twistT0) / G.dropMs
     if (u >= 1 || u < 0) {
@@ -254,10 +320,22 @@ export function dance(d: Dance, fig: Figure, input: DanceInput): DanceEvents {
   }
 
   // Penche alternée et écrasement à chaque battement (atterrissage du rebond).
-  if (beat) {
-    d.side = frame.count % 2 === 0 ? -1 : 1
+  if (onBeat) {
+    d.side = count % 2 === 0 ? -1 : 1
     const kick = w.calm * 0.3 + w.groove * G.groove.squash + w.wild * G.wild.squash
-    d.squash.v += k * kick * (0.6 + 0.4 * strength)
+    d.squash.v += k * kick * (0.6 + 0.4 * strength) * (1 + G.nod * d.steps.nod)
+    // Tour sur lui-même, un temps sur quatre
+    if (d.step === 'spin' && (count - d.stepAt) % 4 === 0 && !input.quiet && d.twistT0 === null)
+      d.spin1 = { t0: now, dir: d.side }
+  }
+  if (!dancing || d.twistT0 !== null) d.spin1 = null
+  if (d.spin1) {
+    const u = (now - d.spin1.t0) / d.beatMs
+    if (u >= 1) d.spin1 = null
+    else {
+      twist = 360 * d.spin1.dir * EASES.glide.f(u, d.beatMs)
+      spinAir = 4 * u * (1 - u)
+    }
   }
 
   // Notes sur les battements forts (pas bulle ouverte).
@@ -290,13 +368,14 @@ export function dance(d: Dance, fig: Figure, input: DanceInput): DanceEvents {
   }
 
   // Rebond : en l'air entre deux battements, au sol sur le battement.
-  const phase = frame ? clamp(frame.phase, 0, 1) : 1
-  const hopAmp = w.groove * G.groove.hop + w.wild * G.wild.hop
+  const phase = locked ? d.clock - count : 1
+  const accent = 1 + (count % 4 === 0 ? G.accent : 0)
+  const hopAmp = (w.groove * G.groove.hop + w.wild * G.wild.hop) * hopStyle * accent
   stepSpring(d.hop, k * hopAmp * 4 * phase * (1 - phase), G.hopK, G.hopC, dt)
   stepSpring(d.squash, 0, G.squashK, G.squashC, dt)
 
   // Inclinaison : penche du battement (vive en fou), balancement calme sur 2 battements.
-  const tiltAmp = w.groove * G.groove.tilt + w.wild * G.wild.tilt
+  const tiltAmp = (w.groove * G.groove.tilt + w.wild * G.wild.tilt) * tiltStyle
   const wild = clamp(w.wild, 0, 1)
   const tk = G.tiltK + (G.wild.tiltK - G.tiltK) * wild
   const tc = G.tiltC + (G.wild.tiltC - G.tiltC) * wild
@@ -304,30 +383,43 @@ export function dance(d: Dance, fig: Figure, input: DanceInput): DanceEvents {
   d.sway = (d.sway + (dt * 1000) / (2 * d.beatMs)) % 1
   const sway = Math.sin(d.sway * PI2)
 
+  // De côté : pas chassé sur chaque temps, roulade sur quatre (il roule sans glisser).
+  const lively = locked ? k * (1 - w.calm) : 0
+  const roll = d.steps.roll * G.roll * Math.sin((d.clock * Math.PI) / 2)
+  const shuffle = d.steps.shuffle * G.shuffle * d.side
+  stepSpring(d.slide, lively * (roll + shuffle), G.slideK, G.slideC, dt)
+  const rolled = d.slide.x * d.steps.roll * (180 / Math.PI)
+
   // Pose : hauteur, forme, inclinaison.
-  p.y -= (d.hop.x + G.dropHop * air) * R
+  p.y -= (d.hop.x + G.dropHop * air + G.spinHop * spinAir) * R
+  p.x += d.slide.x * R
   const s = clamp(d.squash.x, -G.squashMax, G.squashMax)
   const breathe = 1 + k * w.calm * G.calm.breathe * Math.sin(d.sway * PI2 * 2)
   const stretch = 1 + G.dropStretch * air
   p.sy *= (1 - s) * breathe * stretch
   p.sx *= (1 + s * G.squashWiden) / breathe / Math.sqrt(stretch)
   const lean = d.tilt.x + k * w.calm * G.calm.sway * sway
-  if (twist !== 0 && p.piv) {
-    // Vrille autour du centre : même image qu'une inclinaison autour du point de contact.
+  const turn = twist + rolled
+  if (turn !== 0 && p.piv) {
+    // Vrille ou roulade autour du centre : même image qu'une inclinaison autour du point de contact.
     const th = ((p.rot + lean) * Math.PI) / 180
     p.x += R * p.sy * Math.sin(th)
     p.y += R * p.sy * (1 - Math.cos(th))
     p.piv = 0
   }
-  p.rot += lean + twist
+  p.rot += lean + turn
 
   // Yeux : ^ ^ en groove et en fou, fermés doux en calme ; regard qui suit la penche.
-  p.eyeArc = p.eyeArc * (1 - k) + k * (w.groove + w.wild)
-  p.eyeLine = p.eyeLine * (1 - k) + k * w.calm
+  // Hochement : yeux fermés, il est dedans. Roulade : yeux ouverts, on les voit tourner.
+  const chill = (1 - w.calm) * d.steps.nod
+  p.eyeArc = p.eyeArc * (1 - k) + k * (1 - w.calm) * (1 - d.steps.nod) * (1 - d.steps.roll)
+  p.eyeLine = p.eyeLine * (1 - k) + k * (w.calm + chill)
   p.eyeCross *= 1 - k
   const gaze = w.calm * G.calm.gaze + w.groove * G.groove.gaze + w.wild * G.wild.gaze
   const look = w.calm * sway + (1 - w.calm) * clamp(d.tilt.x / Math.max(1, tiltAmp), -1, 1)
   p.gx = p.gx * (1 - k) + k * gaze * look
+  // Hochement : la tête plonge sur le temps et remonte jusqu'au suivant.
+  p.gy += lively * d.steps.nod * G.nodDip * (1 - 2 * phase)
 
   // Halo qui pompe sur la basse, éclat pendant le drop.
   p.halo += k * d.bass * G.haloBass + G.dropHalo * air
@@ -344,13 +436,14 @@ export function dance(d: Dance, fig: Figure, input: DanceInput): DanceEvents {
 // drop), 30 pour le reste (rebond, penche, aura, notes). 0 : casque posé et immobile, rien à
 // animer (la musique décide déjà de la cadence).
 export function danceRate(d: Dance): 0 | 30 | 60 {
-  if (d.twistT0 !== null || !idle(d.phones, d.phonesOn ? 1 : 0)) return 60
+  if (d.twistT0 !== null || d.spin1 !== null || !idle(d.phones, d.phonesOn ? 1 : 0)) return 60
   const moving =
     d.amount.x > EPS ||
     !idle(d.amount, 0) ||
     !idle(d.hop, 0) ||
     !idle(d.squash, 0) ||
     !idle(d.tilt, 0) ||
+    !idle(d.slide, 0) ||
     d.notes.length > 0
   return moving ? 30 : 0
 }

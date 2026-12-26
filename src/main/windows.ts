@@ -105,6 +105,17 @@ export function armClick(handle: string): void {
   if (/^\d+$/.test(handle)) void tool.send(`arm ${handle}`)
 }
 
+// Nom de l'app d'une fenêtre (« Google Chrome »), jamais son titre ; '' : illisible.
+export async function appName(handle: string): Promise<string> {
+  if (!/^\d+$/.test(handle)) return ''
+  try {
+    const name: unknown = JSON.parse((await tool.send(`app ${handle}`, 1000)) ?? 'null')
+    return typeof name === 'string' ? name.slice(0, 80) : ''
+  } catch {
+    return ''
+  }
+}
+
 // Rend le premier plan à une fenêtre (windows.cs › Activate). false : fermée, cachée, réduite,
 // refusée par Windows ou outil indisponible.
 export async function activate(handle: string): Promise<boolean> {

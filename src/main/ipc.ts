@@ -23,6 +23,7 @@ import { eyes, eyesSet, syncEyes } from './eyes'
 import { notifyTest } from './notify'
 import { setToastLook, toastLook } from './toast'
 import { checkFps } from './gamebar'
+import { reactChecked, reactSaved } from './companion/reactions'
 import { setCompanionLook } from './companion/window'
 import { pickColor } from './colorpicker'
 import { portClose, ports } from './ports'
@@ -359,8 +360,10 @@ export function registerIpc(actions: IpcActions): void {
   // Enregistré : les autres fenêtres (widgets épinglés sur le bureau) reprennent la valeur.
   ipcMain.handle('photon:sharedSave', async (event, key, value) => {
     if (!allowed(event.sender, 'photon:sharedSave')) throw new Error('Appel refusé')
+    const before = await sharedLoad(key)
     await sharedSave(key, value)
     const saved = await sharedLoad(key)
+    reactSaved(key, before, saved) // tâche ou habitude cochée : le compagnon est content
     if (saved !== null) sendOthers(event.sender, 'photon:shared', { key, value: saved })
   })
   handle('photon:pomodoro', pomodoro)
@@ -452,7 +455,13 @@ export function registerIpc(actions: IpcActions): void {
   // --- Ma journée --- (adresse, action et id validés dans journee.ts ; aucun jeton renvoyé)
   handle('photon:journee', journee)
   handle('photon:journeeLogin', journeeLogin)
-  handle('photon:journeeCheck', journeeCheck)
+  handle('photon:journeeCheck', async (action, id, done) => {
+    const error = await journeeCheck(action, id, done)
+    const { day } = journee()
+    if (!error && done === true)
+      reactChecked((action === 'task' ? day?.tasks : day?.habits)?.filter((i) => !i.done).length)
+    return error
+  })
   handle('photon:journeeRefresh', journeeRefresh)
   handle('photon:journeeLogout', journeeLogout)
   // --- Chat Twitch --- (pseudo validé dans twitchChat.ts)

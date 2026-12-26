@@ -1,7 +1,16 @@
 // Contrat du pont : seules ces fonctions passent entre l'interface et Windows (window.photon).
 import type { ClipView } from './clipboard'
 import type { FpsState } from './gamebar'
-import type { Bounds, Profile, ProfileInfo, Settings, SoundPreset, Theme } from './model'
+import type {
+  Bounds,
+  CompanionMaterial,
+  CompanionSkin,
+  Profile,
+  ProfileInfo,
+  Settings,
+  SoundPreset,
+  Theme
+} from './model'
 import type { AgentSession, Tile } from './bridge'
 import type { CallState } from './call'
 import type { WinNotifyState } from './winnotify'
@@ -95,8 +104,12 @@ export interface ClaudeMessage {
   files?: string[] // fichiers joints (chemins Windows)
   status?: string // activité en cours (« Lecture de notes.txt… ») ; absent une fois fini
   error?: string // réponse en échec ou interrompue
+  own?: boolean // phrase dite de lui-même par le compagnon, avant toute question (non enregistré)
   step?: boolean // le texte est une étape du mode prof, déjà montrée par la bulle (non enregistré)
 }
+
+// Statut d'une recherche web : le compagnon sort sa loupe.
+export const WEB_STATUS = 'Recherche sur le web…'
 
 export interface Conversation {
   id: string // UUID, aussi identifiant de session Claude Code (--session-id puis --resume)
@@ -956,11 +969,18 @@ export interface CompanionWorld {
   time: number // Date.now() de la lecture
 }
 
+// Lunettes : app de travail ou pomodoro ; béret : app de création.
+export type CompanionWear = 'glasses' | 'beret'
+
 export interface CompanionLook {
   accent: string
   onAccent: string
   reduceMotion: boolean // réglage de Photon ; le calque y ajoute celui de Windows
   size: number // diamètre du corps en pixels Electron (Réglages › Compagnon › Taille)
+  roam: boolean // se balade de lui-même (Réglages › Compagnon), jamais pendant un pomodoro
+  wear: CompanionWear | null // accessoire selon l'app active (life.ts)
+  material: CompanionMaterial // matière du corps (Réglages › Compagnon)
+  skin: CompanionSkin // forme du corps (Réglages › Compagnon)
   // Thème de Photon (comme ToastLook), absent tant que l'interface ne l'a pas envoyé.
   radius?: number
   font?: string
@@ -987,6 +1007,7 @@ export interface BodySnapshot extends CompanionBody {
   vy: number
   target: string | null // id de la plateforme visée par un déplacement en cours
   hiddenUntil: number | null // « Se cacher 1 h » : Date.now() de la fin
+  away?: boolean // en visite de lui-même : il ne rentre pas aussitôt arrivé
   move?: BodyMove // déplacement en cours, repris au même point par le calque suivant
 }
 
@@ -1014,7 +1035,8 @@ export interface CompanionLayer {
 
 // Choix du menu du clic droit traités par le processus principal (les autres restent au calque).
 // talk : ouvre la bulle ; new : nouvelle conversation ; photon : la reprend dans la barre Claude.
-export type CompanionMenuAction = 'settings' | 'talk' | 'new' | 'photon' | 'mic' // mic : mode écoute
+// mic : mode écoute ; hush : « Pas maintenant », il ne parle plus de lui-même pendant 2 h.
+export type CompanionMenuAction = 'settings' | 'talk' | 'new' | 'photon' | 'mic' | 'hush'
 
 // Modes proposés au compagnon : les trois, Bypass seulement pour la session (jamais au lancement).
 export type CompanionMode = ClaudeMode
@@ -1054,9 +1076,11 @@ export interface GuideMark {
 }
 
 // V3 · notification annoncée par le compagnon : petite carte à la place de la saisie.
+// own (V7) : phrase dite de lui-même (body seul), avec « Répondre » et « Pas maintenant ».
 export interface CompanionAnnounce {
   title: string
   body: string
+  own?: boolean
 }
 
 // V2 · émotions que Claude peut lui donner (outil emotion) : celles du Personnage, sans le sommeil.
@@ -1066,7 +1090,13 @@ export const COMPANION_EMOTIONS = [
   'thinking',
   'surprised',
   'worried',
-  'error'
+  'error',
+  'curious',
+  'love',
+  'dizzy',
+  'flip',
+  'hello',
+  'cheer'
 ] as const
 export type CompanionEmotion = (typeof COMPANION_EMOTIONS)[number]
 

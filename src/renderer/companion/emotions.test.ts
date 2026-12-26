@@ -1,8 +1,19 @@
 import { describe, expect, test } from 'vitest'
 import { type Emotion, EMOTION_LOOPS, emotionPose } from './emotions'
 
-const ALL: Emotion[] = ['neutral', 'happy', 'thinking', 'surprised', 'worried', 'error', 'asleep']
-const ONCE: Emotion[] = ['happy', 'surprised', 'error']
+const ONCE: Emotion[] = [
+  'happy',
+  'surprised',
+  'error',
+  'curious',
+  'stretch',
+  'love',
+  'dizzy',
+  'flip',
+  'hello',
+  'cheer'
+]
+const ALL: Emotion[] = ['neutral', 'thinking', 'worried', 'asleep', ...ONCE]
 
 describe('emotionPose', () => {
   test('les émotions « once » finissent, les boucles jamais', () => {

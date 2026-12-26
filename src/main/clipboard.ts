@@ -102,6 +102,10 @@ async function readPng(): Promise<Buffer | null> {
   return Buffer.from(await blob.arrayBuffer())
 }
 
+let onImage: () => void = () => undefined
+// Image copiée (capture d'écran) : le compagnon prend la pose.
+export const onClipImage = (listener: () => void): void => void (onImage = listener)
+
 // Contenu de la version `seq` : fichiers, sinon texte, sinon image. `first` : copie présente au
 // lancement de la surveillance, déjà connue = laissée à sa place.
 async function capture(seq: string, files: string[], first: boolean): Promise<void> {
@@ -131,6 +135,7 @@ async function capture(seq: string, files: string[], first: boolean): Promise<vo
     await mkdir(dir(), { recursive: true })
     await writeFile(imageFile(item.id), png)
   }
+  if (item.kind === 'image' && !first) onImage()
   await update(addClip(items, item))
 }
 

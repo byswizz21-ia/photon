@@ -139,6 +139,7 @@ export const TUNING = {
   sleep: {
     afterMs: 120_000,
     entryMs: 2900, // endormissement joué jusqu'à deux « z » visibles, puis image figée
+    missedMs: 300_000, // endormi plus longtemps : il salue au réveil
     pointerPx: 2 // déplacement du curseur compté comme un mouvement
   },
   // Caché (planche 1.8)
@@ -192,6 +193,69 @@ export const TUNING = {
     away: 1.5, // écart à la zone montrée, en diamètres
     lookMs: 600_000 // il regarde la zone jusqu'à l'étape suivante (10 min au plus)
   },
+  // Accessoires : tombent en ressort, s'envolent plus doucement
+  outfit: {
+    inK: 170,
+    inC: 13,
+    outK: 90,
+    outC: 19,
+    drop: 0.9, // × R : hauteur d'où il tombe
+    gone: 0.02, // en dessous : absent
+    max: 1.06
+  },
+  // Ombre et lueur au sol : pleines posé, éteintes à cette hauteur
+  ground: {
+    fade: 1.2, // × R
+    dark: 0.5,
+    glow: 0.34
+  },
+  // Vie libre : il se balade et s'occupe quand on ne se sert pas de lui
+  roam: {
+    minMs: 14_000, // entre deux occupations
+    spreadMs: 26_000,
+    clear: 4, // × diamètre : curseur plus près que ça, il ne bouge pas (on vient le chercher)
+    speed: 52, // px/s
+    stepPx: 26, // px par pas (dandinement)
+    lift: 0.1, // × R : hauteur d'un pas
+    waddle: 6, // degrés
+    minPx: 50,
+    spreadPx: 230,
+    nearPx: 450, // fenêtre voisine au plus loin, d'un bord à l'autre
+    lookMs: 1600
+  },
+  // Caresse : allers-retours du curseur sur lui
+  pet: {
+    turns: 4,
+    withinMs: 1300,
+    minPx: 3, // en dessous, ce n'est pas un aller-retour
+    restMs: 2500, // entre deux réactions
+    loveMs: 6500 // caressé encore avant ce délai : câlin
+  },
+  // Jeux de souris (play.ts)
+  play: {
+    gapMs: 400, // curseur perdu de vue plus longtemps : on repart de zéro
+    circles: 3, // tours autour de lui avant le tournis
+    circleMs: 5000,
+    circleMax: 5, // × diamètre
+    fast: 5, // px/ms : passage éclair
+    near: 1, // × diamètre
+    startleRestMs: 30_000
+  },
+  // Secoué à la souris, ou tombé de haut : tournis en se posant
+  dizzy: {
+    turns: 6,
+    withinMs: 1500,
+    minPx: 8,
+    fallSpeed: 2000 // px/s
+  },
+  // Jeu du chat : il fuit le curseur, de moins en moins vite
+  tag: {
+    ms: 30_000,
+    near: 2.6, // × diamètre : il s'enfuit
+    reactMs: 110, // temps de réaction, plus tiredMs à chaque fuite
+    tiredMs: 45,
+    tries: 8 // places tirées au hasard, la plus loin du curseur gagne
+  },
   // Mouvement réduit : échelles bornées
   reduced: {
     scale: 0.03 // 0,97 à 1,03
@@ -225,9 +289,21 @@ export const TUNING = {
     // Calme : balancement lent sur 2 battements, yeux fermés
     calm: { sway: 7, breathe: 0.025, gaze: 0.25 },
     // Groove : rebond + penche alternée, yeux ^ ^
-    groove: { hop: 0.15, tilt: 8, squash: 1.4, gaze: 0.45 },
+    groove: { hop: 0.36, tilt: 11, squash: 3, gaze: 0.45 },
     // Fou : headbang vif, gros sauts, plus de notes
-    wild: { hop: 0.25, tilt: 14, squash: 2.4, gaze: 0.6, tiltK: 720, tiltC: 24 },
+    wild: { hop: 0.55, tilt: 17, squash: 3.8, gaze: 0.6, tiltK: 720, tiltC: 24 },
+    // Chorégraphie : une figure tient quelques battements puis laisse place à une autre
+    stepBeats: 8,
+    stepMs: 260, // fondu entre deux figures (constante de temps)
+    lostMs: 3000, // sans battement reconnu depuis : il n'invente plus le tempo
+    accent: 0.25, // un battement sur quatre saute plus haut
+    slideK: 210, // glissade de côté : ressort
+    slideC: 21,
+    shuffle: 0.6, // × R : pas chassé
+    roll: 0.95, // × R : roule d'un côté à l'autre, sur 4 battements
+    nod: 0.7, // écrasement en plus quand il hoche la tête
+    nodDip: 0.9, // regard qui plonge sur le temps
+    spinHop: 0.5, // × R : saut du tour sur lui-même
     // Halo qui pompe sur la basse
     haloBass: 0.45,
     haloScaleBass: 0.14,

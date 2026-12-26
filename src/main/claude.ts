@@ -16,13 +16,14 @@ import { existsSync, promises as fs } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, isAbsolute, join } from 'node:path'
 import { createInterface } from 'node:readline'
-import type {
-  ClaudeApproval,
-  ClaudeMessage,
-  ClaudeMode,
-  ClaudeSource,
-  ClaudeState,
-  Conversation
+import {
+  WEB_STATUS,
+  type ClaudeApproval,
+  type ClaudeMessage,
+  type ClaudeMode,
+  type ClaudeSource,
+  type ClaudeState,
+  type Conversation
 } from '../shared/api'
 import { notify } from './notify'
 import { agentOnlyTools, MCP_SERVER, mcpConfig } from './mcp'
@@ -112,6 +113,7 @@ const PUSH_MS = 50 // envoi de l'état à l'interface au plus toutes les 50 ms p
 const MCP_TOOL_MS = 10 * 60_000
 const APPROVAL_MS = MCP_TOOL_MS - 30_000
 const IDLE_MS = 3 * 60_000 // processus sans question : arrêté (≈ 400 Mo de mémoire rendus)
+const WHISPER_MS = 20_000 // phrase spontanée : au-delà, tant pis
 const EXIT_MS = 3000 // processus remplacé qui ne s'arrête pas de lui-même : tué
 
 const folder = (): string => join(app.getPath('userData'), 'claude')
@@ -264,6 +266,15 @@ export function newConversation(source: ClaudeSource = 'photon'): void {
   push(true)
 }
 
+// Le compagnon a parlé de lui-même et on lui répond : conversation neuve qui commence par sa phrase.
+export function openRemark(text: string): void {
+  if (turn?.source === 'companion') return
+  const conversation = blank('companion')
+  conversation.messages.push({ role: 'assistant', text, own: true })
+  current.companion = conversation
+  push(true)
+}
+
 // Reprend une conversation de l'historique, quelle que soit la source qui l'a commencée.
 export function openConversation(id: unknown, source: ClaudeSource = 'photon'): void {
   const from = sourceOf(source)
@@ -356,7 +367,7 @@ export function activity(tool: string, input: Record<string, unknown>): string {
   if (tool === 'Read') return file ? `Lecture de ${file}…` : 'Lecture…'
   if (tool === 'Edit' || tool === 'Write') return file ? `Écriture de ${file}…` : 'Écriture…'
   if (tool === 'Bash' || tool === 'PowerShell') return 'Commande en cours…'
-  if (tool.startsWith('Web')) return 'Recherche sur le web…'
+  if (tool.startsWith('Web')) return WEB_STATUS
   return 'Recherche dans les fichiers…'
 }
 
@@ -586,6 +597,27 @@ export function warmClaude(source: ClaudeSource): void {
   if (!turn && existsSync(EXE)) ready(sourceOf(source))
 }
 
+// Petite phrase hors conversation (companion/life.ts) : processus à part, sans outil ni historique,
+// modèle le plus léger. Ne bloque pas les questions de l'utilisateur. null : absent, échec, trop long.
+export function whisper(system: string, prompt: string): Promise<string | null> {
+  if (!existsSync(EXE)) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    const args = ['-p', '--model', 'haiku', '--strict-mcp-config', '--setting-sources', '']
+    args.push('--tools', '', '--no-session-persistence', '--system-prompt', system)
+    const proc = spawn(EXE, args, { cwd: app.getPath('userData'), windowsHide: true })
+    const late = setTimeout(() => proc.kill(), WHISPER_MS)
+    let out = ''
+    proc.stdin.on('error', () => {})
+    proc.stdout.setEncoding('utf8').on('data', (chunk: string) => (out += chunk))
+    proc.on('error', () => resolve(null))
+    proc.on('close', (code) => {
+      clearTimeout(late)
+      resolve(code === 0 ? out : null)
+    })
+    proc.stdin.end(prompt)
+  })
+}
+
 export interface AskOptions {
   prompt?: string // envoyé à Claude à la place du texte affiché (brief du matin, étape suivante)
   image?: { data: string; mimeType: string } // capture jointe (base64), jamais enregistrée
@@ -602,12 +634,17 @@ export function ask(
   const from = sourceOf(source)
   const conversation = current[from]
   const answer: ClaudeMessage = { role: 'assistant', text: '', status: 'Réflexion…' }
+  // Phrase dite de lui-même juste avant : cette session ne la connaît pas encore.
+  const before = conversation.messages.at(-1)
+  const own = before?.own
+    ? `(Tu viens de lui dire de toi-même : « ${before.text} ». Il répond.)\n`
+    : ''
   conversation.messages.push({ role: 'user', text, ...(files.length ? { files } : {}) }, answer)
   conversation.title ||= text.trim().replace(/\s+/g, ' ').slice(0, 60)
   conversation.updatedAt = Date.now()
   save(conversation)
 
-  const said = options.prompt?.trim() ? options.prompt : text
+  const said = own + (options.prompt?.trim() ? options.prompt : text)
   const asked = files.length
     ? `${said}\n\nFichiers joints :\n${files.map((f) => `- ${f}`).join('\n')}`
     : said

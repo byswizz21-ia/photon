@@ -5,6 +5,7 @@
   // ouverte et tient la conversation.
   import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon'
   import ArrowUpIcon from 'phosphor-svelte/lib/ArrowUpIcon'
+  import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon'
   import GraduationCapIcon from 'phosphor-svelte/lib/GraduationCapIcon'
   import StopIcon from 'phosphor-svelte/lib/StopIcon'
   import type { CompanionBubble, CompanionGuide, CompanionMode } from '../../shared/api'
@@ -31,8 +32,12 @@
   ]
   let confirmBypass = $state(false)
 
+  let choosing = $state(false) // pastille du mode dépliée
+  const mode = $derived(MODES.find((m) => m.id === bubble.mode))
+
   // Bypass demande une confirmation, comme dans la barre Claude de Photon.
   function choose(next: CompanionMode): void {
+    choosing = false
     confirmBypass = next === 'bypass' && bubble.mode !== 'bypass'
     if (!confirmBypass) window.companion.mode(next)
   }
@@ -120,6 +125,10 @@
   }
 </script>
 
+{#snippet dots()}
+  <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+{/snippet}
+
 <!-- Étape du mode prof : la consigne ici, les repères sur l'écran (Guide.svelte). -->
 {#snippet lesson(step: CompanionGuide)}
   <div class="lesson">
@@ -142,14 +151,14 @@
         <p class="error">{latest.error}</p>
       {:else if bubble.busy || step.checking}
         <p class="status">
-          <span class="pulse" aria-hidden="true"></span>
+          {@render dots()}
           {step.checking ? 'Je vérifie…' : (latest.status ?? 'Je réfléchis…')}
         </p>
       {:else if latest.text}
         <Markdown text={latest.text} oncopy={copy} />
       {/if}
     {:else if step.checking}
-      <p class="status"><span class="pulse" aria-hidden="true"></span>Je vérifie…</p>
+      <p class="status">{@render dots()}Je vérifie…</p>
     {/if}
     <div class="row">
       <button type="button" class="chip" onclick={() => window.companion.endGuide()}>Arrêter</button
@@ -183,12 +192,35 @@
   onpointerdown={claimFocus}
 >
   <div class="card" style:max-height="{limits.height}px">
-    <span class="tail" aria-hidden="true"></span>
+    <svg class="tail" viewBox="0 0 24 11" aria-hidden="true">
+      <path d="M0 0C6 0 7.5 3 9.5 7.5C10.7 10.3 13.3 10.3 14.5 7.5C16.5 3 18 0 24 0Z" />
+    </svg>
     {#if bubble.approval}
       <Approval
         approval={bubble.approval}
         onanswer={(id, allow) => window.companion.approve(id, allow)}
       />
+    {:else if bubble.announce?.own}
+      <div class="announce" role="status">
+        <button type="button" class="said" onclick={() => window.companion.open(true)}>
+          {bubble.announce.body}
+        </button>
+        <div class="row">
+          <button
+            type="button"
+            class="chip"
+            title="Il ne parle plus de lui-même pendant 2 h"
+            onclick={() => window.companion.menu('hush')}
+          >
+            Pas maintenant
+          </button>
+          {#if bubble.available}
+            <button type="button" class="chip next" onclick={() => window.companion.open(true)}>
+              Répondre
+            </button>
+          {/if}
+        </div>
+      </div>
     {:else if bubble.announce}
       <div class="announce" role="status">
         <button
@@ -213,21 +245,36 @@
     {:else}
       {#if guide}{@render lesson(guide)}{:else}
         <header>
-          <div class="modes" role="radiogroup" aria-label="Mode du compagnon">
-            {#each MODES as item (item.id)}
-              <button
-                type="button"
-                role="radio"
-                class:bypass={item.id === 'bypass'}
-                aria-checked={bubble.mode === item.id}
-                title={item.hint}
-                disabled={bubble.busy}
-                onclick={() => choose(item.id)}
-              >
-                {item.label}
-              </button>
-            {/each}
-          </div>
+          {#if choosing}
+            <div class="modes" role="radiogroup" aria-label="Mode du compagnon">
+              {#each MODES as item (item.id)}
+                <button
+                  type="button"
+                  role="radio"
+                  class:bypass={item.id === 'bypass'}
+                  aria-checked={bubble.mode === item.id}
+                  title={item.hint}
+                  disabled={bubble.busy}
+                  onclick={() => choose(item.id)}
+                >
+                  {item.label}
+                </button>
+              {/each}
+            </div>
+          {:else}
+            <button
+              type="button"
+              class="mode"
+              class:bypass={bubble.mode === 'bypass'}
+              aria-label="Mode : {mode?.label}. Changer de mode"
+              title={mode?.hint}
+              disabled={bubble.busy}
+              onclick={() => (choosing = true)}
+            >
+              {mode?.label}
+              <CaretDownIcon size={10} weight="bold" aria-hidden="true" />
+            </button>
+          {/if}
           {#if messages.length > 0}
             <button
               type="button"
@@ -275,11 +322,11 @@
                   {#if message.text}<Markdown text={message.text} oncopy={copy} />{/if}
                   {#if message.status}
                     <p class="status">
-                      <span class="pulse" aria-hidden="true"></span>{message.status}
+                      {@render dots()}{message.status}
                     </p>
                   {:else if !message.text && !message.error && bubble.busy && index === messages.length - 1}
                     <p class="status">
-                      <span class="pulse" aria-hidden="true"></span>Je réfléchis…
+                      {@render dots()}Je réfléchis…
                     </p>
                   {/if}
                   {#if message.error}<p class="error">{message.error}</p>{/if}
@@ -372,7 +419,14 @@
     border: 1px solid var(--glass-edge);
     border-radius: var(--radius-bubble);
     /* Calque transparent : Chromium n'y floute pas le fond, la bulle doit être presque opaque. */
-    background: var(--glass-sheen), var(--menu-bg-solid);
+    /* Sa lumière éclaire la bulle depuis la pointe. */
+    background:
+      radial-gradient(
+        220px 150px at var(--origin),
+        color-mix(in srgb, var(--accent) 24%, transparent),
+        transparent
+      ),
+      var(--glass-sheen), var(--menu-bg-solid);
     backdrop-filter: var(--glass-filter-menu);
     box-shadow: var(--shadow-menu);
     font-size: var(--text-13);
@@ -406,41 +460,36 @@
     }
   }
 
-  /* Pointe : triangle collé au bord tourné vers le corps. */
+  /* Pointe arrondie (dessinée vers le bas), collée au bord tourné vers le corps, à sa lumière. */
   .tail {
     position: absolute;
-    width: 16px;
-    height: 8px;
-    background: var(--menu-bg-solid);
+    width: 24px;
+    height: 11px;
+    fill: color-mix(in srgb, var(--accent) 24%, var(--menu-bg-solid));
   }
 
   [data-side='top'] .tail {
-    top: calc(100% - 1px);
-    left: calc(var(--tail) - 8px);
-    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    top: 100%;
+    left: calc(var(--tail) - 12px);
   }
 
   [data-side='bottom'] .tail {
-    bottom: calc(100% - 1px);
-    left: calc(var(--tail) - 8px);
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    bottom: 100%;
+    left: calc(var(--tail) - 12px);
+    transform: rotate(180deg);
   }
 
-  [data-side='left'] .tail,
-  [data-side='right'] .tail {
-    width: 8px;
-    height: 16px;
-    top: calc(var(--tail) - 8px);
-  }
-
+  /* Côtés : tournée autour de son centre (24 × 11). */
   [data-side='left'] .tail {
-    left: calc(100% - 1px);
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    top: calc(var(--tail) - 5.5px);
+    left: calc(100% - 6.5px);
+    transform: rotate(-90deg);
   }
 
   [data-side='right'] .tail {
-    right: calc(100% - 1px);
-    clip-path: polygon(100% 0, 100% 100%, 0 50%);
+    top: calc(var(--tail) - 5.5px);
+    right: calc(100% - 6.5px);
+    transform: rotate(90deg);
   }
 
   header {
@@ -456,6 +505,24 @@
   button:disabled {
     cursor: default;
     opacity: 0.4;
+  }
+
+  .mode {
+    min-height: 24px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface-accent-soft);
+    font-size: var(--text-11);
+    color: var(--accent);
+  }
+
+  .mode.bypass {
+    color: var(--danger-text-strong);
+    background: var(--danger-surface-strong);
   }
 
   .modes {
@@ -650,6 +717,18 @@
     gap: 8px;
   }
 
+  /* Phrase dite de lui-même : du texte, pas une carte. */
+  .said {
+    padding: 2px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-15);
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
   .note {
     display: flex;
     flex-direction: column;
@@ -753,19 +832,43 @@
     color: var(--text-muted);
   }
 
-  .pulse {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: var(--glow-dot);
-    animation: pulse var(--dur-pulse) var(--ease-out) infinite alternate;
+  /* Trois points qui sautent l'un après l'autre. */
+  .dots {
+    flex: none;
+    display: flex;
+    gap: 4px;
   }
 
-  @keyframes pulse {
-    from {
-      opacity: 0.35;
-      transform: scale(0.8);
+  .dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: dot var(--dur-pulse) var(--ease-out) infinite;
+  }
+
+  .dots i:nth-child(2) {
+    animation-delay: calc(var(--dur-pulse) / 6);
+  }
+
+  .dots i:nth-child(3) {
+    animation-delay: calc(var(--dur-pulse) / 3);
+  }
+
+  :global([data-reduce-motion]) .dots i {
+    animation: none;
+  }
+
+  @keyframes dot {
+    0%,
+    60%,
+    100% {
+      opacity: 0.4;
+      transform: none;
+    }
+    30% {
+      opacity: 1;
+      transform: translateY(-4px);
     }
   }
 

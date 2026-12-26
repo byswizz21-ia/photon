@@ -4,6 +4,7 @@
   import XIcon from 'phosphor-svelte/lib/XIcon'
   import {
     BAR_SHORTCUTS,
+    COMPANION_MATERIALS,
     COMPANION_SHORTCUTS,
     COMPANION_SIZES,
     DEFAULT_TINT,
@@ -29,6 +30,7 @@
   import { importedFamily, importedFontName, resolvedAccent } from './apply.svelte'
   import BackupSettings from './BackupSettings.svelte'
   import MemorySettings from './MemorySettings.svelte'
+  import SkinPicker from './SkinPicker.svelte'
   import BridgeSettings from './BridgeSettings.svelte'
   import { matchesQuery } from './search'
   import IslandImageSetting from './IslandImageSetting.svelte' // --- actions ---
@@ -233,6 +235,19 @@
   const companionChatter = [
     ['normal', 'Normal'],
     ['silent', 'Silencieux']
+  ] as const
+
+  const companionMaterials = [
+    ['glass', 'Verre'],
+    ['light', 'Lumière'],
+    ['candy', 'Bonbon'],
+    ['classic', 'Classique']
+  ] as const
+
+  const companionTalk = [
+    ['never', 'Jamais'],
+    ['sometimes', 'Parfois'],
+    ['often', 'Souvent']
   ] as const
 
   function patchCompanion(patch: Partial<CompanionSettings>): void {
@@ -782,7 +797,7 @@
 
   <section
     data-cat="companion"
-    data-keywords="assistant claude boule bulle agent personnage danse mémoire"
+    data-keywords="assistant claude boule bulle agent personnage danse mémoire balade question skin chat lapin fantôme flamme robot"
   >
     <h3>Compagnon</h3>
     <label class="check">
@@ -803,6 +818,28 @@
           companionSizes,
           companion.size,
           (id) => patchCompanion({ size: id === 'small' || id === 'large' ? id : 'medium' })
+        )}
+      </div>
+      <div class="field">
+        <span class="line" aria-hidden="true">Skin</span>
+        <SkinPicker
+          value={companion.skin}
+          material={companion.material}
+          accent={resolvedAccent()}
+          pick={(skin) => patchCompanion({ skin })}
+        />
+      </div>
+      <div class="field">
+        <span class="line" aria-hidden="true">Matière</span>
+        {@render segmented(
+          'Matière du compagnon',
+          'companionMaterial',
+          companionMaterials,
+          companion.material,
+          (id) => {
+            const material = COMPANION_MATERIALS.find((m) => m === id)
+            if (material) patchCompanion({ material })
+          }
         )}
       </div>
       <label class="field">
@@ -842,6 +879,32 @@
         )}
         <small>Silencieux : il ne parle que si tu lui parles</small>
       </div>
+      <div class="field">
+        <span class="line" aria-hidden="true">Parler de lui-même</span>
+        {@render segmented(
+          'Parler de lui-même',
+          'companionTalk',
+          companionTalk,
+          companion.talk,
+          (id) => patchCompanion({ talk: id === 'never' || id === 'often' ? id : 'sometimes' })
+        )}
+        <small>
+          {companion.chatter === 'silent'
+            ? 'Bavardage normal uniquement'
+            : 'Une remarque ou une question, au plus toutes les 45 min (Souvent : 15 min). Claude ne reçoit que le nom de l’app ouverte et sa mémoire'}
+        </small>
+      </div>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={companion.roam}
+          onchange={(event) => patchCompanion({ roam: event.currentTarget.checked })}
+        />
+        <span>Se balader</span>
+        <small
+          >Il marche, saute sur une fenêtre voisine et s'occupe quand tu ne te sers pas de lui</small
+        >
+      </label>
       <label class="check">
         <input
           type="checkbox"

@@ -1,11 +1,15 @@
 // Dessin d'une image du compagnon sur un canvas 2D.
 // Port de drawCompanion (design/compagnon/companion.js L665–766), couleurs venues de la palette.
 
+import { drawFx } from './fx'
 import type { Figure, GrooveLook, GrooveNote, Palette } from './pose'
+import { drawSkinBack, drawSkinFace, drawSkinFront, traceSkin } from './skins'
+import type { SkinInk, SkinMotion } from './skins'
 import { EASES } from './springs'
 import { TUNING } from './tuning'
 
 const PI2 = Math.PI * 2
+const HATS: ReadonlySet<string> = new Set(['cap', 'nightcap', 'beret'])
 const G = TUNING.groove
 type Rgb = readonly [number, number, number]
 
@@ -19,6 +23,7 @@ interface Tints {
   c2: string // la couleur elle-même
   c3: string // bord assombri
   deep: string // teinte sombre (coussinets du casque)
+  night: string // presque noir teinté (accessoires)
   rgb: string // « r,g,b » pour les dégradés transparents
 }
 
@@ -68,6 +73,7 @@ function tints(color: string): Tints {
     c2: css(a),
     c3: css(mix(a, BLACK, 0.28)),
     deep: css(mix(a, BLACK, 0.55)),
+    night: css(mix(a, BLACK, 0.78)),
     rgb: a.join(',')
   }
   TINTS.set(color, t)
@@ -92,9 +98,12 @@ function glow(
   ctx.fillRect(x - r, y - r, r * 2, r * 2)
 }
 
-// Disque du corps éclairé depuis le reflet (hx, hy), centré sur l'origine.
+type Trace = (scale?: number) => void // contour du corps (skins.ts), centré sur l'origine
+
+// Corps éclairé depuis le reflet (hx, hy).
 function bodyFill(
   ctx: CanvasRenderingContext2D,
+  trace: Trace,
   R: number,
   hx: number,
   hy: number,
@@ -106,9 +115,120 @@ function bodyFill(
   g.addColorStop(0.48, c.c2)
   g.addColorStop(1, c.c3)
   ctx.fillStyle = g
-  ctx.beginPath()
-  ctx.arc(0, 0, R, 0, PI2)
+  trace()
   ctx.fill()
+}
+
+// Matière bonbon : deux aplats francs, l'ombre en croissant en bas à droite.
+function candyFill(
+  ctx: CanvasRenderingContext2D,
+  trace: Trace,
+  R: number,
+  _hx: number,
+  _hy: number,
+  c: Tints
+): void {
+  ctx.save()
+  trace()
+  ctx.fillStyle = c.c3
+  ctx.fill()
+  ctx.clip()
+  ctx.fillStyle = c.c2
+  ctx.translate(-0.16 * R, -0.2 * R)
+  trace(1.02)
+  ctx.fill()
+  ctx.restore()
+}
+
+// Reflet du bonbon : une seule tache claire, bien nette.
+function drawCandy(ctx: CanvasRenderingContext2D, R: number, sp: number, op: number): void {
+  ctx.save()
+  ctx.rotate(sp)
+  ctx.globalAlpha = op
+  ctx.fillStyle = 'rgba(255,255,255,0.85)'
+  ctx.beginPath()
+  ctx.ellipse(-0.42 * R, -0.56 * R, 0.28 * R, 0.15 * R, -0.65, 0, PI2)
+  ctx.fill()
+  ctx.restore()
+}
+
+// Matière lumière : cœur blanc qui rayonne, contour doux.
+function drawLight(ctx: CanvasRenderingContext2D, trace: Trace, R: number, op: number): void {
+  const g = ctx.createRadialGradient(0, 0.05 * R, 0, 0, 0.05 * R, R)
+  g.addColorStop(0, 'rgba(255,255,255,0.95)')
+  g.addColorStop(0.45, 'rgba(255,255,255,0.5)')
+  g.addColorStop(0.85, 'rgba(255,255,255,0.05)')
+  g.addColorStop(1, 'rgba(255,255,255,0.3)')
+  ctx.globalAlpha = op
+  ctx.fillStyle = g
+  trace()
+  ctx.fill()
+}
+
+// Matière de verre par-dessus la couleur : lumière qui traverse et ressort en bas, bord éclairé,
+// reflet net en haut à gauche. sp : rotation du reflet (Réfléchit).
+function drawGlass(
+  ctx: CanvasRenderingContext2D,
+  trace: Trace,
+  R: number,
+  sp: number,
+  op: number,
+  c: Tints
+): void {
+  ctx.save()
+  // Tout reste dans la silhouette ; seule la lumière tourne.
+  trace()
+  ctx.clip()
+  ctx.rotate(sp)
+  // Lumière qui ressort à l'opposé du reflet
+  const out = ctx.createRadialGradient(0.3 * R, 0.52 * R, 0, 0.3 * R, 0.52 * R, 0.75 * R)
+  out.addColorStop(0, 'rgba(255,255,255,0.5)')
+  out.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.globalAlpha = op
+  ctx.fillStyle = out
+  ctx.fillRect(-0.45 * R, -0.23 * R, 1.5 * R, 1.5 * R)
+  // Bord : liseré clair, plus fort du côté de la lumière
+  const lw = Math.max(1, 0.07 * R)
+  const rim = ctx.createLinearGradient(-0.7 * R, -0.7 * R, 0.7 * R, 0.7 * R)
+  rim.addColorStop(0, 'rgba(255,255,255,0.75)')
+  rim.addColorStop(0.45, 'rgba(255,255,255,0.05)')
+  rim.addColorStop(1, 'rgba(255,255,255,0.45)')
+  ctx.strokeStyle = rim
+  ctx.lineWidth = 2 * lw // la moitié du dehors est coupée
+  ctx.stroke()
+  // Reflet net et son éclat
+  ctx.fillStyle = c.c0
+  ctx.globalAlpha = op * 0.9
+  ctx.beginPath()
+  ctx.ellipse(-0.44 * R, -0.6 * R, 0.23 * R, 0.1 * R, -0.65, 0, PI2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(-0.72 * R, -0.28 * R, 0.05 * R, 0, PI2)
+  ctx.fill()
+  ctx.restore()
+}
+
+// Posé sur sa fenêtre : ombre de contact et lueur sous lui. Plus il est haut, plus elles s'effacent.
+function drawGround(ctx: CanvasRenderingContext2D, figure: Figure, R: number, rgb: string): void {
+  const p = figure.pose
+  if (figure.ground === undefined) return
+  const k = clamp(1 - (figure.ground - p.y) / (TUNING.ground.fade * R), 0, 1)
+  if (k <= 0.01) return
+  const disc = (rx: number, ry: number, color: string, a: number): void => {
+    ctx.save()
+    ctx.translate(p.x, figure.ground ?? 0)
+    ctx.scale(rx, ry)
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+    g.addColorStop(0, `rgba(${color},${a})`)
+    g.addColorStop(0.45, `rgba(${color},${a * 0.55})`)
+    g.addColorStop(1, `rgba(${color},0)`)
+    ctx.fillStyle = g
+    ctx.fillRect(-1, -1, 2, 2)
+    ctx.restore()
+  }
+  const wide = (0.6 + 0.4 * k) * p.sx * R
+  disc(1.75 * wide, 0.42 * R, rgb, TUNING.ground.glow * k)
+  disc(0.95 * wide, 0.2 * R, BLACK.join(','), TUNING.ground.dark * k)
 }
 
 // Étincelle en orbite (Réfléchit) avec sa traînée.
@@ -145,25 +265,32 @@ function drawEyes(
   cy: number,
   R: number,
   rot: number,
-  ink: string
+  ink: string,
+  cheek: string
 ): void {
   const p = figure.pose
-  const S = p.eyeScale
-  const ew = 0.25 * R * S * (0.55 + 0.45 * p.sx)
-  const eh = 0.4 * R * S * (0.55 + 0.45 * p.sy)
+  const plain = figure.material === 'classic' || figure.skin === 'robot' // yeux d'avant : plus petits, sans point ni joues
+  const lens = figure.outfit?.kind === 'lens' ? clamp(figure.outfit.on, 0, 1) : 0
+  // Point de lumière : clair sur des yeux sombres, sombre sur des yeux blancs (accent foncé).
+  const [r, g, b] = parseColor(ink)
+  const glint = r + g + b > 382 ? cheek : css(WHITE)
   const gx = p.gx * 0.16 * R
   const gy = p.gy * 0.13 * R
   const aArc = clamp(p.eyeArc, 0, 1)
   const aLine = clamp(p.eyeLine, 0, 1)
   const aCross = clamp(p.eyeCross, 0, 1)
   const aOpen = clamp(1 - aArc - aLine - aCross, 0, 1)
-  const lw = Math.max(1.1, 0.085 * R * Math.sqrt(S))
-  ctx.fillStyle = ink
   ctx.strokeStyle = ink
   ctx.lineCap = 'round'
-  ctx.lineWidth = lw
   for (const side of [-1, 1]) {
-    let ex = side * 0.31 * R * p.sx
+    // Loupe devant l'œil droit : il paraît plus gros.
+    const S = p.eyeScale * (side > 0 ? 1 + 0.3 * lens : 1)
+    const ew = (plain ? 0.25 : 0.28) * R * S * (0.55 + 0.45 * p.sx)
+    const eh = (plain ? 0.4 : 0.47) * R * S * (0.55 + 0.45 * p.sy)
+    const lw = Math.max(1.1, 0.085 * R * Math.sqrt(S))
+    ctx.fillStyle = ink
+    ctx.lineWidth = lw
+    let ex = side * (plain ? 0.31 : 0.33) * R * p.sx
     let ey = -0.04 * R * p.sy
     if (p.piv) {
       const oy = ey - R * p.sy
@@ -177,6 +304,15 @@ function drawEyes(
       ex = nx
       ey = ny
     }
+    // Joues : elles rosissent quand il est content
+    if (aArc > 0.01 && !plain) {
+      ctx.globalAlpha = p.op * aArc * 0.4
+      ctx.fillStyle = cheek
+      ctx.beginPath()
+      ctx.ellipse(cx + ex * 1.6 + gx / 2, cy + ey + 0.27 * R + gy / 2, 0.17 * R, 0.1 * R, 0, 0, PI2)
+      ctx.fill()
+      ctx.fillStyle = ink
+    }
     ex += cx + gx
     ey += cy + gy
     if (aOpen > 0.01) {
@@ -185,6 +321,12 @@ function drawEyes(
       ctx.beginPath()
       ctx.roundRect(ex - ew / 2, ey - h / 2, ew, h, Math.min(ew, h) / 2)
       ctx.fill()
+      if (h > 0.6 * eh && !plain) {
+        ctx.fillStyle = glint
+        ctx.beginPath()
+        ctx.arc(ex - 0.12 * ew, ey - 0.24 * h, 0.23 * ew, 0, PI2)
+        ctx.fill()
+      }
     }
     if (aArc > 0.01) {
       ctx.globalAlpha = p.op * aArc
@@ -267,7 +409,7 @@ function drawAura(
     const a = -Math.PI / 2 + ((i + 0.5) / n) * Math.PI // côté droit, du haut vers le bas
     const c = Math.cos(a)
     const s = Math.sin(a)
-    ctx.globalAlpha = op * ring * (0.35 + 0.6 * v)
+    ctx.globalAlpha = op * ring * (0.16 + 0.7 * v)
     ctx.beginPath()
     ctx.moveTo(c * r0, s * r0)
     ctx.lineTo(c * r1, s * r1)
@@ -339,6 +481,155 @@ function drawPhones(
   ctx.restore()
 }
 
+// Accessoire (outfit.ts), dans le repère du corps comme le casque. on < 1 : il descend d'en haut.
+function drawOutfit(
+  ctx: CanvasRenderingContext2D,
+  outfit: NonNullable<Figure['outfit']>,
+  R: number,
+  op: number,
+  col: Tints,
+  trim: string // pompon, gland
+): void {
+  const { kind, on } = outfit
+  ctx.save()
+  ctx.translate(0, -(1 - on) * TUNING.outfit.drop * R)
+  ctx.globalAlpha = op * clamp(on * 1.6, 0, 1)
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  if (kind === 'cap') drawCap(ctx, R, col, trim)
+  else if (kind === 'nightcap') drawNightcap(ctx, R, col, trim)
+  else if (kind === 'lens') drawLens(ctx, R, col)
+  else if (kind === 'glasses') drawGlasses(ctx, R, col)
+  else drawBeret(ctx, R, col)
+  ctx.restore()
+}
+
+// Toque de diplômé : calotte, plateau en losange, gland qui pend à droite.
+function drawCap(ctx: CanvasRenderingContext2D, R: number, col: Tints, trim: string): void {
+  const top = -1.08 * R
+  ctx.fillStyle = col.night
+  ctx.beginPath()
+  ctx.moveTo(-0.62 * R, top)
+  ctx.lineTo(-0.72 * R, -0.6 * R)
+  ctx.quadraticCurveTo(0, -0.34 * R, 0.72 * R, -0.6 * R)
+  ctx.lineTo(0.62 * R, top)
+  ctx.fill()
+  ctx.fillStyle = col.deep
+  ctx.strokeStyle = col.c1
+  ctx.lineWidth = Math.max(0.6, 0.03 * R)
+  ctx.beginPath()
+  ctx.moveTo(-1.15 * R, top)
+  ctx.lineTo(0, top - 0.36 * R)
+  ctx.lineTo(1.15 * R, top)
+  ctx.lineTo(0, top + 0.36 * R)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+  ctx.strokeStyle = trim
+  ctx.lineWidth = Math.max(1, 0.07 * R)
+  ctx.beginPath()
+  ctx.moveTo(0, top)
+  ctx.lineTo(0.86 * R, top + 0.1 * R)
+  ctx.lineTo(0.86 * R, top + 0.46 * R)
+  ctx.stroke()
+  ctx.fillStyle = trim
+  ctx.beginPath()
+  ctx.ellipse(0.86 * R, top + 0.56 * R, 0.09 * R, 0.15 * R, 0, 0, PI2)
+  ctx.fill()
+}
+
+// Bonnet de nuit : pointe qui retombe à gauche (les « z » montent à droite), revers, pompon.
+function drawNightcap(ctx: CanvasRenderingContext2D, R: number, col: Tints, trim: string): void {
+  ctx.translate(0, 0.14 * R)
+  ctx.fillStyle = col.c3
+  ctx.beginPath()
+  ctx.moveTo(0.78 * R, -0.62 * R)
+  ctx.bezierCurveTo(0.62 * R, -1.6 * R, -0.75 * R, -1.85 * R, -1.32 * R, -0.72 * R)
+  ctx.bezierCurveTo(-1.05 * R, -1.05 * R, -0.85 * R, -1 * R, -0.78 * R, -0.62 * R)
+  ctx.closePath()
+  ctx.fill()
+  ctx.strokeStyle = col.c1
+  ctx.lineWidth = 0.26 * R
+  ctx.beginPath()
+  ctx.moveTo(-0.76 * R, -0.62 * R)
+  ctx.quadraticCurveTo(0, -0.94 * R, 0.76 * R, -0.62 * R)
+  ctx.stroke()
+  ctx.fillStyle = trim
+  ctx.beginPath()
+  ctx.arc(-1.32 * R, -0.62 * R, 0.19 * R, 0, PI2)
+  ctx.fill()
+}
+
+// Loupe tenue devant l'œil droit.
+function drawGlasses(ctx: CanvasRenderingContext2D, R: number, col: Tints): void {
+  const y = -0.03 * R
+  const r = 0.31 * R
+  ctx.strokeStyle = col.night
+  ctx.fillStyle = 'rgba(255,255,255,0.16)'
+  ctx.lineWidth = Math.max(1.2, 0.08 * R)
+  for (const side of [-1, 1]) {
+    ctx.beginPath()
+    ctx.arc(side * 0.37 * R, y, r, 0, PI2)
+    ctx.fill()
+    ctx.stroke()
+    // Branche
+    ctx.beginPath()
+    ctx.moveTo(side * 0.68 * R, y - 0.04 * R)
+    ctx.lineTo(side * 0.96 * R, y - 0.14 * R)
+    ctx.stroke()
+  }
+  ctx.beginPath()
+  ctx.arc(0, y, 0.09 * R, Math.PI * 1.1, Math.PI * 1.9)
+  ctx.stroke()
+}
+
+function drawBeret(ctx: CanvasRenderingContext2D, R: number, col: Tints): void {
+  ctx.rotate(-0.16)
+  ctx.translate(0, 0.14 * R)
+  ctx.fillStyle = col.deep
+  ctx.beginPath()
+  ctx.ellipse(-0.1 * R, -0.98 * R, 0.98 * R, 0.36 * R, 0, 0, PI2)
+  ctx.fill()
+  ctx.strokeStyle = col.night
+  ctx.lineWidth = Math.max(1.2, 0.13 * R)
+  ctx.beginPath()
+  ctx.moveTo(-0.62 * R, -0.72 * R)
+  ctx.quadraticCurveTo(0, -0.9 * R, 0.62 * R, -0.72 * R)
+  ctx.moveTo(-0.08 * R, -1.32 * R)
+  ctx.lineTo(0, -1.5 * R)
+  ctx.stroke()
+  // Reflet de la feutrine
+  ctx.strokeStyle = col.c2
+  ctx.lineWidth = Math.max(1, 0.07 * R)
+  ctx.beginPath()
+  ctx.ellipse(-0.1 * R, -0.98 * R, 0.76 * R, 0.22 * R, 0, Math.PI * 1.12, Math.PI * 1.5)
+  ctx.stroke()
+}
+
+function drawLens(ctx: CanvasRenderingContext2D, R: number, col: Tints): void {
+  const x = 0.36 * R
+  const y = -0.04 * R
+  const r = 0.46 * R
+  ctx.strokeStyle = col.night
+  ctx.lineWidth = Math.max(1.6, 0.17 * R)
+  ctx.beginPath()
+  ctx.moveTo(x + 0.74 * r, y + 0.74 * r)
+  ctx.lineTo(x + 1.75 * r, y + 1.75 * r)
+  ctx.stroke()
+  ctx.fillStyle = 'rgba(255,255,255,0.2)'
+  ctx.strokeStyle = col.deep
+  ctx.lineWidth = Math.max(1.2, 0.1 * R)
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, PI2)
+  ctx.fill()
+  ctx.stroke()
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)'
+  ctx.lineWidth = Math.max(0.8, 0.06 * R)
+  ctx.beginPath()
+  ctx.arc(x, y, 0.68 * r, Math.PI * 1.08, Math.PI * 1.42)
+  ctx.stroke()
+}
+
 // Notes ♪ ♫ (V5), coordonnées globales : accent, contour léger.
 // Mode écoute : trois petites ondes « ))) » à droite du corps, plus vives quand le son monte.
 function drawListening(
@@ -394,7 +685,8 @@ function drawNotes(
   ctx.restore()
 }
 
-// Dessine une image : traînée, halo, aura, anneau, corps, casque, étincelle, yeux, « z », notes.
+// Dessine une image : traînée, halo, sol, aura, anneau, corps, casque, étincelle, yeux, accessoire,
+// « z », notes.
 // font = famille de police des « z » (la taille et la graisse sont fixées ici).
 export function drawFigure(
   ctx: CanvasRenderingContext2D,
@@ -423,6 +715,31 @@ export function drawFigure(
   glow(ctx, cx, cy, hr, col.rgb, p.halo * (1 - 0.75 * Math.max(tw, te)))
   if (tw > 0) glow(ctx, cx, cy, hr, tints(palette.warn).rgb, p.halo * tw)
   if (te > 0) glow(ctx, cx, cy, hr, tints(palette.error).rgb, p.halo * te)
+  const material = figure.material ?? 'glass'
+  const skin = figure.skin ?? 'ball'
+  const vs = figure.stretch
+  const hat = figure.outfit && HATS.has(figure.outfit.kind) ? figure.outfit.on : 0
+  const motion: SkinMotion = {
+    t: figure.t ?? 0,
+    // En retard sur l'inclinaison et sur la vitesse
+    lean: clamp(-p.rot * 0.012 - (vs ? (vs.along - 1) * Math.cos(vs.angle) * 1.6 : 0), -0.4, 0.4),
+    tuck: clamp(Math.max(hat, figure.groove?.phones ?? 0), 0, 1)
+  }
+  const trace: Trace = (scale = 1) => traceSkin(ctx, skin, R * scale, motion)
+  const inks = (c: Tints): SkinInk => ({
+    light: c.c1,
+    dark: c.c3,
+    night: c.night,
+    ink: palette.eyes,
+    blush: palette.error,
+    lamp: palette.warn
+  })
+  const body = (hx: number, hy: number, c: Tints): void => {
+    drawSkinBack(ctx, skin, R, motion, inks(c))
+    if (material === 'candy') candyFill(ctx, trace, R, hx, hy, c)
+    else bodyFill(ctx, trace, R, hx, hy, c)
+  }
+  if (material !== 'classic') drawGround(ctx, figure, R, col.rgb)
   const gl = figure.groove
   if (gl) {
     drawAura(ctx, gl, cx, cy, R, p.op, palette.accent)
@@ -438,39 +755,59 @@ export function drawFigure(
     ctx.globalAlpha = p.op
   }
   const rot = (p.rot * Math.PI) / 180
-  ctx.save()
-  ctx.translate(cx, cy)
-  const vs = figure.stretch
-  if (vs) {
-    ctx.rotate(vs.angle)
-    ctx.scale(vs.along, vs.across)
-    ctx.rotate(-vs.angle)
+  // Repère du corps : origine au centre, étiré par la vitesse, penché, écrasé.
+  const enter = (): void => {
+    ctx.save()
+    ctx.translate(cx, cy)
+    if (vs) {
+      ctx.rotate(vs.angle)
+      ctx.scale(vs.along, vs.across)
+      ctx.rotate(-vs.angle)
+    }
+    if (p.piv) {
+      ctx.translate(0, R * p.sy)
+      ctx.rotate(rot)
+      ctx.translate(0, -R * p.sy)
+    } else ctx.rotate(rot)
+    ctx.scale(p.sx, p.sy)
   }
-  if (p.piv) {
-    ctx.translate(0, R * p.sy)
-    ctx.rotate(rot)
-    ctx.translate(0, -R * p.sy)
-  } else ctx.rotate(rot)
-  ctx.scale(p.sx, p.sy)
+  enter()
   const sp = (p.spin * Math.PI) / 180
   const cs = Math.cos(sp)
   const sn = Math.sin(sp)
   const hx = cs * (-0.24 * R) - sn * (-0.28 * R)
   const hy = sn * (-0.24 * R) + cs * (-0.28 * R)
-  bodyFill(ctx, R, hx, hy, col)
+  body(hx, hy, col)
   if (tw > 0) {
     ctx.globalAlpha = p.op * tw
-    bodyFill(ctx, R, hx, hy, tints(palette.warn))
+    body(hx, hy, tints(palette.warn))
   }
   if (te > 0) {
     ctx.globalAlpha = p.op * te
-    bodyFill(ctx, R, hx, hy, tints(palette.error))
+    body(hx, hy, tints(palette.error))
   }
+  if (material === 'glass') drawGlass(ctx, trace, R, sp, p.op, col)
+  else if (material === 'light') drawLight(ctx, trace, R, p.op)
+  else if (material === 'candy') drawCandy(ctx, R, sp, p.op)
+  ctx.globalAlpha = p.op
+  drawSkinFront(ctx, skin, R, p.op, motion, inks(col))
   if (gl) drawPhones(ctx, gl, R, p.op, col, palette.eyes)
   ctx.restore()
   ctx.globalAlpha = p.op
   if (p.spark > 0.01) drawSpark(ctx, figure, cx, cy, R, sp, col, palette.accent)
-  drawEyes(ctx, figure, cx, cy, R, rot, palette.eyes)
+  // Robot : yeux allumés sur son écran sombre.
+  drawEyes(ctx, figure, cx, cy, R, rot, skin === 'robot' ? col.c1 : palette.eyes, palette.error)
+  if (skin !== 'ball') {
+    enter()
+    drawSkinFace(ctx, skin, R, p.op, p.gx * 0.16, p.gy * 0.13, inks(col))
+    ctx.restore()
+  }
+  if (figure.outfit) {
+    enter()
+    drawOutfit(ctx, figure.outfit, R, p.op, col, palette.warn)
+    ctx.restore()
+  }
+  if (figure.fx) drawFx(ctx, figure.fx.kind, figure.fx.t, cx, cy, R, p.op, palette)
   drawZzz(ctx, figure, cx, cy, R, palette.z, font)
   if (figure.listening !== undefined)
     drawListening(ctx, cx, cy, R, p.op, figure.listening, palette.accent)

@@ -14,6 +14,7 @@ import {
 } from '../../shared/api'
 import type { Bounds } from '../../shared/model'
 import { EMOTION_LOOPS, emotionPose, type Emotion } from './emotions'
+import { FX_OF } from './fx'
 import {
   anchorStep,
   bounceSpeed,
@@ -68,6 +69,7 @@ interface Hold {
   pointer: Point
   samples: Sample[]
   t0: number
+  shake: { x: number; dir: number; turns: number[] } // secoué : allers-retours récents
 }
 
 interface HistoryDot {
@@ -122,6 +124,12 @@ export interface Body {
   stay: boolean // lancé à la main : reste où il atterrit jusqu'au prochain changement de fenêtre active
   appearScale: boolean // le fondu d'entrée fait aussi grossir (pas pour un corps repris en mouvement)
   listening: boolean // bulle ouverte : ne suit plus la fenêtre active et ne s'endort pas
+  roam: { next: number; walk: number | null; dir: number; px: number } // walk : px restants à marcher
+  away: boolean // en visite de lui-même sur une autre fenêtre que l'active
+  pet: { x: number; dir: number; turns: number[]; last: number } // caresse en cours
+  rest: Emotion // où il revient après une émotion courte (réfléchit, si Claude travaille)
+  woozy: boolean // secoué ou tombé de haut : tournis une fois posé
+  tag: { until: number; near: number | null; escapes: number } | null // jeu du chat
   look: { x: number; y: number; until: number } | null // geste « montrer » : regarde ce point
 }
 
@@ -132,6 +140,7 @@ export interface Tick {
   pointer: { x: number; y: number } | null // curseur global si connu
   diameter: number
   reduced: boolean
+  roam?: boolean // libre de se balader (réglage, bulle et menu fermés, pas de musique)
 }
 
 const spring = (x: number): SpringState => ({ x, v: 0 })
@@ -309,6 +318,12 @@ function blank(world: CompanionWorld, diameter: number, now: number, reduced: bo
     stay: false,
     appearScale: true,
     listening: false,
+    roam: { next: NaN, walk: null, dir: 1, px: 0 },
+    away: false,
+    pet: { x: 0, dir: 0, turns: [], last: -1e9 },
+    rest: 'neutral',
+    woozy: false,
+    tag: null,
     look: null
   }
 }
@@ -350,6 +365,7 @@ export function createBody(
   body.vy = snapshot.vy
   body.spot = spring(snapshot.x)
   body.hiddenUntil = snapshot.hiddenUntil
+  body.away = snapshot.away === true
   switch (snapshot.state) {
     case 'hidden':
       hideNow(body, now)
@@ -451,6 +467,7 @@ export function snapshot(body: Body): BodySnapshot {
     vy: body.vy,
     target: body.target,
     hiddenUntil: body.hiddenUntil,
+    away: body.away,
     ...(body.state === 'moving' && body.move ? { move: moveOf(body.move) } : {})
   }
 }
@@ -571,10 +588,12 @@ function enterSleep(body: Body, at: number, deep: boolean): void {
 }
 
 function wake(body: Body, now: number): void {
+  // Longue absence : il salue ; simple somme : il sursaute.
+  const missed = now - body.sleepT0 > T.sleep.missedMs
   body.state = 'perched'
   body.deepSleep = false
   body.pointerT = now
-  setEmotion(body, 'surprised', now)
+  setEmotion(body, missed ? 'hello' : 'surprised', now)
 }
 
 function enterHidden(body: Body, now: number): void {
@@ -627,7 +646,8 @@ export function grab(body: Body, x: number, y: number, now: number): void {
     y: spring(body.y),
     pointer: { x, y },
     samples: [{ x, y, t: now }],
-    t0: now
+    t0: now,
+    shake: { x, dir: 0, turns: [] }
   }
   body.pointer = { x, y }
   body.pointerT = now
@@ -642,6 +662,22 @@ export function drag(body: Body, x: number, y: number, now: number): void {
   while (h.samples.length > 2 && (h.samples[0]?.t ?? now) < now - T.grab.keepMs) h.samples.shift()
   body.pointer = { x, y }
   body.pointerT = now
+  shaken(body, h, x, now)
+}
+
+// Secoué de gauche à droite : il a le tournis, et encore une fois posé.
+function shaken(body: Body, h: Hold, x: number, now: number): void {
+  const s = h.shake
+  if (Math.abs(x - s.x) < T.dizzy.minPx) return
+  const dir = Math.sign(x - s.x)
+  s.x = x
+  if (s.dir !== 0 && dir !== s.dir) s.turns.push(now)
+  s.dir = dir
+  s.turns = s.turns.filter((t) => now - t < T.dizzy.withinMs)
+  if (s.turns.length < T.dizzy.turns) return
+  s.turns = []
+  body.woozy = true
+  if (body.emotion !== 'dizzy') setEmotion(body, 'dizzy', now)
 }
 
 export function release(body: Body, now: number): void {
@@ -817,6 +853,8 @@ export function step(body: Body, tick: Tick): void {
       stepPerched(body, dt, now, tick.reduced, fresh)
       break
   }
+  stepRoam(body, now, tick)
+  stepTag(body, now, tick.reduced)
 
   stepShape(body, dt, now, tick.reduced)
   stepEmotion(body, now, tick.reduced)
@@ -867,6 +905,7 @@ function stepPerched(body: Body, dt: number, now: number, reduced: boolean, fres
     if (body.state === 'perched' && wantsActive(body)) {
       body.active = world.active
       body.stay = false
+      body.away = false
       const cp = choosePlatform(world, body.x, body.y, d)
       if (cp && !samePlace(cp, body.platform)) {
         startMove(body, cp, pointOn(cp, body.x, d), now, reduced, true)
@@ -892,7 +931,8 @@ function stepPerched(body: Body, dt: number, now: number, reduced: boolean, fres
     }
     body.platform = seg
     body.perch = seg.id
-  } else anchorStep(body.spot, p.left + a.offset, dt, reduced)
+  } else if (body.roam.walk !== null) stepWalk(body, p, a, dt)
+  else anchorStep(body.spot, p.left + a.offset, dt, reduced)
   body.x = body.spot.x
   body.y = body.platform.y
   body.vx = 0
@@ -911,10 +951,178 @@ function wantsActive(body: Body): boolean {
   const w = body.world
   if (body.listening) return false
   if (w.active !== body.active) return true
-  if (body.stay) return false
+  if (body.stay || body.away) return false
   return (
     body.platform?.win === null && w.active !== null && w.platforms.some((p) => p.win === w.active)
   )
+}
+
+/* ---------- Vie libre ---------- */
+
+// Marche à petits pas le long du bord ; s'arrête au bout, ou si la fenêtre bouge.
+function stepWalk(body: Body, p: Platform, a: Anchor, dt: number): void {
+  const w = body.roam
+  const go = Math.min(T.roam.speed * dt, w.walk ?? 0)
+  const x = p.left + a.offset + w.dir * go
+  const half = body.diameter / 2
+  if (x < p.x1 + half || x > p.x2 - half || Math.abs(body.windowSpeed) > 1) w.walk = null
+  else {
+    a.offset = x - p.left
+    w.px += go
+    w.walk = (w.walk ?? 0) - go
+    if (w.walk <= 0) w.walk = null
+  }
+  body.spot = spring(p.left + a.offset)
+}
+
+const nextRoam = (body: Body, now: number): number =>
+  now + T.roam.minMs + body.random() * T.roam.spreadMs
+
+// De temps en temps il s'occupe : il marche, visite une fenêtre, regarde autour, s'étire. Jamais
+// quand on s'approche de lui, ni là où on l'a posé à la main ou envoyé (sauf sur place).
+function stepRoam(body: Body, now: number, tick: Tick): void {
+  const r = body.roam
+  const at = body.pointer
+  const close =
+    at !== null &&
+    Math.hypot(at.x - body.x, at.y - (body.y - body.diameter / 2)) < T.roam.clear * body.diameter
+  if (
+    body.state !== 'perched' ||
+    !tick.roam ||
+    body.tag ||
+    body.listening ||
+    tick.reduced ||
+    body.look
+  ) {
+    r.walk = null
+    r.next = NaN
+    return
+  }
+  if (close) r.walk = null
+  if (Number.isNaN(r.next)) r.next = nextRoam(body, now)
+  if (now < r.next || r.walk !== null) return
+  r.next = nextRoam(body, now)
+  if (close || body.slide !== 0 || body.emotion !== 'neutral') return
+  const dice = body.random()
+  if (!body.stay && dice < 0.55) return startWalk(body)
+  if (!body.stay && dice < 0.7 && visit(body, now)) return
+  if (dice < 0.78) setEmotion(body, 'stretch', now)
+  else if (dice < 0.84) setEmotion(body, 'flip', now)
+  else if (dice < 0.9) setEmotion(body, 'happy', now)
+  else {
+    setEmotion(body, 'curious', now)
+    const side = body.random() < 0.5 ? -1 : 1
+    body.look = { x: body.x + side * 400, y: body.y - 200, until: now + T.roam.lookMs }
+  }
+}
+
+function startWalk(body: Body): void {
+  const p = body.platform
+  if (!p) return
+  // Vers le côté qui a le plus de place, avec un peu de hasard.
+  const right = body.random() < (p.x2 - body.x) / Math.max(1, p.x2 - p.x1)
+  body.roam.dir = right ? 1 : -1
+  body.roam.walk = T.roam.minPx + body.random() * T.roam.spreadPx
+  body.roam.px = 0
+}
+
+// Saute au plus court sur une fenêtre toute proche (même sur l'écran d'à côté) ; déjà en visite, il
+// rentre sur la fenêtre active. Jamais au sol, jamais loin.
+function visit(body: Body, now: number): boolean {
+  const d = body.diameter
+  const go = (p: Platform): boolean => {
+    startMove(body, p, pointOn(p, body.x, d), now, false, true)
+    return true
+  }
+  if (body.away) {
+    body.away = false
+    const home = choosePlatform(body.world, body.x, body.y, d)
+    if (home && !samePlace(home, body.platform)) return go(home)
+  }
+  const busy = new Set(body.world.screens.filter((s) => s.busy).map((s) => s.id))
+  const near = body.world.platforms.filter(
+    (p) =>
+      p.win !== null &&
+      !busy.has(p.screen) &&
+      !samePlace(p, body.platform) &&
+      Math.hypot(pointOn(p, body.x, d) - body.x, p.y - body.y) < T.roam.nearPx
+  )
+  const to = near[Math.floor(body.random() * near.length)]
+  if (!to) return false
+  body.away = true
+  return go(to)
+}
+
+// Curseur qui passe et repasse sur lui (x global) : caressé, il est content.
+export function pet(body: Body, x: number, now: number): void {
+  const p = body.pet
+  const dx = x - p.x
+  if (Math.abs(dx) < T.pet.minPx) return
+  const dir = Math.sign(dx)
+  p.x = x
+  if (p.dir !== 0 && dir !== p.dir) p.turns.push(now)
+  p.dir = dir
+  p.turns = p.turns.filter((t) => now - t < T.pet.withinMs)
+  if (p.turns.length < T.pet.turns || now - p.last < T.pet.restMs) return
+  if (body.state !== 'perched' || (body.emotion !== 'neutral' && body.emotion !== 'curious')) return
+  // Caressé encore : câlin.
+  const again = now - p.last < T.pet.loveMs
+  p.last = now
+  p.turns = []
+  setEmotion(body, again ? 'love' : 'happy', now)
+}
+
+/* ---------- Jeu du chat ---------- */
+
+export function startTag(body: Body, now: number): void {
+  if (body.state === 'hidden' || body.state === 'grabbed') return
+  if (body.state === 'asleep') wake(body, now)
+  body.tag = { until: now + T.tag.ms, near: null, escapes: 0 }
+  setEmotion(body, 'hello', now)
+}
+
+// Cliqué pendant le jeu : attrapé. false : pas de jeu, le clic garde son sens.
+export function tagged(body: Body, now: number): boolean {
+  if (!body.tag) return false
+  body.tag = null
+  setEmotion(body, 'cheer', now)
+  return true
+}
+
+// Le curseur approche : il file là où il en est le plus loin, un peu moins vite à chaque fois.
+function stepTag(body: Body, now: number, reduced: boolean): void {
+  const g = body.tag
+  if (!g) return
+  if (now > g.until || body.listening || body.state === 'hidden' || body.state === 'grabbed') {
+    body.tag = null
+    if (body.state === 'perched' && !body.listening) setEmotion(body, 'happy', now) // il a gagné
+    return
+  }
+  const at = body.pointer
+  const d = body.diameter
+  const far = (x: number, y: number): number =>
+    at ? Math.hypot(at.x - x, at.y - (y - d / 2)) : Infinity
+  if (body.state !== 'perched' || far(body.x, body.y) > T.tag.near * d) {
+    g.near = null
+    return
+  }
+  g.near ??= now
+  if (now - g.near < T.tag.reactMs + g.escapes * T.tag.tiredMs) return
+  const screen = bodyScreen(body)
+  const places = body.world.platforms.filter((p) => p.screen === screen)
+  let best: { p: Platform; x: number } | null = null
+  for (let i = 0; i < T.tag.tries; i++) {
+    const p = places[Math.floor(body.random() * places.length)]
+    if (!p) return
+    const x = pointOn(p, p.x1 + body.random() * (p.x2 - p.x1), d)
+    if (!best || far(x, p.y) > far(best.x, best.p.y)) best = { p, x }
+  }
+  if (!best) return
+  g.near = null
+  g.escapes++
+  body.stay = true // il ne revient pas tout seul sous le curseur
+  body.active = body.world.active
+  startMove(body, best.p, best.x, now, reduced, true)
 }
 
 function measureEdge(body: Body, p: Platform): void {
@@ -1014,12 +1222,15 @@ function stepFalling(body: Body, dt: number, now: number, reduced: boolean): voi
   if (hit) {
     body.vx *= T.fall.contactFriction
     kick(body, impactSquash(hit.speed), now)
+    if (hit.speed > T.dizzy.fallSpeed) body.woozy = true
     const v = bounceSpeed(hit.speed, false)
     if (v < 0) body.vy = v
     else {
       const vx = body.vx
       land(body, hit.platform, body.x, 0, now)
       body.slide = Math.abs(vx) > T.fall.slideMinSpeed ? vx : 0
+      if (body.woozy) setEmotion(body, 'dizzy', now)
+      body.woozy = false
     }
     return
   }
@@ -1130,7 +1341,7 @@ function stepShape(body: Body, dt: number, now: number, reduced: boolean): void 
 function stepEmotion(body: Body, now: number, reduced: boolean): void {
   const e = emotionPose(body.emotion, now - body.emotionT0, reduced, body.diameter / 2)
   if (!EMOTION_LOOPS[body.emotion] && e.done) {
-    setEmotion(body, body.state === 'asleep' ? 'asleep' : 'neutral', now)
+    setEmotion(body, body.state === 'asleep' ? 'asleep' : body.rest, now)
     body.emotionGaze = false
     return
   }
@@ -1177,6 +1388,9 @@ function stepEyes(body: Body, dt: number, now: number): void {
     const k = Math.min(1, dist / T.gaze.reach)
     tx = (dx / dist) * k
     ty = (dy / dist) * k
+  } else if (body.roam.walk !== null) {
+    tx = body.roam.dir * 0.9
+    ty = 0.1
   } else if (body.state === 'perched' && Math.abs(body.windowSpeed) > 1) {
     tx = clamp(body.windowSpeed * T.anchor.gazePerSpeed, -1, 1)
     ty = -0.2
@@ -1324,6 +1538,12 @@ export function figure(body: Body, at: number, diameter: number, reduced: boolea
     sy /= w
     rot += clamp(-lag * T.anchor.tilt, -T.anchor.tiltMax, T.anchor.tiltMax)
   }
+  if (body.roam.walk !== null) {
+    // Petits pas : il se dandine et se penche un peu vers l'avant.
+    const step = Math.sin((body.roam.px / T.roam.stepPx) * Math.PI)
+    pose.y -= Math.abs(step) * T.roam.lift * r
+    rot += step * T.roam.waddle + body.roam.dir * 3
+  }
   if (reduced) {
     const k = T.reduced.scale
     sx = clamp(sx, 1 - k, 1 + k)
@@ -1333,7 +1553,7 @@ export function figure(body: Body, at: number, diameter: number, reduced: boolea
   pose.sx = sx
   pose.sy = sy
   pose.rot = rot
-  pose.piv = body.state === 'grabbed' ? 0 : 1
+  pose.piv = body.state === 'grabbed' || body.emotion === 'flip' ? 0 : 1 // salto : sur son centre
 
   const look = fadeLook(body, now, reduced)
   pose.op *= look.op
@@ -1392,13 +1612,23 @@ export function figure(body: Body, at: number, diameter: number, reduced: boolea
     }
   }
 
+  const fx = FX_OF[body.emotion]
   return {
     pose,
     radius: r,
     trail,
     stretch,
-    zzz: body.state === 'asleep' ? now - body.sleepT0 : null
+    ...groundOf(body),
+    zzz: body.state === 'asleep' ? now - body.sleepT0 : null,
+    ...(fx && !reduced ? { fx: { kind: fx, t: at - body.emotionT0 } } : {})
   }
+}
+
+// Bord sous lui, pour l'ombre : posé, ou au départ et à l'arrivée d'un saut. Tenu : rien.
+function groundOf(body: Body): { ground?: number } {
+  if (body.state === 'grabbed' || body.state === 'hidden') return {}
+  const on = body.platform ?? platformBelow(body.world.platforms, body.x, body.y - 1)
+  return on ? { ground: on.y } : {}
 }
 
 /* ---------- Fréquence d'images ---------- */
@@ -1427,7 +1657,7 @@ export function frameRate(body: Body, now: number): Fps {
   }
   if (!EMOTION_LOOPS[body.emotion]) return 60
   if (body.prevEmotion && now - body.emotionT0 < T.emotion.blendLoopMs) return 60
-  if (body.appearT0 !== null || settling(body)) return 60
+  if (body.appearT0 !== null || body.roam.walk !== null || settling(body)) return 60
   return body.emotion === 'neutral' && eyesStill(body, now) ? REST_FPS : 30
 }
 

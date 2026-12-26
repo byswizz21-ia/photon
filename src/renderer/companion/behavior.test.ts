@@ -14,12 +14,15 @@ import {
   hide,
   listen,
   nearestPlatform,
+  pet,
   sleep,
   release,
   setEmotion,
   snapshot,
   step,
+  startTag,
   summon,
+  tagged,
   type Body
 } from './behavior'
 import { TUNING } from './tuning'
@@ -800,5 +803,149 @@ describe('haloBox', () => {
     expect(haloBox({ x: 2000, y: 1100, width: 300, height: 200 }, area)).toBeNull()
     expect(haloBox({ x: 2000, y: 100, width: -5, height: 200 }, area)).toBeNull()
     expect(haloBox({ x: Infinity, y: 100, width: 5, height: 5 }, area)).toBeNull()
+  })
+})
+
+describe('vie libre', () => {
+  // Souris qui bouge un peu, loin de lui : il ne s'endort pas.
+  function live(s: Sim, seconds: number, each: (b: Body) => void, roam = true): void {
+    for (let i = 0; i < seconds * 60; i++) {
+      s.now += 1000 / 60
+      const pointer = { x: 1800 + (Math.floor(i / 60) % 2) * 10, y: 900 }
+      const tick = { now: s.now, dt: DT, world: s.world, pointer, diameter: D, reduced: s.reduced }
+      step(s.body, { ...tick, roam })
+      each(s.body)
+    }
+  }
+  const windows = (): CompanionWorld =>
+    world([win('a', 200, 400, 700), win('b', 1000, 500, 500)], { active: 'a' })
+
+  test('il marche, visite une autre fenêtre et reste toujours sur un bord', () => {
+    const s = sim(windows())
+    let walked = false
+    const visited = new Set<string | null>()
+    live(s, 900, (b) => {
+      walked ||= b.roam.walk !== null
+      if (b.state !== 'perched' || !b.platform) return
+      visited.add(b.platform.win)
+      expect(b.x).toBeGreaterThanOrEqual(b.platform.x1)
+      expect(b.x).toBeLessThanOrEqual(b.platform.x2)
+      expect(figure(b, s.now, D, false).ground).toBe(b.platform.y)
+    })
+    expect(walked).toBe(true)
+    expect(visited.size).toBeGreaterThan(1)
+  })
+
+  test('en visite : la nouvelle fenêtre active le rappelle', () => {
+    const s = sim(windows())
+    live(s, 900, () => undefined)
+    s.world = { ...windows(), active: 'b' }
+    live(s, 4, () => undefined, false)
+    expect(s.body.perch).toBe('b')
+  })
+
+  test('il ne saute que sur une fenêtre proche, jamais au sol ni à l’autre bout', () => {
+    const screens = [screen(1, 0), screen(2, 1920), screen(3, 3840)]
+    const wins = [win('a', 1000, 400, 800), win('b', 1950, 500, 600), win('loin', 4200, 400, 600)]
+    const s = sim(world(wins, { screens, active: 'a' }))
+    const seen = new Set<string | null>()
+    let last = { x: s.body.x, y: s.body.y }
+    let longest = 0
+    live(s, 3000, (b) => {
+      if (b.state !== 'perched') return
+      seen.add(b.perch)
+      longest = Math.max(longest, Math.hypot(b.x - last.x, b.y - last.y))
+      last = { x: b.x, y: b.y }
+    })
+    expect([...seen].sort()).toEqual(['a', 'b'])
+    // Au retour il peut avoir marché un peu : jamais plus que la largeur de la voisine en plus.
+    expect(longest).toBeLessThan(450 + 600)
+  })
+
+  test('changement de calque : toujours en visite, il ne rentre pas aussitôt', () => {
+    const screens = [screen(1, 0), screen(2, 1920)]
+    const w = world([win('a', 200, 400, 700)], { screens, active: 'a' })
+    const s = sim(w)
+    const snap = { ...snapshot(s.body), perch: 'sol:2', x: 2500, y: 1040 }
+    for (const away of [true, false]) {
+      const body = createBody({ ...snap, away }, w, D, s.now, false)
+      const t = { ...sim({ ...w }), body } // nouvelle lecture des fenêtres
+      live(t, 3, () => undefined, false)
+      expect(body.perch).toBe(away ? 'sol:2' : 'a')
+    }
+  })
+
+  test('immobile : réglage coupé, bulle ouverte, mouvement réduit', () => {
+    for (const mode of ['off', 'open', 'reduced']) {
+      const s = sim(windows(), 1000, mode === 'reduced')
+      if (mode === 'open') listen(s.body, true, s.now)
+      const x = s.body.x
+      live(s, 200, (b) => expect(b.roam.walk).toBeNull(), mode !== 'off')
+      expect(s.body.x).toBeCloseTo(x, 3)
+    }
+  })
+
+  test('posé à la main : il ne quitte pas sa place', () => {
+    const s = sim(windows())
+    s.body.stay = true
+    const x = s.body.x
+    live(s, 400, () => undefined)
+    expect(s.body.x).toBeCloseTo(x, 3)
+  })
+
+  test('caresse : quelques allers-retours le rendent content, un passage non', () => {
+    const s = sim(windows())
+    for (let i = 0; i < 6; i++) pet(s.body, 500 + i * 5, s.now + i * 50)
+    expect(s.body.emotion).toBe('neutral')
+    for (let i = 0; i < 6; i++) pet(s.body, 500 + (i % 2) * 15, s.now + 400 + i * 100)
+    expect(s.body.emotion).toBe('happy')
+  })
+
+  test('caressé encore : câlin ; secoué : tournis une fois posé', () => {
+    const s = sim(windows())
+    const rub = (): void => {
+      for (let i = 0; i < 6; i++) pet(s.body, 500 + (i % 2) * 15, s.now + i * 100)
+    }
+    rub()
+    live(s, 3.5, () => undefined, false)
+    rub()
+    expect(s.body.emotion).toBe('love')
+    expect(figure(s.body, s.now + 500, D, false).fx?.kind).toBe('hearts')
+    expect(figure(s.body, s.now + 500, D, true).fx).toBeUndefined()
+
+    grab(s.body, s.body.x, s.body.y - 20, s.now)
+    for (let i = 0; i < 9; i++) drag(s.body, 500 + (i % 2) * 60, 380, (s.now += 80))
+    expect(s.body.emotion).toBe('dizzy')
+    release(s.body, (s.now += 200))
+    let dizzy = false
+    live(s, 4, (b) => (dizzy ||= b.state === 'perched' && b.emotion === 'dizzy'), false)
+    expect(dizzy).toBe(true)
+    expect(s.body.woozy).toBe(false)
+  })
+
+  test('jeu du chat : il fuit le curseur, se fatigue, se fait attraper ou gagne', () => {
+    const s = sim(windows())
+    const chase = (seconds: number): number => {
+      let moves = 0
+      let was = s.body.state
+      for (let i = 0; i < seconds * 60; i++) {
+        s.now += 1000 / 60
+        // Le curseur lui colle au corps
+        const pointer = { x: s.body.x + (i % 2) * 4, y: s.body.y - 20 }
+        step(s.body, { now: s.now, dt: DT, world: s.world, pointer, diameter: D, reduced: false })
+        if (was !== 'moving' && s.body.state === 'moving') moves++
+        was = s.body.state
+      }
+      return moves
+    }
+    expect(tagged(s.body, s.now)).toBe(false)
+    startTag(s.body, s.now)
+    expect(chase(10)).toBeGreaterThan(3)
+    expect(s.body.tag?.escapes).toBeGreaterThan(3)
+    expect(tagged(s.body, s.now)).toBe(true)
+    expect(s.body.emotion).toBe('cheer')
+    startTag(s.body, s.now)
+    chase(33)
+    expect(s.body.tag).toBeNull()
   })
 })

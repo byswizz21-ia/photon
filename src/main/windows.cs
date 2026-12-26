@@ -6,11 +6,13 @@
 //   foreground → "<handle>" (null si aucune)
 //   arm <handle> → true : le prochain clic sur ce calque arrive entier (voir Arm)
 //   clicked → true si le bouton gauche est enfoncé ou l'a été depuis l'appel précédent
+//   app <handle> → "Google Chrome" : nom de l'app de cette fenêtre ("" si illisible)
 //   activate <handle> → true si la fenêtre repasse au premier plan (voir Activate)
 // Coordonnées en pixels physiques (processus « per-monitor DPI aware »). Rectangle visible : sans
 // l'ombre invisible des fenêtres de Windows 10/11. Mêmes filtres que screens.cs.
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -38,6 +40,9 @@ namespace Photon.Windows {
     [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool attach);
     [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access, bool inherit, uint pid);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr process, int flags, StringBuilder name, ref int size);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SetProp(IntPtr hwnd, string name, IntPtr value);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
@@ -64,6 +69,7 @@ namespace Photon.Windows {
         string[] parts = line.Trim().Split(' ');
         if (parts[0] == "list" && parts.Length >= 2) return List(uint.Parse(parts[1]));
         if (parts[0] == "foreground") return Handle(GetForegroundWindow());
+        if (parts[0] == "app" && parts.Length >= 2) return Quote(App(long.Parse(parts[1], CultureInfo.InvariantCulture)));
         if (parts[0] == "clicked") return Bool(Clicked());
         if (parts[0] == "arm" && parts.Length >= 2) return Arm(long.Parse(parts[1], CultureInfo.InvariantCulture));
         if (parts[0] == "activate" && parts.Length >= 2) return Activate(long.Parse(parts[1], CultureInfo.InvariantCulture));
@@ -101,6 +107,25 @@ namespace Photon.Windows {
         return true;
       }, IntPtr.Zero);
       return "{\"foreground\":" + Handle(GetForegroundWindow()) + ",\"windows\":[" + string.Join(",", items) + "]}";
+    }
+
+    // Description de l'exe (« Google Chrome »), sinon son nom sans « .exe ». Apps du Store : toutes
+    // dans ApplicationFrameHost, leur nom ne dirait rien.
+    static string App(long handle) {
+      uint pid = 0;
+      GetWindowThreadProcessId(new IntPtr(handle), out pid);
+      IntPtr process = pid == 0 ? IntPtr.Zero : OpenProcess(0x1000, false, pid); // QUERY_LIMITED
+      if (process == IntPtr.Zero) return "";
+      var path = new StringBuilder(1024);
+      int size = path.Capacity;
+      bool found = QueryFullProcessImageName(process, 0, path, ref size);
+      CloseHandle(process);
+      if (!found) return "";
+      string file = System.IO.Path.GetFileNameWithoutExtension(path.ToString());
+      if (file.Equals("ApplicationFrameHost", StringComparison.OrdinalIgnoreCase)) return "";
+      string name = "";
+      try { name = (FileVersionInfo.GetVersionInfo(path.ToString()).FileDescription ?? "").Trim(); } catch (Exception) { }
+      return name.Length > 0 ? name : file;
     }
 
     // Bouton physique : le droit si l'utilisateur a inversé les boutons de la souris. Le bit de

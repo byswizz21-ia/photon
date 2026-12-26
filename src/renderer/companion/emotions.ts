@@ -1,11 +1,11 @@
 // Pistes des émotions et du sommeil, et leur échantillonnage.
 // Valeurs reprises de ST dans design/compagnon/companion.js (L119–420, règles réduites L561–591).
 
+import type { CompanionEmotion } from '../../shared/api'
 import type { Pose } from './pose'
 import { type Key, sampleTrack, SPRING_EASES } from './springs'
 
-export type Emotion =
-  'neutral' | 'happy' | 'thinking' | 'surprised' | 'worried' | 'error' | 'asleep'
+export type Emotion = CompanionEmotion | 'stretch' | 'asleep'
 
 // x/y = DÉCALAGES en px (y négatif = haut) ; done : une émotion « once » est finie.
 export interface EmotionPose {
@@ -32,6 +32,12 @@ function wave(period: number, a: number, b: number, total: number): Key[] {
   for (let i = 1; i <= n; i++) k.push([(i * period) / 2, i % 2 ? b : a, 'sine'])
   return k
 }
+
+// Décale une clé de piste dans le temps.
+const later =
+  (ms: number) =>
+  ([t, v, e]: Key): Key =>
+    e ? [t + ms, v, e] : [t + ms, v]
 
 const DEFS: Record<Emotion, Def> = {
   // 2.1 Neutre : respiration de Posé (1.1), halo stable
@@ -273,6 +279,272 @@ const DEFS: Record<Emotion, Def> = {
       ]
     }
   },
+  // Curieux : penche la tête, yeux agrandis
+  curious: {
+    loop: null,
+    dur: 1900,
+    tracks: {
+      rot: [
+        [0, 0],
+        [350, 13, 'spring'],
+        [1450, 13],
+        [1850, 0, 'out']
+      ],
+      eyeScale: [
+        [0, 1],
+        [250, 1.2, 'out'],
+        [1450, 1.2],
+        [1800, 1, 'out']
+      ],
+      sy: [
+        [0, 1],
+        [250, 1.05, 'out'],
+        [1450, 1.05],
+        [1850, 1, 'out']
+      ],
+      halo: [
+        [0, 0.6],
+        [300, 0.8, 'out'],
+        [1450, 0.8],
+        [1900, 0.6, 'out']
+      ]
+    }
+  },
+  // Câlin : se balance doucement, yeux fermés de bonheur (cœurs : fx.ts)
+  love: {
+    loop: null,
+    dur: 2400,
+    tracks: {
+      rot: [
+        [0, 0],
+        [350, 9, 'glide'],
+        [950, -9, 'glide'],
+        [1550, 8, 'glide'],
+        [2200, 0, 'glide']
+      ],
+      eyeArc: [
+        [0, 0],
+        [180, 1, 'out'],
+        [2100, 1],
+        [2350, 0, 'out']
+      ],
+      sy: wave(1200, 1, 1.05, 2400),
+      halo: [
+        [0, 0.6],
+        [300, 1, 'out'],
+        [2000, 1],
+        [2400, 0.6, 'out']
+      ],
+      haloScale: [
+        [0, 1],
+        [300, 1.25, 'out'],
+        [2000, 1.25],
+        [2400, 1, 'out']
+      ]
+    }
+  },
+  // Tournis : vacille, regard qui tourne (étoiles : fx.ts)
+  dizzy: {
+    loop: null,
+    dur: 2400,
+    tracks: {
+      rot: [
+        [0, 0],
+        [300, 14, 'glide'],
+        [750, -12, 'glide'],
+        [1200, 9, 'glide'],
+        [1650, -6, 'glide'],
+        [2300, 0, 'glide']
+      ],
+      gx: [[0, 0], ...wave(600, 0.9, -0.9, 1800).map(later(150)), [2400, 0]],
+      gy: [[0, 0], ...wave(600, 0.8, -0.8, 1800).map(later(300)), [2400, 0]],
+      eyeScale: [
+        [0, 1],
+        [200, 1.15, 'out'],
+        [2000, 1.15],
+        [2400, 1, 'out']
+      ],
+      sy: wave(800, 1, 0.94, 2400)
+    }
+  },
+  // Salto : s'accroupit, saute, tour complet, atterrit. 360° et 0° : même image.
+  flip: {
+    loop: null,
+    dur: 1250,
+    tracks: {
+      y: [
+        [0, 0],
+        [180, 0],
+        [460, -34, 'rise'],
+        [740, 0, 'fall']
+      ],
+      rot: [
+        [0, 0],
+        [180, 0],
+        [740, 360, 'sine'],
+        [741, 0]
+      ],
+      sy: [
+        [0, 1],
+        [160, 0.74, 'out'],
+        [260, 1.14, 'out'],
+        [460, 1, 'sine'],
+        [740, 1.06, 'sine'],
+        [800, 0.78, 'out'],
+        [1200, 1, 'spring']
+      ],
+      sx: [
+        [0, 1],
+        [160, 1.2, 'out'],
+        [260, 0.9, 'out'],
+        [460, 1, 'sine'],
+        [740, 0.96, 'sine'],
+        [800, 1.18, 'out'],
+        [1200, 1, 'spring']
+      ],
+      eyeArc: [
+        [0, 0],
+        [780, 0],
+        [860, 1, 'out'],
+        [1100, 1],
+        [1230, 0, 'out']
+      ]
+    }
+  },
+  // Coucou : deux petits sauts penchés d'un côté puis de l'autre
+  hello: {
+    loop: null,
+    dur: 1500,
+    tracks: {
+      y: [
+        [0, 0],
+        [220, -8, 'rise'],
+        [440, 0, 'fall'],
+        [660, -8, 'rise'],
+        [880, 0, 'fall']
+      ],
+      rot: [
+        [0, 0],
+        [220, 13, 'out'],
+        [660, -13, 'glide'],
+        [1250, 0, 'spring']
+      ],
+      sy: [
+        [0, 1],
+        [220, 1.07, 'out'],
+        [470, 0.9, 'out'],
+        [660, 1.07, 'out'],
+        [910, 0.9, 'out'],
+        [1300, 1, 'spring']
+      ],
+      eyeArc: [
+        [0, 0],
+        [120, 1, 'out'],
+        [1100, 1],
+        [1350, 0, 'out']
+      ]
+    }
+  },
+  // Fête : trois sauts de plus en plus hauts, yeux en arc (confettis : fx.ts)
+  cheer: {
+    loop: null,
+    dur: 2000,
+    tracks: {
+      y: [
+        [0, 0],
+        [120, 0],
+        [320, -14, 'rise'],
+        [520, 0, 'fall'],
+        [740, -20, 'rise'],
+        [960, 0, 'fall'],
+        [1220, -27, 'rise'],
+        [1480, 0, 'fall']
+      ],
+      sy: [
+        [0, 1],
+        [110, 0.8, 'out'],
+        [230, 1.14, 'out'],
+        [500, 1.06, 'sine'],
+        [550, 0.86, 'out'],
+        [660, 1.14, 'out'],
+        [940, 1.06, 'sine'],
+        [990, 0.84, 'out'],
+        [1110, 1.16, 'out'],
+        [1460, 1.06, 'sine'],
+        [1520, 0.8, 'out'],
+        [1950, 1, 'spring']
+      ],
+      sx: [
+        [0, 1],
+        [110, 1.16, 'out'],
+        [230, 0.9, 'out'],
+        [500, 0.96, 'sine'],
+        [550, 1.12, 'out'],
+        [660, 0.9, 'out'],
+        [940, 0.96, 'sine'],
+        [990, 1.13, 'out'],
+        [1110, 0.89, 'out'],
+        [1460, 0.96, 'sine'],
+        [1520, 1.16, 'out'],
+        [1950, 1, 'spring']
+      ],
+      rot: [
+        [0, 0],
+        [320, -8, 'out'],
+        [740, 9, 'glide'],
+        [1220, -6, 'glide'],
+        [1500, 0, 'glide']
+      ],
+      eyeArc: [
+        [0, 0],
+        [160, 1, 'out'],
+        [1750, 1],
+        [1950, 0, 'out']
+      ],
+      halo: [
+        [0, 0.6],
+        [220, 1, 'out'],
+        [1600, 1],
+        [2000, 0.6, 'out']
+      ]
+    }
+  },
+  // S'étire : grandit les yeux fermés, puis retombe
+  stretch: {
+    loop: null,
+    dur: 2100,
+    tracks: {
+      sy: [
+        [0, 1],
+        [250, 0.86, 'glide'],
+        [900, 1.24, 'glide'],
+        [1350, 1.22],
+        [1500, 0.9, 'out'],
+        [2050, 1, 'spring']
+      ],
+      sx: [
+        [0, 1],
+        [250, 1.1, 'glide'],
+        [900, 0.86, 'glide'],
+        [1350, 0.87],
+        [1500, 1.08, 'out'],
+        [2050, 1, 'spring']
+      ],
+      eyeOpen: [
+        [0, 1],
+        [300, 0, 'out'],
+        [1450, 0],
+        [1700, 1, 'out']
+      ],
+      eyeLine: [
+        [0, 0],
+        [200, 0],
+        [400, 1, 'out'],
+        [1400, 1],
+        [1550, 0, 'out']
+      ]
+    }
+  },
   // 1.2 Endormi : endormissement 900 ms puis boucle, yeux en trait, aplati, halo faible
   asleep: {
     loop: [900, 6100],
@@ -320,6 +592,13 @@ export const EMOTION_LOOPS: Record<Emotion, boolean> = {
   surprised: false,
   worried: true,
   error: false,
+  curious: false,
+  love: false,
+  dizzy: false,
+  flip: false,
+  hello: false,
+  cheer: false,
+  stretch: false,
   asleep: true
 }
 

@@ -15,6 +15,7 @@ import {
   claudeSnapshot,
   newConversation,
   onClaudeChange,
+  openRemark,
   openConversation,
   setMode,
   stopAnswer,
@@ -57,6 +58,8 @@ let shortcut: string | null = null // raccourci enregistré ('' : aucun) ; null 
 let modeSetting: CompanionSettings['mode'] | null = null
 // Notification annoncée dans la bulle, avec son action au clic ; effacée à la fermeture.
 let announcement: (CompanionAnnounce & { onClick: () => void }) | null = null
+// Phrase dite de lui-même affichée : à prévenir quand elle disparaît (lui a-t-on répondu ?).
+let remarkEnd: ((answered: boolean) => void) | null = null
 
 // --- Logique pure (testée) ---
 
@@ -156,7 +159,11 @@ export function applyBrain(settings: Settings): void {
 // --- Bulle ---
 
 function push(): void {
-  const shown = announcement && { title: announcement.title, body: announcement.body }
+  const shown = announcement && {
+    title: announcement.title,
+    body: announcement.body,
+    ...(announcement.own ? { own: true } : {})
+  }
   const bubble = bubbleState(open, claudeSnapshot('companion'), shown, currentGuide())
   const next = watchOf(bubble)
   // Réponse finie : la question suivante partira sans attendre (mémoire changée, réponse arrêtée).
@@ -180,7 +187,7 @@ async function speakUp(): Promise<void> {
 // Mode prof : une étape montrée ouvre la bulle, et l'app guidée reprend le clavier.
 function guideChanged(shown: boolean): void {
   if (shown) {
-    announcement = null
+    dropAnnouncement(false)
     open = true
     if (hasKeyboard()) releaseFocus(true)
   }
@@ -192,6 +199,23 @@ export const bubbleOpen = (): boolean => open
 // Bulle ouverte sans prendre le clavier (comme speakUp) ; le brief du matin a déjà tout vérifié.
 export function openQuietly(): void {
   if (open) return
+  open = true
+  push()
+}
+
+// Annonce retirée ; answered : on répond à la phrase qu'il a dite de lui-même.
+function dropAnnouncement(answered: boolean): void {
+  if (announcement?.own && answered) openRemark(announcement.body)
+  announcement = null
+  remarkEnd?.(answered)
+  remarkEnd = null
+}
+
+// Il parle de lui-même (life.ts, qui a déjà tout vérifié), sans prendre le clavier.
+export function remark(text: string, onEnd: (answered: boolean) => void): void {
+  dropAnnouncement(false)
+  announcement = { title: '', body: text, own: true, onClick: () => undefined }
+  remarkEnd = onEnd
   open = true
   push()
 }
@@ -215,7 +239,14 @@ export async function announce(
       photonVisible: isVisible(),
       quiet
     })
-  if (!check(null) || !check(await quietState())) return false
+  if (!check(null) || !check(await quietState())) {
+    // Pas annoncée : il lève quand même les yeux.
+    const emotion = source === 'pomodoro' ? 'happy' : 'surprised'
+    if (source !== 'music' && bodyShown() && !open)
+      sendBodyLayer('companion:gesture', { kind: 'emotion', emotion })
+    return false
+  }
+  dropAnnouncement(false)
   announcement = { title: options.title, body: options.body ?? '', onClick }
   open = true
   push()
@@ -226,7 +257,7 @@ export async function announce(
 // place à la saisie). restore : à la fermeture, le focus revient à la fenêtre d'avant.
 function setOpen(next: boolean, how: { focus?: boolean; restore?: boolean } = {}): void {
   open = next
-  if (!next || how.focus) announcement = null
+  if (!next || how.focus) dropAnnouncement(next)
   if (next && how.focus) focusBodyLayer()
   if (!next) releaseFocus(how.restore ?? true)
   else warmClaude('companion') // démarre pendant qu'il tape sa question
@@ -237,7 +268,7 @@ function setOpen(next: boolean, how: { focus?: boolean; restore?: boolean } = {}
 function summon(): void {
   if (open && hasKeyboard()) return setOpen(false)
   if (!focusBodyLayer()) return // pas de corps affiché : démarrage, plein écran, désactivé
-  announcement = null // on vient lui parler : la saisie remplace l'annonce
+  dropAnnouncement(true) // on vient lui parler : la saisie remplace l'annonce
   setOpen(true)
   sendBodyLayer('companion:summon')
 }
@@ -281,12 +312,13 @@ function registerChannels(): void {
   onBodyLayer('companion:announce-click', () => {
     const shown = announcement
     if (!shown || !open) return
-    announcement = null
+    dropAnnouncement(false)
     shown.onClick()
     setOpen(false, { restore: false })
   })
   onBodyLayer('companion:menu', (action) => {
     if (action === 'settings') void showWindow().then(() => sendPhoton('photon:openSettings'))
+    else if (action === 'hush') setOpen(false, { restore: false })
     else if (action === 'talk') setOpen(true, { focus: true })
     else if (action === 'new') {
       newConversation('companion')

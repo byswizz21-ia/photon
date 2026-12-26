@@ -321,7 +321,11 @@ const companionDefaults = {
   announce: false,
   brief: true,
   groove: true,
-  mic: false
+  mic: false,
+  roam: true,
+  material: 'glass',
+  skin: 'ball',
+  talk: 'sometimes'
 }
 
 test('compagnon : absent (réglages d’avant) → activé, moyen, Super+Alt+C, Question', () => {
@@ -359,6 +363,20 @@ test('compagnon : brief du matin (V4), absent ou invalide → oui', () => {
   const read = (companion: unknown): unknown => parseSettings({ companion }).companion
   expect(read({ brief: false })).toEqual({ ...companionDefaults, brief: false })
   expect(read({ brief: 'non' })).toEqual(companionDefaults)
+})
+
+test('compagnon : balade, matière et parole spontanée (V7), absents ou invalides → défaut', () => {
+  const read = (companion: unknown): unknown => parseSettings({ companion }).companion
+  expect(read({ roam: false, talk: 'often' })).toEqual({
+    ...companionDefaults,
+    roam: false,
+    talk: 'often'
+  })
+  expect(read({ material: 'candy' })).toEqual({ ...companionDefaults, material: 'candy' })
+  expect(read({ skin: 'cat' })).toEqual({ ...companionDefaults, skin: 'cat' })
+  expect(read({ roam: 1, material: 'bois', skin: 'toString', talk: 'tout le temps' })).toEqual(
+    companionDefaults
+  )
 })
 
 test('compagnon : danser sur la musique (V5), absent ou invalide → oui', () => {

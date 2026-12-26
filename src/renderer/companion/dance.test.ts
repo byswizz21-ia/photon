@@ -199,8 +199,8 @@ describe('danse', () => {
       }
     )
     expect(lift).toBeGreaterThan(0.12 * R)
-    expect(lift).toBeLessThan(0.2 * R)
-    expect(ground).toBeLessThan(0.06 * R) // au sol sur le battement
+    expect(lift).toBeLessThan(1.1 * (1 + G.accent) * G.groove.hop * R)
+    expect(ground).toBeLessThan(0.3 * lift) // au sol sur le battement
     expect(left).toBeLessThan(-6)
     expect(right).toBeGreaterThan(6)
     expect(s.fig.pose.eyeArc).toBeGreaterThan(0.95)
@@ -285,7 +285,7 @@ describe('danse', () => {
         if (st.t > 2000) lift = Math.max(lift, Y - st.fig.pose.y)
       }
     )
-    expect(lift).toBeLessThan(0.07 * R)
+    expect(lift).toBeLessThan(1.1 * G.quiet * (1 + G.accent) * G.groove.hop * R)
     expect(lift).toBeGreaterThan(0.02 * R)
     expect(s.fig.groove?.notes).toEqual([])
   })
@@ -293,8 +293,7 @@ describe('danse', () => {
   test('silence : la danse retombe en douceur, casque gardé', () => {
     const d = createDance()
     const song = beats('wild')
-    play(d, 0, 2000, (t) => ({ frame: song(t) }))
-    let prev = makeFigure().pose.y
+    let prev = play(d, 0, 2000, (t) => ({ frame: song(t) })).fig.pose.y
     let jump = 0
     const s = play(
       d,
@@ -306,7 +305,7 @@ describe('danse', () => {
         prev = st.fig.pose.y
       }
     )
-    expect(jump).toBeLessThan(0.1 * R) // jamais de saut d'image
+    expect(jump).toBeLessThan(0.12 * R) // jamais de saut d'image
     expect(Math.abs(s.fig.pose.y - Y)).toBeLessThan(0.02 * R)
     expect(Math.abs(s.fig.pose.rot)).toBeLessThan(1)
     expect(s.fig.groove?.phones).toBeCloseTo(1, 2)
@@ -468,5 +467,71 @@ describe('grooveBounds', () => {
     expect(b).not.toBeNull()
     const cy = Y - R
     expect(b?.y1 ?? 0).toBeLessThan(cy - (1.2 + 0.5 * G.phonesDrop) * R)
+  })
+})
+
+describe('chorégraphie (V7)', () => {
+  test('groove : il enchaîne des figures différentes, bouge de côté et reste près de sa place', () => {
+    let seed = 7
+    const d = createDance(() => (seed = (seed * 16807) % 2147483647) / 2147483647)
+    const song = beats('groove')
+    const seen = new Set<string>()
+    let last = X
+    let side = 0
+    play(
+      d,
+      0,
+      60_000,
+      (t) => ({ frame: song(t) }),
+      ({ fig }) => {
+        seen.add(d.step)
+        // Position du corps hors rotation autour du centre : jamais de saut d'image.
+        expect(Math.abs(d.slide.x * R + X - last)).toBeLessThan(0.25 * R)
+        last = d.slide.x * R + X
+        side = Math.max(side, Math.abs(d.slide.x))
+        expect(Math.abs(fig.pose.x - X)).toBeLessThan(2 * R)
+      }
+    )
+    expect([...seen].sort()).toEqual(['bounce', 'nod', 'roll', 'shuffle'])
+    expect(side).toBeGreaterThan(0.4)
+  })
+
+  test('battement manqué : il garde le tempo ; plus aucun battement : il s’arrête', () => {
+    const d = createDance()
+    const song = beats('groove')
+    play(d, 0, 2000, (t) => ({ frame: song(t) }))
+    let lift = 0
+    const deaf = { frame: music({ count: 4 }) } // musique, mais plus aucun battement reconnu
+    play(
+      d,
+      2100,
+      4000,
+      () => deaf,
+      ({ fig }) => (lift = Math.max(lift, Y - fig.pose.y))
+    )
+    expect(lift).toBeGreaterThan(0.08 * R)
+    play(d, 4000, 8000, () => deaf)
+    const { fig } = play(d, 8000, 9000, () => deaf)
+    expect(fig.pose.y).toBeCloseTo(Y, 1)
+    expect(d.slide.x).toBeCloseTo(0, 2)
+  })
+
+  test('fou : tours sur lui-même complets, à 60 images/s', () => {
+    const d = createDance(() => 0.4) // tire « spin »
+    const song = beats('wild', 400)
+    let spins = 0
+    let turning = false
+    play(
+      d,
+      0,
+      12_000,
+      (t) => ({ frame: song(t) }),
+      () => {
+        if (d.spin1 && !turning) spins++
+        turning = d.spin1 !== null
+        if (turning) expect(danceRate(d)).toBe(60)
+      }
+    )
+    expect(spins).toBeGreaterThan(1)
   })
 })

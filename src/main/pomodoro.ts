@@ -11,6 +11,7 @@ let state: PomodoroState = { phase: 'idle', running: false, endsAt: 0, left: 0, 
 let focusMs = DEFAULT.focus * MINUTE
 let pauseMs = DEFAULT.pause * MINUTE
 let timer: NodeJS.Timeout | undefined
+let onChange: () => void = () => undefined // compagnon : lunettes et silence (life.ts)
 let reminders = false // profil Focus actif (src/main/focus.ts)
 
 export const setReminders = (on: boolean): void => {
@@ -29,6 +30,7 @@ function run(phase: 'focus' | 'pause', total: number, left = total): void {
   clearTimeout(timer)
   state = { phase, running: true, endsAt: Date.now() + left, left, total }
   timer = setTimeout(finish, left)
+  onChange()
 }
 
 function finish(): void {
@@ -44,6 +46,7 @@ function finish(): void {
 function reset(): void {
   clearTimeout(timer)
   state = { phase: 'idle', running: false, endsAt: 0, left: 0, total: 0 }
+  onChange()
 }
 
 // start : reprend une phase en pause, sinon lance un pomodoro (durées en minutes, bornées).
@@ -58,12 +61,15 @@ export function pomodoroControl(command: unknown, focus?: unknown, pause?: unkno
   } else if (command === 'pause' && state.running) {
     clearTimeout(timer)
     state = { ...state, running: false, left: Math.max(0, state.endsAt - Date.now()) }
+    onChange()
   } else if (command === 'skip' && state.phase !== 'idle') finish()
   else if (command === 'reset') reset()
   return pomodoro()
 }
 
 export const pomodoro = (): PomodoroState => ({ ...state })
+
+export const onPomodoro = (listener: () => void): void => void (onChange = listener)
 
 export const pomodoroRunning = (): boolean => state.running
 

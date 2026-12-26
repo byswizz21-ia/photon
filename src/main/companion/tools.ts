@@ -108,7 +108,13 @@ export const EMOTION_NAMES = {
   surpris: 'surprised',
   inquiet: 'worried',
   erreur: 'error',
-  neutre: 'neutral'
+  neutre: 'neutral',
+  curieux: 'curious',
+  amour: 'love',
+  tournis: 'dizzy',
+  salto: 'flip',
+  salut: 'hello',
+  fete: 'cheer'
 } as const satisfies Record<string, CompanionEmotion>
 type EmotionName = keyof typeof EMOTION_NAMES
 const EMOTION_KEYS = Object.keys(EMOTION_NAMES) as EmotionName[]

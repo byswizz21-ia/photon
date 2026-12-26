@@ -10,6 +10,7 @@
     CompanionBubble,
     CompanionGesture,
     CompanionLayer,
+    CompanionWear,
     CompanionWorld
   } from '../../shared/api'
   import { COMPANION_SIZES, type Bounds } from '../../shared/model'
@@ -26,14 +27,18 @@
     hide,
     hitTest,
     listen,
+    pet,
     release,
     report,
     setEmotion,
     sleep,
     snapshot,
     step,
+    startTag,
     summon,
+    tagged,
     type Body,
+    type Emotion,
     type Fps
   } from './behavior'
   import { nextFrame } from '../lib/frames'
@@ -42,16 +47,22 @@
   import { bubbleEmotion, bubbleLimits, placeBubble, type BubbleSide } from './bubble'
   import { createDance, dance, danceRate, grooveBounds, type DanceEvents } from './dance'
   import { drawFigure } from './draw'
+  import { readPalette } from './palette'
   import Guide from './Guide.svelte'
   import { guideAvoid, guideMarks } from './guide'
   import Halo from './Halo.svelte'
   import { pickHop } from './hop'
+  import { createWardrobe, dress, outfitFor, outfitRate } from './outfit'
   import { startEar, type Ear, type EarSource } from './listen'
   import { createRhythm, hears } from './rhythm'
   import Menu, { type MenuAction } from './Menu.svelte'
+  import type { CompanionMaterial, CompanionSkin } from '../../shared/model'
   import type { Figure, Palette } from './pose'
   import Shockwave from './Shockwave.svelte'
   import { TUNING } from './tuning'
+  import { FX_REACH } from './fx'
+  import { SKIN_REACH } from './skins'
+  import { createToy, reactionTo, watchCursor } from './play'
 
   const START_SPAN = 5 // côté du canvas au départ, en diamètres
   const GROW = 64 // le canvas grandit par paliers (px), jamais rétréci d'une image à l'autre
@@ -59,12 +70,14 @@
   const Z_RIGHT = 1.8 // « z » du sommeil : débord à droite et en haut, en R
   const Z_UP = 2.5
   const STILL_PX = 0.08 // respiration : en dessous, l'image est la même à l'œil
+  const OUTFIT = 2.6 // accessoire : débord depuis le centre, en R (il tombe d'en haut)
   const PAD = 2 // px : anticrénelage et trait de l'anneau
   const HIDE_MS = 3_600_000 // « Se cacher 1 h »
   const SLOW = 1.5 // image perdue : écart > 1,5 × l'intervalle à 60 images/s
   const LOG_MS = 10_000
   const CLICK_PX = 4 // appui sur le corps : au-delà, c'est un glisser
   const CLOSE_MS = 8000 // bulle fermée seule après une réponse (SPEC › Parole › Fermeture)
+  const OWN_MS = 15_000 // phrase dite de lui-même : le temps de la voir et d'y répondre
   const AUTO_OPEN_MS = 1500 // ouverture juste après la fin d'une réponse : celle du main (Discrétion)
 
   let canvas: HTMLCanvasElement
@@ -75,6 +88,12 @@
   let world: CompanionWorld | null = null
   let size: number = COMPANION_SIZES.medium[1]
   let lookReduce = $state(false)
+  let material: CompanionMaterial = 'glass' // matière du corps (réglage)
+  let skin: CompanionSkin | null = null // forme du corps (réglage), null : pas encore reçue
+  let wear: CompanionWear | null = null // lunettes ou béret selon l'app active
+  const toy = createToy() // jeux de souris
+  let reacting: Emotion | null = null // réaction à un mot doux, laissée finir
+  let roam = false // se balade de lui-même (réglage)
   let palette: Palette = { accent: '', eyes: '', warn: '', error: '', z: '' }
   let font = ''
   let dpr = 1
@@ -109,6 +128,7 @@
   let rhythm = createRhythm() // mode écoute : le micro entend-il de la musique ?
   let heard = false // musique reconnue au micro : casque et danse comme pour celle de Photon
   let groove = createDance()
+  const wardrobe = createWardrobe() // toque, loupe, bonnet
   let shock = $state<{ x: number; y: number; from: number; id: number } | null>(null) // drop
 
   // Bulle : état du processus principal, montrée ici seulement si ce calque a le corps.
@@ -148,10 +168,13 @@
   $effect(() => {
     if (!closing || !shown || overBubble || bubble?.approval || bubble?.guide) return
     if (!bubble?.announce && (draft.trim() || bubble?.busy)) return
-    const timer = setTimeout(() => {
-      closing = false
-      window.companion.open(false)
-    }, CLOSE_MS)
+    const timer = setTimeout(
+      () => {
+        closing = false
+        window.companion.open(false)
+      },
+      bubble?.announce?.own ? OWN_MS : CLOSE_MS
+    )
     return () => clearTimeout(timer)
   })
 
@@ -179,6 +202,13 @@
         if (look.weight !== undefined) style.setProperty('--weight-shift', String(look.weight))
         if (look.scale !== undefined) style.setProperty('--font-scale', String(look.scale))
         lookReduce = look.reduceMotion
+        roam = look.roam
+        material = look.material
+        // Nouveau skin choisi : un salto pour le montrer.
+        if (skin && skin !== look.skin && body?.state === 'perched' && !reduced())
+          setEmotion(body, 'flip', clock())
+        skin = look.skin
+        wear = look.wear
         if (look.size !== size) {
           size = look.size
           resetBox()
@@ -225,17 +255,8 @@
 
   // Couleurs et police par les tokens (accent du thème déjà posé sur la racine).
   function readTokens(): void {
-    const css = getComputedStyle(document.documentElement)
-    const token = (name: string): string => css.getPropertyValue(name).trim()
-    palette = {
-      accent: token('--accent'),
-      eyes: token('--on-accent'),
-      // Accent orange : l'inquiétude passe au rouge doux, sinon elle ne se verrait pas.
-      warn: token('--warn') === token('--accent') ? token('--danger-text') : token('--warn'),
-      error: token('--danger'),
-      z: token('--text-muted')
-    }
-    font = token('--font-sans')
+    palette = readPalette(document.documentElement)
+    font = getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim()
   }
 
   function resetBox(): void {
@@ -313,7 +334,15 @@
     }
     const before = body.state
     const dt = last > 0 ? Math.min(gap / 1000, 0.05) : 0
-    step(body, { now, dt, world, pointer: pointer(), diameter: size, reduced: reduced() })
+    step(body, {
+      now,
+      dt,
+      world,
+      pointer: pointer(),
+      diameter: size,
+      reduced: reduced(),
+      roam: roam && !menu && !music && !heard && dragging === null
+    })
     sync()
     if (leaves()) return
     if (menu && body.state === 'hidden') closeMenu()
@@ -332,7 +361,12 @@
     if (!body) return
     // Oreille ouverte, même sans danse (mode écoute, endormi) : 30 images/s au moins pour entendre.
     // Sans oreille (refusée, mouvement réduit) : cadence habituelle.
-    rate = Math.max(frameRate(body, now), danceRate(groove), ear ? 30 : 0) as Fps
+    rate = Math.max(
+      frameRate(body, now),
+      danceRate(groove),
+      outfitRate(wardrobe),
+      ear ? 30 : 0
+    ) as Fps
     if (rate > 0) cancel = nextFrame(frame, time, rate)
   }
 
@@ -356,6 +390,8 @@
       quiet: shown,
       reduced: reduced()
     })
+    const asleep = body.state === 'asleep'
+    fig.outfit = dress(wardrobe, outfitFor(bubble, asleep, live, wear), dt, reduced())
     // Mode écoute sans musique reconnue : petites ondes qui suivent le niveau (il écoute).
     if (frame && ear?.source === 'mic' && !heard) fig.listening = frame.level
     const b = extent(fig)
@@ -377,7 +413,12 @@
     const ox = layer.area.x + left
     const oy = layer.area.y + top
     ctx.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr)
-    drawFigure(ctx, fig, palette, font)
+    drawFigure(
+      ctx,
+      { ...fig, material, skin: skin ?? 'ball', t: reduced() ? 0 : now },
+      palette,
+      font
+    )
     return events
   }
 
@@ -455,6 +496,24 @@
       x2 = Math.max(x2, g.x2 + PAD)
       y1 = Math.min(y1, g.y1 - PAD)
       y2 = Math.max(y2, g.y2 + PAD)
+    }
+    if (skin && skin !== 'ball') {
+      const far = SKIN_REACH * Math.max(p.sx, p.sy) * stretch * R
+      x1 = Math.min(x1, cx - far)
+      x2 = Math.max(x2, cx + far)
+      y1 = Math.min(y1, cy - far)
+      y2 = Math.max(y2, cy + far)
+    }
+    if (fig.outfit) {
+      x1 = Math.min(x1, cx - OUTFIT * R)
+      x2 = Math.max(x2, cx + OUTFIT * R)
+      y1 = Math.min(y1, cy - OUTFIT * R)
+    }
+    if (fig.fx) {
+      x1 = Math.min(x1, cx - FX_REACH * R)
+      x2 = Math.max(x2, cx + FX_REACH * R)
+      y1 = Math.min(y1, cy - FX_REACH * R)
+      y2 = Math.max(y2, cy + FX_REACH * R)
     }
     if (fig.zzz !== null) {
       x2 = Math.max(x2, cx + Z_RIGHT * R + PAD)
@@ -539,7 +598,32 @@
     mouse = { ...at, at: Date.now() }
     if (menu || dragging !== null) return
     hoverAt(at)
+    if (body && overBody) pet(body, at.x, clock())
+    tease(at)
     if (body && body.state !== 'hidden' && !cancel) kick()
+  }
+
+  // Tours autour de lui, passage éclair : seulement posé, éveillé et pas déjà occupé.
+  function tease(at: { x: number; y: number }): void {
+    if (!body) return
+    const now = clock()
+    const emotion = watchCursor(toy, at, body.x, body.y - size / 2, size, now)
+    if (!emotion || !free() || body.tag) return
+    setEmotion(body, emotion, now)
+    kick()
+  }
+
+  const free = (): boolean =>
+    body !== null &&
+    body.state === 'perched' &&
+    !shown &&
+    (body.emotion === 'neutral' || body.emotion === 'curious')
+
+  // Molette sur lui : salto.
+  function onWheel(): void {
+    if (!body || !overBody || overBubble || reduced() || !free()) return
+    setEmotion(body, 'flip', clock())
+    kick()
   }
 
   // Souris sortie du calque (autre écran, barre des tâches) : position et menu oubliés.
@@ -559,6 +643,7 @@
     if (event.button !== 0 || !body) return
     const at = globalOf(event)
     if (!hitTest(body, at.x, at.y, size)) return
+    if (tagged(body, clock())) return kick() // jeu du chat : touché
     // Attrapé seulement s'il glisse : un simple clic ouvre ou ferme la bulle.
     press = { id: event.pointerId, x: at.x, y: at.y }
     dragging = event.pointerId
@@ -621,6 +706,12 @@
       if (bubble?.open) window.companion.open(false) // il ne parle pas en dormant ni caché
       if (body && action === 'sleep') sleep(body, now)
       else if (body) hide(body, now + HIDE_MS, now)
+    } else if (action === 'tag' || action === 'flip') {
+      if (bubble?.open) window.companion.open(false)
+      if (body && action === 'tag') {
+        listen(body, false, now) // la bulle se ferme : le jeu commence sans attendre
+        startTag(body, now)
+      } else if (body) act({ kind: 'emotion', emotion: 'flip' })
     } else window.companion.menu(action)
     closeMenu()
     sync()
@@ -679,11 +770,31 @@
     kick()
   }
 
+  // Dernier message écrit par l'utilisateur, '' sans conversation.
+  const lastAsked = (b: CompanionBubble | null): string =>
+    b?.messages.findLast((m) => m.role === 'user')?.text ?? ''
+
   // Émotion qui suit la conversation (réfléchit, inquiet, content, erreur) ; surpris par une annonce.
   function feel(prev: CompanionBubble | null, next: CompanionBubble): void {
     if (!body || body.state === 'asleep' || body.state === 'hidden') return
-    const emotion = freshAnnounce(prev, next) ? 'surprised' : bubbleEmotion(prev, next)
-    if (emotion) setEmotion(body, emotion, clock())
+    const fresh = next.announce?.own ? 'curious' : 'surprised'
+    // Mot doux ou drôle : il réagit tout de suite, puis revient à ce qu'il faisait.
+    const said = next.busy ? lastAsked(next) : ''
+    const word = said && said !== lastAsked(prev) ? reactionTo(said) : null
+    if (word) {
+      reacting = word
+      body.rest = next.busy ? 'thinking' : 'neutral'
+      setEmotion(body, word, clock())
+      return
+    }
+    const emotion = freshAnnounce(prev, next) ? fresh : bubbleEmotion(prev, next)
+    if (!emotion) return
+    const loops = emotion === 'thinking' || emotion === 'worried'
+    body.rest = loops ? emotion : 'neutral'
+    if (reacting && body.emotion === reacting && emotion !== 'error' && emotion !== 'worried')
+      return
+    reacting = null
+    setEmotion(body, emotion, clock())
   }
 
   // Bulle montrée : ouverte, corps ici et visible.
@@ -742,6 +853,7 @@
   onpointercancel={endDrag}
   onlostpointercapture={endDrag}
   oncontextmenu={onContextMenu}
+  onwheel={onWheel}
 >
   {#if halo}
     {#key halo.id}
@@ -768,7 +880,14 @@
     <Bubble bind:this={bubbleView} bind:draft {bubble} {limits} onresize={placeHere} />
   {/if}
   {#if menu}
-    <Menu x={menu.x} y={menu.y} photon={(bubble?.messages.length ?? 0) > 0} {mic} onpick={pick} />
+    <Menu
+      x={menu.x}
+      y={menu.y}
+      photon={(bubble?.messages.length ?? 0) > 0}
+      {mic}
+      games={!reduced()}
+      onpick={pick}
+    />
   {/if}
 </div>
 

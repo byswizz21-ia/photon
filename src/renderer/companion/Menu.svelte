@@ -1,17 +1,20 @@
 <script lang="ts" module>
-  export type MenuAction = 'talk' | 'new' | 'photon' | 'mic' | 'sleep' | 'hide' | 'settings'
+  export type MenuAction =
+    'talk' | 'new' | 'photon' | 'mic' | 'tag' | 'flip' | 'sleep' | 'hide' | 'settings'
 </script>
 
 <script lang="ts">
   // Menu du clic droit sur le compagnon : verre des menus de Photon, ouvert sous la souris et
   // gardé dans l'écran. Échap est géré par le calque (Companion.svelte), avec la bulle.
   import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon'
+  import ArrowsClockwiseIcon from 'phosphor-svelte/lib/ArrowsClockwiseIcon'
   import ChatCircleIcon from 'phosphor-svelte/lib/ChatCircleIcon'
   import EyeSlashIcon from 'phosphor-svelte/lib/EyeSlashIcon'
   import GearSixIcon from 'phosphor-svelte/lib/GearSixIcon'
   import MicrophoneIcon from 'phosphor-svelte/lib/MicrophoneIcon'
   import MicrophoneSlashIcon from 'phosphor-svelte/lib/MicrophoneSlashIcon'
   import MoonIcon from 'phosphor-svelte/lib/MoonIcon'
+  import PersonSimpleRunIcon from 'phosphor-svelte/lib/PersonSimpleRunIcon'
   import PlusIcon from 'phosphor-svelte/lib/PlusIcon'
 
   let {
@@ -19,12 +22,14 @@
     y,
     photon = false,
     mic = false,
+    games = true,
     onpick
   }: {
     x: number
     y: number
     photon?: boolean // la conversation a des messages : « Ouvrir dans Photon »
     mic?: boolean // mode écoute actif : « Arrêter l'écoute »
+    games?: boolean // jeux et salto : jamais en mouvement réduit
     onpick: (action: MenuAction) => void
   } = $props()
 
@@ -69,6 +74,20 @@
     </li>
   {/if}
   <li role="separator" class="separator"></li>
+  {#if games}
+    <li role="none">
+      <button type="button" role="menuitem" onclick={() => onpick('tag')}>
+        <PersonSimpleRunIcon size={20} weight="duotone" color="var(--accent)" aria-hidden="true" />
+        Jouer à chat
+      </button>
+    </li>
+    <li role="none">
+      <button type="button" role="menuitem" onclick={() => onpick('flip')}>
+        <ArrowsClockwiseIcon size={20} weight="duotone" color="var(--accent)" aria-hidden="true" />
+        Faire un salto
+      </button>
+    </li>
+  {/if}
   <li role="none">
     <button type="button" role="menuitem" onclick={() => onpick('mic')}>
       {#if mic}

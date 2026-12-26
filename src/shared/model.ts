@@ -217,10 +217,33 @@ export interface CompanionSettings {
   brief: boolean // brief du matin, une fois par jour (bavardage normal seulement), champ V4
   groove: boolean // danse sur la musique de Photon (casque, écoute du son du PC), champ V5
   mic: boolean // mode écoute : micro écouté en permanence (musique autour de toi), champ V5
+  roam: boolean // se balade quand on ne se sert pas de lui, champ V7
+  material: CompanionMaterial // matière du corps, champ V7
+  skin: CompanionSkin // forme du corps, champ V8
+  talk: CompanionTalk // parle de lui-même (bavardage normal seulement), champ V7
 }
 
 // Bavardage : silencieux = il ne parle que si on lui parle (sauf une action qui attend l'accord).
 export type CompanionChatter = 'normal' | 'silent'
+
+// Matière du corps (draw.ts). Classique : le dessin d'avant le V7.
+export const COMPANION_MATERIALS = ['glass', 'light', 'candy', 'classic'] as const
+export type CompanionMaterial = (typeof COMPANION_MATERIALS)[number]
+
+// Forme du corps (skins.ts) et son nom dans les réglages.
+export const COMPANION_SKINS = {
+  ball: 'Boule',
+  cat: 'Chat',
+  bunny: 'Lapin',
+  ghost: 'Fantôme',
+  flame: 'Flamme',
+  robot: 'Robot'
+} as const
+export type CompanionSkin = keyof typeof COMPANION_SKINS
+
+// Parle de lui-même : jamais, au plus toutes les 45 min ou toutes les 15 min.
+export const COMPANION_TALK = ['never', 'sometimes', 'often'] as const
+export type CompanionTalk = (typeof COMPANION_TALK)[number]
 
 // Notifications de Photon, par source : [nom, quand elle arrive]. L'avertissement du
 // minuteur d'arrêt n'est pas listé : il part toujours (sinon le PC s'éteindrait sans prévenir).
@@ -393,7 +416,11 @@ export const defaultCompanion = (): CompanionSettings => ({
   announce: false,
   brief: true,
   groove: true,
-  mic: false
+  mic: false,
+  roam: true,
+  material: 'glass',
+  skin: 'ball',
+  talk: 'sometimes'
 })
 
 export const defaultSound = (): SoundSettings => ({
@@ -527,7 +554,11 @@ function parseCompanion(v: unknown): CompanionSettings {
     announce: typeof v.announce === 'boolean' ? v.announce : d.announce,
     brief: typeof v.brief === 'boolean' ? v.brief : d.brief,
     groove: typeof v.groove === 'boolean' ? v.groove : d.groove,
-    mic: typeof v.mic === 'boolean' ? v.mic : d.mic
+    mic: typeof v.mic === 'boolean' ? v.mic : d.mic,
+    roam: typeof v.roam === 'boolean' ? v.roam : d.roam,
+    material: oneOf(v.material, COMPANION_MATERIALS, d.material),
+    skin: oneOf(v.skin, Object.keys(COMPANION_SKINS) as CompanionSkin[], d.skin),
+    talk: oneOf(v.talk, COMPANION_TALK, d.talk)
   }
 }
 
