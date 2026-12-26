@@ -10,6 +10,13 @@ const echo: CompanionTool = {
   agentOnly: false,
   run: (args) => Promise.resolve({ text: `écho ${String(args.mot)}` })
 }
+const photo: CompanionTool = {
+  name: 'photo',
+  description: 'Montre',
+  inputSchema: { type: 'object' },
+  agentOnly: false,
+  run: () => Promise.resolve({ text: 'vue', image: { data: 'QUJD', mimeType: 'image/jpeg' } })
+}
 const ask: CompanionTool = {
   name: 'demande',
   description: 'Demande l’accord',
@@ -31,7 +38,7 @@ const broken: CompanionTool = {
 let allowed = true
 const approve = vi.fn(() => Promise.resolve(true))
 const server = createMcpServer({
-  tools: [echo, ask, broken],
+  tools: [echo, ask, broken, photo],
   canCall: () => allowed,
   approve,
   version: '9.9.9'
@@ -137,7 +144,7 @@ test('erreurs JSON-RPC : JSON invalide, méthode inconnue, requête invalide', a
 
 test('tools/list : nom, description, schéma', async () => {
   const { tools } = (await rpc('tools/list')).json().result as { tools: unknown[] }
-  expect(tools).toHaveLength(3)
+  expect(tools).toHaveLength(4)
   expect(tools[0]).toEqual({
     name: 'echo',
     description: 'Répète',
@@ -185,4 +192,14 @@ test('startMcp : config pour --mcp-config, outils agentOnly, arrêt', async () =
   await stopMcp()
   expect(mcpConfig()).toBeNull()
   expect(agentOnlyTools()).toEqual([])
+})
+
+test('tools/call : image rendue à Claude avec son texte', async () => {
+  const answer = (await rpc('tools/call', { name: 'photo' })).json()
+  expect(answer.result).toEqual({
+    content: [
+      { type: 'image', data: 'QUJD', mimeType: 'image/jpeg' },
+      { type: 'text', text: 'vue' }
+    ]
+  })
 })

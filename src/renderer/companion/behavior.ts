@@ -734,6 +734,21 @@ export function gesture(
   }
 }
 
+// Mode prof : il se pose à côté de la zone à utiliser (jamais dessus, il prendrait les clics), sur
+// son écran, et la regarde jusqu'à l'étape suivante.
+export function attend(body: Body, rect: Bounds, now: number): void {
+  const c = centerOf(rect)
+  if (!c || body.state === 'grabbed') return
+  const on = body.world.screens.find(
+    ({ area: a }) => c.x >= a.x && c.x < a.x + a.width && c.y >= a.y && c.y < a.y + a.height
+  )
+  const away = T.guide.away * body.diameter
+  const right = rect.x + rect.width + away
+  const fits = !on || right < on.area.x + on.area.width - body.diameter
+  settleAt(body, fits ? right : rect.x - away, c.y, now, on?.id ?? null)
+  body.look = { x: c.x, y: c.y, until: now + T.guide.lookMs }
+}
+
 // Envoyé par Claude : il reste où il arrive jusqu'au prochain changement de fenêtre active.
 function settleAt(body: Body, x: number, y: number, now: number, screen: number | null): void {
   if (!comeTo(body, x, y, now, screen)) return

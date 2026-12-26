@@ -5,6 +5,7 @@
 //     "monitor":{…},"work":{…}}]}, de la plus haute à la plus basse (ordre de EnumWindows)
 //   foreground → "<handle>" (null si aucune)
 //   arm <handle> → true : le prochain clic sur ce calque arrive entier (voir Arm)
+//   clicked → true si le bouton gauche est enfoncé ou l'a été depuis l'appel précédent
 //   activate <handle> → true si la fenêtre repasse au premier plan (voir Activate)
 // Coordonnées en pixels physiques (processus « per-monitor DPI aware »). Rectangle visible : sans
 // l'ombre invisible des fenêtres de Windows 10/11. Mêmes filtres que screens.cs.
@@ -33,6 +34,8 @@ namespace Photon.Windows {
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool attach);
     [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SetProp(IntPtr hwnd, string name, IntPtr value);
@@ -61,6 +64,7 @@ namespace Photon.Windows {
         string[] parts = line.Trim().Split(' ');
         if (parts[0] == "list" && parts.Length >= 2) return List(uint.Parse(parts[1]));
         if (parts[0] == "foreground") return Handle(GetForegroundWindow());
+        if (parts[0] == "clicked") return Bool(Clicked());
         if (parts[0] == "arm" && parts.Length >= 2) return Arm(long.Parse(parts[1], CultureInfo.InvariantCulture));
         if (parts[0] == "activate" && parts.Length >= 2) return Activate(long.Parse(parts[1], CultureInfo.InvariantCulture));
         return "{\"error\":\"commande inconnue\"}";
@@ -97,6 +101,13 @@ namespace Photon.Windows {
         return true;
       }, IntPtr.Zero);
       return "{\"foreground\":" + Handle(GetForegroundWindow()) + ",\"windows\":[" + string.Join(",", items) + "]}";
+    }
+
+    // Bouton physique : le droit si l'utilisateur a inversé les boutons de la souris. Le bit de
+    // poids faible garde un clic plus court que l'écart entre deux appels.
+    static bool Clicked() {
+      const int SM_SWAPBUTTON = 23, VK_LBUTTON = 1, VK_RBUTTON = 2;
+      return GetAsyncKeyState(GetSystemMetrics(SM_SWAPBUTTON) != 0 ? VK_RBUTTON : VK_LBUTTON) != 0;
     }
 
     // Calque du compagnon (fenêtre jamais active) : sur un clic, Chromium répond à WM_MOUSEACTIVATE

@@ -1,12 +1,13 @@
 <script lang="ts">
   // Bulle du compagnon (SPEC › Parole) : verre des menus de Photon, pointe vers le corps, derniers
   // messages, saisie, mode Question / Agent / Bypass, carte de validation, notification annoncée
-  // (V3). Le calque la place à chaque image (place) ; le processus principal décide si elle est
+  // (V3), étape du mode prof (V6). Le calque la place à chaque image (place) ; le processus principal décide si elle est
   // ouverte et tient la conversation.
   import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon'
   import ArrowUpIcon from 'phosphor-svelte/lib/ArrowUpIcon'
+  import GraduationCapIcon from 'phosphor-svelte/lib/GraduationCapIcon'
   import StopIcon from 'phosphor-svelte/lib/StopIcon'
-  import type { CompanionBubble, CompanionMode } from '../../shared/api'
+  import type { CompanionBubble, CompanionGuide, CompanionMode } from '../../shared/api'
   import Approval from '../widgets/claude/Approval.svelte'
   import Markdown from '../widgets/claude/Markdown.svelte'
   import type { BubblePlacement, BubbleSide } from './bubble'
@@ -24,7 +25,7 @@
   } = $props()
 
   const MODES: { id: CompanionMode; label: string; hint: string }[] = [
-    { id: 'question', label: 'Question', hint: 'Lit les fichiers, ne modifie et ne lance rien' },
+    { id: 'question', label: 'Question', hint: 'Lit et cherche sur le web, ne modifie rien' },
     { id: 'agent', label: 'Agent', hint: 'Agit sur le PC, chaque action te sera demandée' },
     { id: 'bypass', label: 'Bypass', hint: 'Agit sur le PC sans rien demander' }
   ]
@@ -46,6 +47,9 @@
 
   const messages = $derived(bubble.messages)
   const blocked = $derived(bubble.busy || bubble.elsewhere)
+  const guide = $derived(bubble.guide ?? null)
+  const latest = $derived(messages.at(-1))
+  let show = $state(false) // « Montre-moi » : la prochaine question part avec l'écran, mode prof
 
   // Posée par le calque, image par image : transform seulement.
   export function place(at: BubblePlacement): void {
@@ -76,15 +80,18 @@
 
   // Clic dans la bulle alors que le calque n'a pas le clavier : il le demande. Annonce : pas de
   // saisie, « Répondre » le prend.
-  function claimFocus(): void {
+  // Mode prof : « Suivant » laisse le clavier à l'app guidée, seul le champ le prend.
+  function claimFocus(event: PointerEvent): void {
+    if (guide && event.target !== field) return
     if (!bubble.announce && !document.hasFocus()) window.companion.focus(true)
   }
 
   function send(): void {
     const text = draft.trim()
     if (!text || blocked || !bubble.available) return
-    window.companion.ask(text)
+    window.companion.ask(text, show)
     draft = ''
+    show = false
     stick = true
   }
 
@@ -112,6 +119,52 @@
     void navigator.clipboard.writeText(code).catch(() => undefined)
   }
 </script>
+
+<!-- Étape du mode prof : la consigne ici, les repères sur l'écran (Guide.svelte). -->
+{#snippet lesson(step: CompanionGuide)}
+  <div class="lesson">
+    <div class="top">
+      <span class="count">Étape {step.step} sur {step.total}</span>
+      <span class="bar" aria-hidden="true">
+        <span style:transform="scaleX({step.step / step.total})"></span>
+      </span>
+    </div>
+    {#if step.note}<p class="note-text">{step.note}</p>{/if}
+    <p class="title" role="status">{step.title}</p>
+    <p class="text">{step.text}</p>
+    {#if step.keys.length > 0}
+      <p class="keys">
+        {#each step.keys as key, index (index)}<kbd>{key}</kbd>{/each}
+      </p>
+    {/if}
+    {#if latest?.role === 'assistant' && !latest.step}
+      {#if latest.error}
+        <p class="error">{latest.error}</p>
+      {:else if bubble.busy || step.checking}
+        <p class="status">
+          <span class="pulse" aria-hidden="true"></span>
+          {step.checking ? 'Je vérifie…' : (latest.status ?? 'Je réfléchis…')}
+        </p>
+      {:else if latest.text}
+        <Markdown text={latest.text} oncopy={copy} />
+      {/if}
+    {:else if step.checking}
+      <p class="status"><span class="pulse" aria-hidden="true"></span>Je vérifie…</p>
+    {/if}
+    <div class="row">
+      <button type="button" class="chip" onclick={() => window.companion.endGuide()}>Arrêter</button
+      >
+      <button
+        type="button"
+        class="chip next"
+        disabled={step.checking}
+        onclick={() => window.companion.next()}
+      >
+        {step.click ? 'C’est fait' : 'Suivant'}
+      </button>
+    </div>
+  </div>
+{/snippet}
 
 <svelte:window onfocus={() => document.activeElement === document.body && field?.focus()} />
 
@@ -158,87 +211,110 @@
     {:else if !bubble.available}
       <p class="hint">Claude Code est introuvable sur ce PC.</p>
     {:else}
-      <header>
-        <div class="modes" role="radiogroup" aria-label="Mode du compagnon">
-          {#each MODES as item (item.id)}
-            <button
-              type="button"
-              role="radio"
-              class:bypass={item.id === 'bypass'}
-              aria-checked={bubble.mode === item.id}
-              title={item.hint}
-              disabled={bubble.busy}
-              onclick={() => choose(item.id)}
-            >
-              {item.label}
-            </button>
-          {/each}
-        </div>
-        {#if messages.length > 0}
-          <button
-            type="button"
-            class="icon"
-            aria-label="Ouvrir dans Photon"
-            title="Ouvrir dans Photon"
-            onclick={() => window.companion.menu('photon')}
-          >
-            <ArrowSquareOutIcon size={16} aria-hidden="true" />
-          </button>
-        {/if}
-      </header>
-
-      {#if confirmBypass}
-        <div class="confirm" role="alertdialog" aria-label="Activer le mode Bypass">
-          <p>
-            <strong>Bypass</strong> : j'agis sur ton PC (fichiers, commandes) sans rien te demander. Je
-            reviens au mode des réglages au prochain lancement de Photon.
-          </p>
-          <div class="row">
-            <button type="button" class="chip" onclick={() => (confirmBypass = false)}
-              >Annuler</button
-            >
-            <button
-              type="button"
-              class="chip danger"
-              onclick={() => {
-                confirmBypass = false
-                window.companion.mode('bypass')
-              }}
-            >
-              Activer
-            </button>
+      {#if guide}{@render lesson(guide)}{:else}
+        <header>
+          <div class="modes" role="radiogroup" aria-label="Mode du compagnon">
+            {#each MODES as item (item.id)}
+              <button
+                type="button"
+                role="radio"
+                class:bypass={item.id === 'bypass'}
+                aria-checked={bubble.mode === item.id}
+                title={item.hint}
+                disabled={bubble.busy}
+                onclick={() => choose(item.id)}
+              >
+                {item.label}
+              </button>
+            {/each}
           </div>
-        </div>
-      {/if}
+          {#if messages.length > 0}
+            <button
+              type="button"
+              class="icon"
+              aria-label="Ouvrir dans Photon"
+              title="Ouvrir dans Photon"
+              onclick={() => window.companion.menu('photon')}
+            >
+              <ArrowSquareOutIcon size={16} aria-hidden="true" />
+            </button>
+          {/if}
+        </header>
 
-      {#if messages.length > 0}
-        <div class="thread" bind:this={thread} onscroll={onScroll}>
-          {#each messages as message, index (index)}
-            {#if message.role === 'user'}
-              <p class="user">{message.text}</p>
-            {:else}
-              <div class="assistant">
-                {#if message.text}<Markdown text={message.text} oncopy={copy} />{/if}
-                {#if message.status}
-                  <p class="status">
-                    <span class="pulse" aria-hidden="true"></span>{message.status}
-                  </p>
-                {:else if !message.text && !message.error && bubble.busy && index === messages.length - 1}
-                  <p class="status"><span class="pulse" aria-hidden="true"></span>Je réfléchis…</p>
-                {/if}
-                {#if message.error}<p class="error">{message.error}</p>{/if}
-              </div>
-            {/if}
-          {/each}
-        </div>
+        {#if confirmBypass}
+          <div class="confirm" role="alertdialog" aria-label="Activer le mode Bypass">
+            <p>
+              <strong>Bypass</strong> : j'agis sur ton PC (fichiers, commandes) sans rien te demander.
+              Je reviens au mode des réglages au prochain lancement de Photon.
+            </p>
+            <div class="row">
+              <button type="button" class="chip" onclick={() => (confirmBypass = false)}
+                >Annuler</button
+              >
+              <button
+                type="button"
+                class="chip danger"
+                onclick={() => {
+                  confirmBypass = false
+                  window.companion.mode('bypass')
+                }}
+              >
+                Activer
+              </button>
+            </div>
+          </div>
+        {/if}
+
+        {#if messages.length > 0}
+          <div class="thread" bind:this={thread} onscroll={onScroll}>
+            {#each messages as message, index (index)}
+              {#if message.role === 'user'}
+                <p class="user">{message.text}</p>
+              {:else}
+                <div class="assistant">
+                  {#if message.text}<Markdown text={message.text} oncopy={copy} />{/if}
+                  {#if message.status}
+                    <p class="status">
+                      <span class="pulse" aria-hidden="true"></span>{message.status}
+                    </p>
+                  {:else if !message.text && !message.error && bubble.busy && index === messages.length - 1}
+                    <p class="status">
+                      <span class="pulse" aria-hidden="true"></span>Je réfléchis…
+                    </p>
+                  {/if}
+                  {#if message.error}<p class="error">{message.error}</p>{/if}
+                </div>
+              {/if}
+            {/each}
+          </div>
+        {/if}
       {/if}
 
       {#if bubble.elsewhere}<p class="notice">Je réponds déjà dans Photon.</p>{/if}
 
       <div class="composer">
+        {#if !guide}
+          <button
+            type="button"
+            class="show"
+            aria-pressed={show}
+            aria-label="Montre-moi à l'écran"
+            title="Montre-moi : je regarde ton écran et je te guide étape par étape"
+            onclick={() => {
+              show = !show
+              field?.focus()
+            }}
+          >
+            <GraduationCapIcon size={18} weight={show ? 'fill' : 'regular'} aria-hidden="true" />
+          </button>
+        {/if}
         <textarea
           rows="1"
-          placeholder="Demande-moi quelque chose…"
+          placeholder={guide
+            ? 'Une question sur cette étape ?'
+            : show
+              ? 'Qu’est-ce que je te montre ?'
+              : 'Demande-moi quelque chose…'}
           aria-label="Question pour le compagnon"
           bind:this={field}
           bind:value={draft}
@@ -464,6 +540,107 @@
     border-color: transparent;
     background: var(--danger);
     color: var(--white);
+  }
+
+  .chip.next {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: var(--weight-semibold);
+  }
+
+  .lesson {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+  }
+
+  .lesson p {
+    margin: 0;
+  }
+
+  .lesson .top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lesson .count {
+    flex: none;
+    font-size: var(--text-11);
+    color: var(--text-faint);
+  }
+
+  .lesson .bar {
+    flex: 1;
+    height: 4px;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--white-8);
+  }
+
+  .lesson .bar span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: 0 50%;
+    transition: transform var(--dur-spring) var(--ease-out);
+  }
+
+  .lesson .title {
+    font-size: var(--text-15);
+    font-weight: var(--weight-semibold);
+  }
+
+  .lesson .text {
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .lesson .note-text {
+    padding: 6px 10px;
+    border-radius: var(--radius-menu);
+    background: var(--surface-accent-soft);
+  }
+
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  kbd {
+    min-width: 28px;
+    box-sizing: border-box;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-bottom-width: 3px;
+    border-radius: var(--radius-icon);
+    background: var(--white-8);
+    font: inherit;
+    font-weight: var(--weight-semibold);
+    text-align: center;
+  }
+
+  .show {
+    flex: none;
+    width: 26px;
+    height: var(--control-h-pill);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-faint);
+  }
+
+  .show:hover {
+    color: var(--text);
+  }
+
+  .show[aria-pressed='true'] {
+    color: var(--accent);
   }
 
   /* Notification annoncée : petite carte cliquable (son action), puis « Répondre ». */

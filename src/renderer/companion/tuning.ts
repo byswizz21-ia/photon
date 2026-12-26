@@ -187,6 +187,11 @@ export const TUNING = {
     lookMs: 4000, // il regarde la zone, le halo reste autant
     haloPad: 6 // px : le halo déborde un peu de la zone
   },
+  // Mode prof : étape montrée à l'écran
+  guide: {
+    away: 1.5, // écart à la zone montrée, en diamètres
+    lookMs: 600_000 // il regarde la zone jusqu'à l'étape suivante (10 min au plus)
+  },
   // Mouvement réduit : échelles bornées
   reduced: {
     scale: 0.03 // 0,97 à 1,03

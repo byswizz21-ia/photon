@@ -5,6 +5,7 @@ import { registerBackgroundScheme, serveBackgrounds } from './background'
 import { startCalendars } from './calendar'
 import { companionCanUse, leaveBypass, loadClaude, requestApproval } from './claude'
 import { data, loadAll, saveSettings } from './data'
+import { sharedLoad } from './shared'
 import { allWrites } from './store'
 import { registerIpc } from './ipc'
 import { loadSearch } from './search/search'
@@ -33,6 +34,7 @@ import { startBackdrop } from './backdrop'
 import { leaveFocus } from './focus'
 import { startAuto } from './auto'
 import { startReminders } from './reminders'
+import { MEMORY_KEY } from './companion/memory'
 import { startMemos } from './companion/memos'
 import { startFeeds } from './feeds'
 import { loadJournee } from './journee'
@@ -146,7 +148,13 @@ if (!app.requestSingleInstanceLock()) {
   registerBackgroundScheme() // doit précéder app.whenReady()
 
   void app.whenReady().then(async () => {
-    await Promise.all([loadAll(), loadClaude(), loadSearch(), loadJournee()])
+    await Promise.all([
+      loadAll(),
+      loadClaude(),
+      loadSearch(),
+      loadJournee(),
+      sharedLoad(MEMORY_KEY)
+    ])
     serveBackgrounds()
     servePlugins()
     registerIpc({ ready: onRendererReady, updateSettings })

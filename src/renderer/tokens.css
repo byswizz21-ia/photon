@@ -88,6 +88,7 @@
   --black-22: rgb(0 0 0 / 0.22);
   --black-25: rgb(0 0 0 / 0.25);
   --black-30: rgb(0 0 0 / 0.3);
+  --guide-dim: rgb(0 0 0 / 0.45); /* mode prof : voile autour des repères */
 
   /* Traits */
   --line: rgb(255 255 255 / 0.08);
@@ -373,6 +374,7 @@
   --dur-shine: 3.4s; /* SoundCloud : reflet sur la forme d'onde */
   --dur-orbit: 8s; /* Deezer : taches de couleur du Flow */
   --dur-disc: 9s; /* YT Music : un tour du disque, zoom lent du clip */
+  --dur-guide-spot: 3s; /* mode prof : écran assombri autour des repères, puis net */
   --dur-drift: 12s; /* halo qui dérive au fond d'une carte */
   --press-scale: 0.97;
   --hover-lift: -2px;

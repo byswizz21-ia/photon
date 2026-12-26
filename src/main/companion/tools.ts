@@ -37,6 +37,8 @@ import {
   type ToolResult
 } from './toolKit'
 import { DATA_TOOLS } from './dataTools'
+import { GUIDE_TOOLS } from './guide'
+import { MEMORY_TOOLS } from './memory'
 import { SYSTEM_TOOLS } from './systemTools'
 
 const MAX_WINDOWS = 30
@@ -478,7 +480,9 @@ export const COMPANION_TOOLS: readonly CompanionTool[] = [
   pomodoroTool,
   profil,
   ...DATA_TOOLS, // V4 : to-do, notes, rappels, agenda, météo, dépôts Git
-  ...SYSTEM_TOOLS // V4 : capture d'écran, presse-papier, processus, températures, ports
+  ...SYSTEM_TOOLS, // V4 : capture d'écran, presse-papier, processus, températures, ports
+  ...GUIDE_TOOLS, // V6 : mode prof, étapes affichées à l'écran
+  ...MEMORY_TOOLS // V6 : ce qu'il retient de l'utilisateur
 ]
 
 export const toolByName = (name: string): CompanionTool | undefined =>

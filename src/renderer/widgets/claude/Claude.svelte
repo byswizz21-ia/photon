@@ -42,7 +42,7 @@
     {
       id: 'question',
       label: 'Question',
-      hint: 'Lit les fichiers donnés, ne modifie et ne lance rien'
+      hint: 'Lit les fichiers donnés et cherche sur le web, ne modifie et ne lance rien'
     },
     { id: 'agent', label: 'Agent', hint: 'Agit sur le PC, chaque action te sera demandée' },
     { id: 'bypass', label: 'Bypass', hint: 'Agit sur le PC sans rien demander' }

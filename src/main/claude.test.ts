@@ -65,7 +65,8 @@ const {
   requestApproval,
   setMode,
   stopAnswer,
-  systemPrompt
+  systemPrompt,
+  warmClaude
 } = await import('./claude')
 
 test('parseConversation : source gardée si valide, ignorée sinon', () => {
@@ -80,7 +81,7 @@ test('parseConversation : source gardée si valide, ignorée sinon', () => {
 
 test('claudeArgs : mode Question en lecture seule, sans bypass', () => {
   const args = claudeArgs({ mode: 'question', prompt: 'P', resume: false, id: 'id1' })
-  expect(args[args.indexOf('--tools') + 1]).toBe('Read,Glob,Grep')
+  expect(args[args.indexOf('--tools') + 1]).toBe('Read,Glob,Grep,WebSearch')
   expect(args).not.toContain('bypassPermissions')
   expect(args).toContain('--permission-prompt-tool')
   expect(args[args.indexOf('--append-system-prompt') + 1]).toBe('P')
@@ -111,11 +112,13 @@ test('claudeArgs : outils de Photon (MCP) seulement si donnés', () => {
   })
   expect(question[question.indexOf('--mcp-config') + 1]).toBe(config)
   expect(question).toContain('--strict-mcp-config')
-  expect(question[question.indexOf('--allowedTools') + 1]).toBe('Read,Glob,Grep,mcp__photon__*')
+  expect(question[question.indexOf('--allowedTools') + 1]).toBe(
+    'Read,Glob,Grep,WebSearch,mcp__photon__*'
+  )
   expect(question[question.indexOf('--disallowedTools') + 1]).toBe(
     'mcp__photon__commande,mcp__photon__ouvrir'
   )
-  expect(question[question.indexOf('--tools') + 1]).toBe('Read,Glob,Grep')
+  expect(question[question.indexOf('--tools') + 1]).toBe('Read,Glob,Grep,WebSearch')
   const agent = claudeArgs({
     mode: 'agent',
     prompt: '',
@@ -294,4 +297,55 @@ test('ask : prompt envoyé à Claude, texte affiché dans la conversation', () =
   const plainSent = JSON.parse(String(plain?.proc.stdin.read())) as { message: { content: string } }
   expect(plainSent.message.content).toMatch(/\nSalut$/)
   plain?.proc.emit('close', 0)
+})
+
+// Une ligne du processus, lue par Photon avant de continuer.
+const says = async (proc: FakeProc | undefined, event: unknown): Promise<void> => {
+  proc?.stdout.write(`${JSON.stringify(event)}\n`)
+  await new Promise((resolve) => setTimeout(resolve, 5))
+}
+
+test('processus gardé ouvert : prélancé, réutilisé, remplacé si le mode change', async () => {
+  newConversation('companion')
+  setMode('question', 'companion')
+  const before = spawned.length
+  warmClaude('companion')
+  warmClaude('companion')
+  expect(spawned.length).toBe(before + 1) // une seule fois, sans question en cours
+  expect(claudeSnapshot('companion').running).toBeNull()
+  const proc = spawned.at(-1)?.proc
+
+  for (const text of ['Un', 'Deux']) {
+    expect(ask(text, [], 'companion')).toBe(true)
+    await says(proc, { type: 'system', subtype: 'init' })
+    await says(proc, { type: 'result', result: `Réponse ${text}` })
+    expect(claudeSnapshot('companion').running).toBeNull()
+    expect(claudeSnapshot('companion').current.messages.at(-1)?.text).toBe(`Réponse ${text}`)
+  }
+  expect(spawned.length).toBe(before + 1)
+
+  setMode('agent', 'companion')
+  warmClaude('companion')
+  expect(spawned.length).toBe(before + 2)
+  expect(spawned.at(-1)?.args.slice(-2)[0]).toBe('--resume') // la conversation continue
+  expect(proc?.stdin.writableEnded).toBe(true) // l'ancien finit tranquillement
+
+  // Processus mort tout seul : la question suivante en lance un autre.
+  spawned.at(-1)?.proc.emit('close', 1)
+  expect(ask('Trois', [], 'companion')).toBe(true)
+  expect(spawned.length).toBe(before + 3)
+  spawned.at(-1)?.proc.emit('close', 0)
+  setMode('question', 'companion')
+})
+
+test('ask : capture jointe avant le texte, jamais gardée dans la conversation', () => {
+  ask('Montre', [], 'companion', { image: { data: 'QUJD', mimeType: 'image/jpeg' } })
+  const run = spawned.at(-1)
+  const sent = JSON.parse(String(run?.proc.stdin.read())) as { message: { content: unknown[] } }
+  expect(sent.message.content).toMatchObject([
+    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'QUJD' } },
+    { type: 'text' }
+  ])
+  expect(JSON.stringify(claudeSnapshot('companion').current)).not.toContain('QUJD')
+  run?.proc.emit('close', 0)
 })

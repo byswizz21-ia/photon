@@ -40,6 +40,8 @@ vi.mock('../search/commands', () => ({ COMMANDS: m.commands, audioCommands: () =
 vi.mock('../search/search', () => ({ findTarget: m.findTarget }))
 vi.mock('../window', () => ({ send: m.send }))
 vi.mock('../windows', () => ({ listWindows: m.listWindows }))
+// Mode prof : testé dans guide.test.ts (il importe claude.ts).
+vi.mock('./guide', () => ({ GUIDE_TOOLS: [] }))
 vi.mock('./window', () => ({ sendBodyLayer: m.sendBodyLayer }))
 
 const tools = await import('./tools')
@@ -137,7 +139,8 @@ describe('liste des outils', () => {
       'temperatures',
       'ports',
       'fermer_processus',
-      'fermer_port'
+      'fermer_port',
+      'memoire'
     ])
     for (const tool of COMPANION_TOOLS) {
       expect(tool.inputSchema['type']).toBe('object')

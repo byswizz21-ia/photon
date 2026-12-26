@@ -23,6 +23,9 @@ export async function sharedLoad(key: unknown): Promise<unknown> {
   return cache.get(key)
 }
 
+// Sans attendre : seulement une clé déjà lue ou écrite.
+export const sharedPeek = (key: string): unknown => cache.get(key) ?? null
+
 export async function sharedSave(key: unknown, value: unknown): Promise<void> {
   if (!isName(key) || value == null || JSON.stringify(value).length > MAX_CHARS) return
   cache.set(key, value)

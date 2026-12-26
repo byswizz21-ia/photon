@@ -33,6 +33,7 @@ const MAX_MOVE_KEYS = 16 // déplacement en cours (move) : petit objet plat
 const MAX_MOVE_TEXT = 16
 const CRASH_LIMIT = 3 // rechargements après plantage, au plus, par minute
 const CRASH_WINDOW_MS = 60_000
+const PROTECT_MS = 50 // le temps que Windows recompose l'écran sans les calques
 const FOCUS_CHECK_MS = 150 // focus refusé par Windows : le calque redevient inactivable
 
 interface Layer {
@@ -374,6 +375,21 @@ export function onBodyLayer(channel: string, run: (...args: unknown[]) => void):
     const layer = senderLayer(event.sender)
     if (layer && isBodyLayer(layer)) run(...args)
   })
+}
+
+// Capture de l'écran sans le compagnon, sa bulle ni ses repères : Windows retire les calques de
+// l'image le temps de la prendre. Jamais en permanence : il doit rester visible dans une vidéo.
+export async function withoutLayers<T>(run: () => Promise<T>): Promise<T> {
+  const protect = (on: boolean): void => {
+    for (const { win } of layers) if (!win.isDestroyed()) win.setContentProtection(on)
+  }
+  protect(true)
+  try {
+    await new Promise((resolve) => setTimeout(resolve, PROTECT_MS))
+    return await run()
+  } finally {
+    protect(false)
+  }
 }
 
 // État de la bulle : à tous les calques prêts (seul celui du corps l'affiche), gardé pour un

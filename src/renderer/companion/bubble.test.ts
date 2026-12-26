@@ -86,6 +86,29 @@ describe('placeBubble', () => {
   })
 })
 
+describe('placeBubble : mode prof', () => {
+  const hits = (
+    p: { x: number; y: number },
+    z: { x: number; y: number; width: number; height: number }
+  ) => p.x < z.x + z.width && p.x + 360 > z.x && p.y < z.y + z.height && p.y + 200 > z.y
+
+  test('ne cache pas le repère : décalée ou de l’autre côté', () => {
+    for (const zone of [
+      { x: 780, y: 850, width: 120, height: 40 }, // corps posé à côté (attend, behavior.ts)
+      { x: 700, y: 700, width: 200, height: 260 },
+      { x: 1000, y: 700, width: 300, height: 260 }
+    ]) {
+      const place = placeBubble(input(960, 1000, { avoid: [zone] }))
+      expect(hits(place, zone)).toBe(false)
+    }
+  })
+
+  test('repère loin : place habituelle', () => {
+    const avoid = [{ x: 20, y: 20, width: 50, height: 50 }]
+    expect(placeBubble(input(960, 1000, { avoid }))).toEqual(placeBubble(input(960, 1000)))
+  })
+})
+
 const user = (text: string): ClaudeMessage => ({ role: 'user', text })
 const claude = (text: string, extra: Partial<ClaudeMessage> = {}): ClaudeMessage => ({
   role: 'assistant',

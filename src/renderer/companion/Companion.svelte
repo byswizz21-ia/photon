@@ -14,6 +14,7 @@
   } from '../../shared/api'
   import { COMPANION_SIZES, type Bounds } from '../../shared/model'
   import {
+    attend,
     createBody,
     drag,
     figure,
@@ -41,6 +42,8 @@
   import { bubbleEmotion, bubbleLimits, placeBubble, type BubbleSide } from './bubble'
   import { createDance, dance, danceRate, grooveBounds, type DanceEvents } from './dance'
   import { drawFigure } from './draw'
+  import Guide from './Guide.svelte'
+  import { guideAvoid, guideMarks } from './guide'
   import Halo from './Halo.svelte'
   import { pickHop } from './hop'
   import { startEar, type Ear, type EarSource } from './listen'
@@ -117,6 +120,9 @@
   let draft = $state('') // gardé quand la bulle se ferme
   let closing = $state(false) // réponse finie : fermeture dans 8 s si rien ne la retient
   let endedAt = 0
+  // Mode prof : repères de l'étape, montrés avec la bulle, retirés pendant la vérification.
+  const guide = $derived(shown && bubble?.guide && !bubble.guide.checking ? bubble.guide : null)
+  const avoid = $derived(guide && layer ? guideAvoid(guideMarks(guide.marks, layer.area)) : [])
   const limits = $derived(
     bubbleLimits(layer?.area ?? { width: window.innerWidth, height: window.innerHeight })
   )
@@ -140,7 +146,7 @@
   // Fermeture seule : 8 s après la fin d'une réponse ou l'arrivée d'une annonce, souris hors de la
   // bulle et champ vide (une annonce cache le champ : il ne la retient pas).
   $effect(() => {
-    if (!closing || !shown || overBubble || bubble?.approval) return
+    if (!closing || !shown || overBubble || bubble?.approval || bubble?.guide) return
     if (!bubble?.announce && (draft.trim() || bubble?.busy)) return
     const timer = setTimeout(() => {
       closing = false
@@ -653,6 +659,8 @@
     if (body) {
       listen(body, next.open, clock())
       feel(prev, next)
+      const mark = next.guide?.id !== prev?.guide?.id ? next.guide?.marks[0] : undefined
+      if (mark) attend(body, mark.rect, clock())
     }
     refreshBubble()
     sync()
@@ -700,7 +708,8 @@
       width,
       height,
       area: layer.area,
-      prev: side
+      prev: side,
+      avoid
     })
     at.x = Math.round(at.x * dpr) / dpr
     at.y = Math.round(at.y * dpr) / dpr
@@ -742,6 +751,11 @@
         still={reduced()}
         onend={() => (halo = null)}
       />
+    {/key}
+  {/if}
+  {#if guide && layer}
+    {#key guide.id}
+      <Guide {guide} area={layer.area} />
     {/key}
   {/if}
   {#if shock}

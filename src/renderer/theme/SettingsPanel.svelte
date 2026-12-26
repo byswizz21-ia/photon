@@ -28,6 +28,7 @@
   import { app, reducedMotion, saveTheme } from '../state.svelte'
   import { importedFamily, importedFontName, resolvedAccent } from './apply.svelte'
   import BackupSettings from './BackupSettings.svelte'
+  import MemorySettings from './MemorySettings.svelte'
   import BridgeSettings from './BridgeSettings.svelte'
   import { matchesQuery } from './search'
   import IslandImageSetting from './IslandImageSetting.svelte' // --- actions ---
@@ -779,7 +780,10 @@
     </label>
   </section>
 
-  <section data-cat="companion" data-keywords="assistant claude boule bulle agent personnage danse">
+  <section
+    data-cat="companion"
+    data-keywords="assistant claude boule bulle agent personnage danse mémoire"
+  >
     <h3>Compagnon</h3>
     <label class="check">
       <input
@@ -887,6 +891,7 @@
           enregistré
         </small>
       </label>
+      <MemorySettings />
     {/if}
   </section>
 

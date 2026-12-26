@@ -1,12 +1,8 @@
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PortInfo, ProcessGroup, Temperatures } from '../../shared/api'
 import type { WindowList, WinInfo } from '../windows'
 
 const m = vi.hoisted(() => ({
-  temp: '',
   clipText: '',
   writeText: vi.fn(),
   getSources: vi.fn<(options: unknown) => Promise<unknown[]>>(async () => []),
@@ -17,6 +13,7 @@ const m = vi.hoisted(() => ({
   closePids: vi.fn(async () => true),
   listWindows: vi.fn(async (): Promise<WindowList | null> => null),
   windowBeforeBubble: vi.fn((): string | null => null),
+  withoutLayers: vi.fn((run: () => Promise<unknown>) => run()),
   cpuRam: vi.fn(async () => ({ cpu: 12.4, ramUsed: 8 * 2 ** 30, ramTotal: 16 * 2 ** 30 })),
   disks: vi.fn(async () => [{ mount: 'C:', total: 500 * 2 ** 30, free: 120 * 2 ** 30 }]),
   temperatures: vi.fn(async (): Promise<Temperatures> => ({
@@ -35,7 +32,6 @@ const display = (id: number, scaleFactor = 1.5) => ({
 })
 
 vi.mock('electron', () => ({
-  app: { getPath: () => m.temp },
   clipboard: { readText: async () => m.clipText, writeText: m.writeText },
   desktopCapturer: { getSources: m.getSources },
   screen: {
@@ -55,7 +51,10 @@ vi.mock('../processes', () => ({
 vi.mock('../system', () => ({ cpuRam: m.cpuRam, disks: m.disks }))
 vi.mock('../temperatures', () => ({ temperatures: m.temperatures }))
 vi.mock('../windows', () => ({ listWindows: m.listWindows }))
-vi.mock('./window', () => ({ windowBeforeBubble: m.windowBeforeBubble }))
+vi.mock('./window', () => ({
+  windowBeforeBubble: m.windowBeforeBubble,
+  withoutLayers: m.withoutLayers
+}))
 
 const {
   SYSTEM_TOOLS,
@@ -67,7 +66,7 @@ const {
   formatPorts,
   formatProcesses,
   isSelf,
-  oldCaptures,
+  lastView,
   pickSource,
   pickWindow,
   portHolders
@@ -105,12 +104,12 @@ const port = (over: Partial<PortInfo>): PortInfo => ({
 
 const image = (bytes = [1, 2, 3]) => ({
   isEmpty: () => false,
-  toPNG: () => Buffer.from(bytes)
+  getSize: () => ({ width: 2560, height: 1440 }),
+  toJPEG: () => Buffer.from(bytes)
 })
 
 beforeEach(() => {
   vi.clearAllMocks()
-  m.temp = mkdtempSync(join(tmpdir(), 'photon-capture-'))
   m.clipText = ''
   m.isPrivate.mockResolvedValue(false)
   m.windowBeforeBubble.mockReturnValue(null)
@@ -164,9 +163,20 @@ describe('capture : logique pure', () => {
     expect(pickWindow({ foreground: null, windows: [] }, null)).toBeNull()
   })
 
-  it('taille réelle en pixels physiques, plus grand côté borné à 2000', () => {
+  it('taille réelle en pixels physiques, jamais plus que ce que Claude voit', () => {
     expect(captureSize(800, 600, 1.25)).toEqual({ width: 1000, height: 750 })
-    expect(captureSize(2560, 1440, 1.5)).toEqual({ width: 2000, height: 1125 })
+    expect(captureSize(2560, 1440, 1.5)).toEqual({ width: 2530, height: 1423 })
+    // Limites de Claude : 2576 px de côté, 4784 carrés de 28 px (sinon il réduit l'image).
+    for (const [w, h] of [
+      [3840, 2160],
+      [2560, 1600],
+      [3440, 1440],
+      [1440, 2560]
+    ] as const) {
+      const size = captureSize(w, h, 1)
+      expect(Math.max(size.width, size.height)).toBeLessThanOrEqual(2560)
+      expect(Math.ceil(size.width / 28) * Math.ceil(size.height / 28)).toBeLessThanOrEqual(4784)
+    }
     expect(captureSize(0, 0, 1)).toEqual({ width: 1, height: 1 })
   })
 
@@ -180,18 +190,10 @@ describe('capture : logique pure', () => {
     expect(pickSource(sources, { display: 7 })?.id).toBe('screen:0:0')
     expect(pickSource(sources, { window: '10' })).toBeNull()
   })
-
-  it('garde les 10 captures les plus récentes, ignore les autres fichiers', () => {
-    const names = Array.from({ length: 12 }, (_, i) => `ecran-${1000 + i}.png`)
-    expect(oldCaptures([...names, 'notes.txt', 'ecran-x.png'])).toEqual([
-      'ecran-1001.png',
-      'ecran-1000.png'
-    ])
-  })
 })
 
 describe('capture', () => {
-  it('fenêtre d’avant la bulle : PNG écrit dans photon-claude, taille bornée', async () => {
+  it('fenêtre d’avant la bulle : image rendue à Claude, taille bornée', async () => {
     m.windowBeforeBubble.mockReturnValue('100')
     m.listWindows.mockResolvedValue({ foreground: null, windows: [win({ title: 'VS Code' })] })
     m.getSources.mockResolvedValue([{ id: 'window:100:0', display_id: '', thumbnail: image() }])
@@ -199,12 +201,12 @@ describe('capture', () => {
     expect(result.error).toBeUndefined()
     expect(m.getSources).toHaveBeenCalledWith({
       types: ['window'],
-      thumbnailSize: { width: 2000, height: 1125 }
+      thumbnailSize: { width: 2400, height: 1350 }
     })
-    const path = /: (.+\.png) \(lis-la avec Read\)/.exec(result.text)?.[1] ?? ''
     expect(result.text).toContain('VS Code')
-    expect(path.startsWith(join(m.temp, 'photon-claude'))).toBe(true)
-    expect([...readFileSync(path)]).toEqual([1, 2, 3])
+    expect(result.text).toContain('2560×1440 px')
+    expect(result.image).toEqual({ data: 'AQID', mimeType: 'image/jpeg' })
+    expect(m.withoutLayers).not.toHaveBeenCalled()
   })
 
   it('fenêtre réduite ou introuvable : erreur claire', async () => {
@@ -215,21 +217,21 @@ describe('capture', () => {
     expect(await run('capture', { cible: 'fenetre' }).result).toMatchObject({ error: true })
   })
 
-  it('écran de la fenêtre par display_id ; vieilles captures effacées', async () => {
-    const dir = join(m.temp, 'photon-claude')
-    await import('node:fs/promises').then((fs) => fs.mkdir(dir))
-    for (let i = 0; i < 10; i++) writeFileSync(join(dir, `ecran-${i + 1}.png`), '')
+  it('écran de la fenêtre par display_id, sans les calques ; zone gardée pour les repères', async () => {
     m.listWindows.mockResolvedValue({ foreground: '100', windows: [win({})] })
     m.getSources.mockResolvedValue([{ id: 'screen:1:0', display_id: '7', thumbnail: image() }])
     const result = await run('capture', { cible: 'Écran' }).result
     expect(result.error).toBeUndefined()
     expect(m.getSources).toHaveBeenCalledWith({
       types: ['screen'],
-      thumbnailSize: { width: 2000, height: 1125 }
+      thumbnailSize: { width: 2530, height: 1423 }
     })
-    const files = readdirSync(dir)
-    expect(files).toHaveLength(10)
-    expect(files).not.toContain('ecran-1.png')
+    expect(m.withoutLayers).toHaveBeenCalledOnce()
+    expect(lastView()).toEqual({
+      rect: { x: 0, y: 0, width: 2560, height: 1440 },
+      width: 2560,
+      height: 1440
+    })
   })
 })
 

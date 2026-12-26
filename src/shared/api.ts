@@ -95,6 +95,7 @@ export interface ClaudeMessage {
   files?: string[] // fichiers joints (chemins Windows)
   status?: string // activité en cours (« Lecture de notes.txt… ») ; absent une fois fini
   error?: string // réponse en échec ou interrompue
+  step?: boolean // le texte est une étape du mode prof, déjà montrée par la bulle (non enregistré)
 }
 
 export interface Conversation {
@@ -1029,6 +1030,27 @@ export interface CompanionBubble {
   messages: ClaudeMessage[] // derniers messages de sa conversation (4 au plus), le dernier en cours
   conversation: string // id de sa conversation courante
   announce?: CompanionAnnounce | null // V3 · notification de Photon annoncée dans la bulle
+  guide?: CompanionGuide | null // V6 · mode prof : étape montrée, repères sur l'écran
+}
+
+// V6 · étape du mode prof (outil etape). Coordonnées en pixels Electron de l'écran virtuel.
+export interface CompanionGuide {
+  id: number // nouveau à chaque étape montrée
+  step: number
+  total: number
+  title: string
+  text: string
+  note: string // réponse à une question, ou ce qui n'a pas marché ; '' : rien
+  keys: string[] // raccourci à faire (« Ctrl », « S »)
+  marks: GuideMark[] // le principal d'abord
+  click: boolean // un clic dans un repère passe à la suite
+  checking: boolean // étape faite, Claude vérifie : repères retirés
+}
+
+export interface GuideMark {
+  rect: Bounds
+  label: string
+  to: { x: number; y: number } | null // glisser-déposer : arrivée de la flèche
 }
 
 // V3 · notification annoncée par le compagnon : petite carte à la place de la saisie.
@@ -1078,7 +1100,10 @@ export interface CompanionApi {
   onSummon(callback: () => void): () => void // raccourci : il vient près du curseur (bulle déjà ouverte)
   open(open: boolean): void // clic sur le corps, Échap, fermeture au bout de 8 s
   focus(want: boolean): void // clic dans la bulle : le calque prend le clavier (false : le rend)
-  ask(text: string): void // refusé sans bruit si occupé : l'état de la bulle le dit
+  // Refusé sans bruit si occupé : l'état de la bulle le dit. show : écran joint, mode prof.
+  ask(text: string, show: boolean): void
+  next(): void // V6 · mode prof : étape faite
+  endGuide(): void // V6 · mode prof : arrêter le guide
   approve(id: string, allow: boolean): void
   mode(mode: CompanionMode): void
   stop(): void // interrompt la réponse du compagnon

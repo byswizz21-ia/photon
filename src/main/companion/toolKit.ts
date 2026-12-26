@@ -5,6 +5,12 @@ import { normalize } from '../search/rank'
 export interface ToolResult {
   text: string // réponse lue par Claude (français, courte ; JSON pour une liste)
   error?: boolean
+  image?: ToolImage // vue directement par Claude (capture)
+}
+
+export interface ToolImage {
+  data: string // base64
+  mimeType: string
 }
 
 export interface ToolContext {

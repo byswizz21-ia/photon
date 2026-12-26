@@ -83,7 +83,9 @@ export function createMcpServer(options: McpOptions): McpServer {
     const args = isObject(params.arguments) ? params.arguments : {}
     try {
       const result = await tool.run(args, { approve: options.approve })
-      return text(result.text, result.error === true)
+      if (!result.image) return text(result.text, result.error === true)
+      const image = { type: 'image', ...result.image }
+      return rpcResult(id, { content: [image, { type: 'text', text: result.text }] })
     } catch (error) {
       // Un outil qui plante ne fait jamais tomber le serveur : Claude lit l'erreur.
       const reason = error instanceof Error ? error.message : String(error)

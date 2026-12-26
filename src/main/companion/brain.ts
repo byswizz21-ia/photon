@@ -2,7 +2,12 @@
 // fermée, sa conversation avec Claude, son mode, le raccourci pour lui parler et la discrétion
 // (Bavardage, annonce des notifications de Photon).
 // La bulle appartient au processus principal ; le calque du corps l'affiche et fait des demandes.
-import type { CompanionAnnounce, CompanionBubble, CompanionMode } from '../../shared/api'
+import type {
+  CompanionAnnounce,
+  CompanionBubble,
+  CompanionGuide,
+  CompanionMode
+} from '../../shared/api'
 import type { CompanionChatter, CompanionSettings, Settings } from '../../shared/model'
 import {
   answerApproval,
@@ -13,6 +18,7 @@ import {
   openConversation,
   setMode,
   stopAnswer,
+  warmClaude,
   type ClaudeSnapshot
 } from '../claude'
 import { data } from '../data'
@@ -20,6 +26,7 @@ import { quietState, type Quiet } from '../focus'
 import { setAnnouncer, type NotifyOptions, type Source } from '../notify'
 import { registerShortcut, unregisterShortcut } from '../shortcut'
 import { isVisible, send as sendPhoton, showWindow } from '../window'
+import { askShown, currentGuide, endGuide, nextStep, startGuide } from './guide'
 import {
   bodyShown,
   focusBodyLayer,
@@ -56,7 +63,8 @@ let announcement: (CompanionAnnounce & { onClick: () => void }) | null = null
 export function bubbleState(
   isOpen: boolean,
   snap: ClaudeSnapshot,
-  announce: CompanionAnnounce | null = null
+  announce: CompanionAnnounce | null = null,
+  guide: CompanionGuide | null = null
 ): CompanionBubble {
   return {
     open: isOpen,
@@ -67,7 +75,8 @@ export function bubbleState(
     approval: snap.running === 'companion' ? snap.approval : null,
     messages: snap.current.messages.slice(-MAX_MESSAGES),
     conversation: snap.current.id,
-    announce: isOpen ? announce : null
+    announce: isOpen ? announce : null,
+    guide: isOpen && !announce ? guide : null
   }
 }
 
@@ -122,6 +131,7 @@ export function parseMode(raw: unknown): CompanionMode | null {
 export function startBrain(): void {
   registerChannels()
   onClaudeChange(push)
+  startGuide(guideChanged)
   setAnnouncer(announce)
   applyBrain(data.settings)
 }
@@ -147,8 +157,10 @@ export function applyBrain(settings: Settings): void {
 
 function push(): void {
   const shown = announcement && { title: announcement.title, body: announcement.body }
-  const bubble = bubbleState(open, claudeSnapshot('companion'), shown)
+  const bubble = bubbleState(open, claudeSnapshot('companion'), shown, currentGuide())
   const next = watchOf(bubble)
+  // Réponse finie : la question suivante partira sans attendre (mémoire changée, réponse arrêtée).
+  if (open && last.busy && !next.busy) setImmediate(() => warmClaude('companion'))
   const speak = wantsToSpeak(last, next, open, data.settings.companion.chatter)
   last = next
   const json = JSON.stringify(bubble)
@@ -163,6 +175,16 @@ function push(): void {
 async function speakUp(): Promise<void> {
   if ((await quietState()) !== null || open || !data.settings.companion.enabled) return
   openQuietly()
+}
+
+// Mode prof : une étape montrée ouvre la bulle, et l'app guidée reprend le clavier.
+function guideChanged(shown: boolean): void {
+  if (shown) {
+    announcement = null
+    open = true
+    if (hasKeyboard()) releaseFocus(true)
+  }
+  push()
 }
 
 export const bubbleOpen = (): boolean => open
@@ -207,6 +229,7 @@ function setOpen(next: boolean, how: { focus?: boolean; restore?: boolean } = {}
   if (!next || how.focus) announcement = null
   if (next && how.focus) focusBodyLayer()
   if (!next) releaseFocus(how.restore ?? true)
+  else warmClaude('companion') // démarre pendant qu'il tape sa question
   push()
 }
 
@@ -220,20 +243,28 @@ function summon(): void {
 }
 
 function registerChannels(): void {
-  // Clic ailleurs : la bulle se ferme, sauf si une action attend ton accord (rouvrir : clic sur lui).
+  // Clic ailleurs : la bulle se ferme, sauf si une action attend ton accord ou si un guide est en
+  // cours : on clique justement dans l'app (rouvrir : clic sur lui).
   onClickAway(() => {
-    if (open && last.approval === null) setOpen(false, { restore: false })
+    if (open && last.approval === null && !currentGuide()) setOpen(false, { restore: false })
   })
   onBodyLayer('companion:open', (want) => {
     if (want === true) setOpen(true, { focus: true })
     else if (want === false) setOpen(false)
   })
-  onBodyLayer('companion:ask', (raw) => {
+  onBodyLayer('companion:ask', (raw, show) => {
     const text = parseText(raw)
     if (!text) return
-    ask(text, [], 'companion') // refusé si une réponse est en cours : la bulle le dit
+    // Refusé si une réponse est en cours : la bulle le dit.
+    if (show === true || currentGuide()) void askShown(text)
+    else ask(text, [], 'companion')
     if (!open) setOpen(true)
     else push()
+  })
+  onBodyLayer('companion:next', () => void nextStep())
+  onBodyLayer('companion:guide-end', () => {
+    endGuide()
+    stopAnswer('companion')
   })
   onBodyLayer('companion:approve', (id, allow) => {
     if (typeof id === 'string' && id.length <= MAX_ID && typeof allow === 'boolean')
@@ -241,7 +272,9 @@ function registerChannels(): void {
   })
   onBodyLayer('companion:mode', (raw) => {
     const mode = parseMode(raw)
-    if (mode) setMode(mode, 'companion') // pour la session : le réglage reste celui du lancement
+    if (!mode) return
+    setMode(mode, 'companion') // pour la session : le réglage reste celui du lancement
+    warmClaude('companion')
   })
   onBodyLayer('companion:stop', () => stopAnswer('companion'))
   // Clic sur la notification annoncée : son action (souvent ouvrir Photon), puis la bulle se ferme.

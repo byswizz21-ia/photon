@@ -2,6 +2,7 @@
 // quand la conversation change. Coordonnées du calque (px CSS), origine en haut à gauche.
 
 import type { CompanionBubble } from '../../shared/api'
+import type { Bounds } from '../../shared/model'
 import type { Emotion } from './emotions'
 
 export const BUBBLE_WIDTH = 360 // largeur au plus (SPEC › Parole)
@@ -27,6 +28,7 @@ export interface BubbleInput {
   height: number
   area: { width: number; height: number } // zone du calque
   prev: BubbleSide | null // côté de l'image précédente : gardé tant qu'il convient
+  avoid?: readonly Bounds[] // mode prof : repères à ne pas cacher
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), hi)
@@ -72,19 +74,44 @@ export function chooseSide(o: BubbleInput): BubbleSide {
   return ratio(v) >= ratio(h) ? v : h
 }
 
+const overlap = (a: Bounds, b: Bounds): number =>
+  Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
+
 export function placeBubble(o: BubbleInput): BubblePlacement {
-  const side = chooseSide(o)
+  const usual = placeOn(o, chooseSide(o), 0)
+  if (!o.avoid?.length) return usual
+  // Mode prof : la place habituelle, sinon celle qui cache le moins les repères (autre côté, ou
+  // bulle décalée le long du corps). À égalité, la première : le côté d'avant ne saute pas.
+  const hidden = (p: BubblePlacement): number => {
+    const box = { x: p.x, y: p.y, width: o.width, height: o.height }
+    // Le corps aussi : une bulle posée dessus cacherait sa pointe.
+    const body = { x: o.cx - o.r, y: o.cy - o.r, width: 2 * o.r, height: 2 * o.r }
+    return [body, ...(o.avoid ?? [])].reduce((sum, zone) => sum + overlap(box, zone), 0)
+  }
+  const sides: BubbleSide[] = [usual.side, 'top', 'bottom', 'left', 'right']
+  let best = usual
+  for (const side of sides)
+    for (const slide of [0, -1, 1]) {
+      const place = placeOn(o, side, slide)
+      if (hidden(place) < hidden(best)) best = place
+    }
+  return best
+}
+
+// slide : -1 ou 1 décale la bulle le long du bord, le corps à une de ses extrémités.
+function placeOn(o: BubbleInput, side: BubbleSide, slide: number): BubblePlacement {
   const { width: w, height: h, area } = o
   const near = o.r + GAP
   // Gardée dans la zone ; si elle est plus grande, collée en haut à gauche.
   const fitX = (x: number): number => Math.max(MARGIN, Math.min(x, area.width - MARGIN - w))
   const fitY = (y: number): number => Math.max(MARGIN, Math.min(y, area.height - MARGIN - h))
   if (vertical(side)) {
-    const x = fitX(o.cx - w / 2)
+    const x = fitX(o.cx - w / 2 + slide * (w / 2 - TAIL_INSET))
     const y = fitY(side === 'top' ? o.cy - near - h : o.cy + near)
     return { x, y, side, tail: clamp(o.cx - x, TAIL_INSET, Math.max(TAIL_INSET, w - TAIL_INSET)) }
   }
-  const y = fitY(o.cy - h / 2)
+  const y = fitY(o.cy - h / 2 + slide * (h / 2 - TAIL_INSET))
   const x = fitX(side === 'left' ? o.cx - near - w : o.cx + near)
   return { x, y, side, tail: clamp(o.cy - y, TAIL_INSET, Math.max(TAIL_INSET, h - TAIL_INSET)) }
 }

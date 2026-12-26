@@ -14,7 +14,15 @@ vi.mock('../claude', () => ({
   onClaudeChange: vi.fn(),
   openConversation: vi.fn(),
   setMode: claude.setMode,
-  stopAnswer: vi.fn()
+  stopAnswer: vi.fn(),
+  warmClaude: vi.fn()
+}))
+vi.mock('./guide', () => ({
+  askShown: vi.fn(),
+  currentGuide: () => null,
+  endGuide: vi.fn(),
+  nextStep: vi.fn(),
+  startGuide: vi.fn()
 }))
 vi.mock('../data', async () => ({
   data: { settings: (await import('../../shared/model')).defaultSettings() }

@@ -1,8 +1,8 @@
 // Outils système du compagnon (V4) : capture d'écran, presse-papier, processus, températures, ports.
 // N'importe que toolKit.ts côté compagnon (pas tools.ts : import circulaire).
-import { app, clipboard, desktopCapturer, screen, type Display } from 'electron'
-import { promises as fs } from 'node:fs'
-import { basename, join } from 'node:path'
+import { clipboard, desktopCapturer, screen, type Display } from 'electron'
+import { basename } from 'node:path'
+import type { Bounds } from '../../shared/model'
 import type { CpuRam, Disk, PortInfo, ProcessGroup, Temperatures } from '../../shared/api'
 import { isPrivate } from '../clipboard'
 import { ports } from '../ports'
@@ -10,7 +10,7 @@ import { closable, closePids, processes, processNames } from '../processes'
 import { cpuRam, disks } from '../system'
 import { temperatures } from '../temperatures'
 import { listWindows, type WindowList, type WinInfo } from '../windows'
-import { windowBeforeBubble } from './window'
+import { windowBeforeBubble, withoutLayers } from './window'
 import {
   ArgError,
   checkKeys,
@@ -22,11 +22,15 @@ import {
   readText,
   REFUSED,
   schema,
-  type CompanionTool
+  type CompanionTool,
+  type ToolImage
 } from './toolKit'
 
-const MAX_SIDE = 2000 // capture : plus grand côté, en pixels
-const KEEP_CAPTURES = 10
+// Capture : au plus ce que Claude voit sans la réduire (2576 px de côté, 4784 carrés de 28 px).
+// Au-delà, il répondrait en pixels d'une image plus petite et les repères tomberaient à côté.
+const MAX_SIDE = 2560
+const MAX_PIXELS = 3_600_000
+const JPEG_QUALITY = 88
 const LIST_WAIT_MS = 2000
 const CLIP_READ = 20_000 // caractères rendus à Claude
 const CLIP_WRITE = 50_000
@@ -55,12 +59,11 @@ export function pickWindow(list: WindowList, before: string | null): WinInfo | n
 export function captureSize(
   width: number,
   height: number,
-  scale: number,
-  max = MAX_SIDE
+  scale: number
 ): { width: number; height: number } {
   const w = Math.max(1, Math.round(width * scale))
   const h = Math.max(1, Math.round(height * scale))
-  const k = Math.min(1, max / Math.max(w, h))
+  const k = Math.min(1, MAX_SIDE / Math.max(w, h), Math.sqrt(MAX_PIXELS / (w * h)))
   return { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) }
 }
 
@@ -76,15 +79,6 @@ export function pickSource<T extends { id: string; display_id: string }>(
       ? sources.find((s) => s.id.startsWith(`window:${target.window}:`))
       : sources.find((s) => s.display_id === String(target.display))
   return found ?? null
-}
-
-// Captures à effacer : au-delà des `keep` plus récentes (horodatage du nom).
-export function oldCaptures(names: readonly string[], keep = KEEP_CAPTURES): string[] {
-  const stamp = (name: string): number => Number(/^ecran-(\d+)\.png$/.exec(name)?.[1] ?? NaN)
-  return names
-    .filter((name) => Number.isFinite(stamp(name)))
-    .sort((a, b) => stamp(b) - stamp(a))
-    .slice(keep)
 }
 
 // Texte du presse-papier rendu à Claude, coupé au-delà de `max` caractères (et dit).
@@ -201,14 +195,6 @@ const CAPTURE_TARGETS = ['fenetre', 'ecran'] as const
 const SORTS = ['cpu', 'ram'] as const
 const CLIP_ACTIONS = ['lire', 'ecrire'] as const
 
-const captureDir = (): string => join(app.getPath('temp'), 'photon-claude')
-
-// Garde les 10 captures les plus récentes (collées ou prises) : le dossier ne grossit pas.
-async function prune(dir: string): Promise<void> {
-  const names = await fs.readdir(dir).catch(() => [] as string[])
-  await Promise.all(oldCaptures(names).map((name) => fs.unlink(join(dir, name)).catch(() => {})))
-}
-
 async function grab(target: CaptureTarget, size: { width: number; height: number }) {
   const types: ('window' | 'screen')[] = 'window' in target ? ['window'] : ['screen']
   const sources = await desktopCapturer.getSources({ types, thumbnailSize: size })
@@ -216,12 +202,31 @@ async function grab(target: CaptureTarget, size: { width: number; height: number
   return image && !image.isEmpty() ? image : null
 }
 
-async function capture(cible: (typeof CAPTURE_TARGETS)[number]): Promise<string> {
+// Zone de l'écran virtuel (pixels Electron) couverte par une image de width × height pixels.
+export interface View {
+  rect: Bounds
+  width: number
+  height: number
+}
+
+export interface Shot {
+  label: string // « de l'écran »
+  active: string // titre de la fenêtre utilisée, '' si inconnue
+  image: ToolImage
+  view: View
+}
+
+let last: View | null = null
+// Dernière capture vue par Claude : ses repères sont en pixels de cette image.
+export const lastView = (): View | null => last
+
+export async function captureView(cible: (typeof CAPTURE_TARGETS)[number]): Promise<Shot> {
   const list = await listWindows(LIST_WAIT_MS)
   const win = list ? pickWindow(list, windowBeforeBubble()) : null
   let target: CaptureTarget
   let size: { width: number; height: number }
   let label: string
+  let rect: Bounds
   if (cible === 'fenetre') {
     if (!list) throw new ArgError("Je n'arrive pas à lire les fenêtres en ce moment.")
     if (!win) throw new ArgError('Aucune fenêtre à capturer.')
@@ -230,6 +235,7 @@ async function capture(cible: (typeof CAPTURE_TARGETS)[number]): Promise<string>
     target = { window: win.handle }
     size = captureSize(win.rect.width, win.rect.height, display.scaleFactor)
     label = `de la fenêtre « ${win.title.trim() || 'sans titre'} »`
+    rect = win.rect
   } else {
     const display: Display =
       win && !win.minimized
@@ -238,20 +244,23 @@ async function capture(cible: (typeof CAPTURE_TARGETS)[number]): Promise<string>
     target = { display: display.id }
     size = captureSize(display.size.width, display.size.height, display.scaleFactor)
     label = "de l'écran"
+    rect = display.bounds
   }
-  const image = await grab(target, size)
+  const image =
+    cible === 'fenetre' ? await grab(target, size) : await withoutLayers(() => grab(target, size))
   if (!image)
     throw new ArgError(
       cible === 'fenetre'
         ? 'Fenêtre introuvable pour la capture (fermée ou cachée).'
         : 'Capture de l’écran impossible.'
     )
-  const dir = captureDir()
-  await fs.mkdir(dir, { recursive: true })
-  const path = join(dir, `ecran-${Date.now()}.png`)
-  await fs.writeFile(path, image.toPNG())
-  await prune(dir)
-  return `Capture ${label} : ${path} (lis-la avec Read).`
+  last = { rect, ...image.getSize() }
+  return {
+    label,
+    active: win?.title.trim() ?? '',
+    image: { data: image.toJPEG(JPEG_QUALITY).toString('base64'), mimeType: 'image/jpeg' },
+    view: last
+  }
 }
 
 const captureTool: CompanionTool = {
@@ -259,14 +268,15 @@ const captureTool: CompanionTool = {
   description:
     'Prend une capture de ce que l’utilisateur voit, quand il en parle (« regarde », « cette ' +
     'erreur », « ça ») : cible fenetre (défaut, la fenêtre qu’il utilisait) ou ecran (tout ' +
-    'l’écran de cette fenêtre). Rend le chemin d’un PNG à lire ensuite avec Read.',
+    'l’écran de cette fenêtre, menus ouverts compris : à prendre avant etape). Rend l’image.',
   inputSchema: schema({ cible: { type: 'string', enum: [...CAPTURE_TARGETS] } }),
   agentOnly: false,
   run: guarded(async (args) => {
     checkKeys(args, ['cible'])
     const cible =
       args['cible'] === undefined ? 'fenetre' : readChoice(args, 'cible', CAPTURE_TARGETS)
-    return done(await capture(cible))
+    const { label, image, view } = await captureView(cible)
+    return { text: `Capture ${label}, ${view.width}×${view.height} px.`, image }
   })
 }
 

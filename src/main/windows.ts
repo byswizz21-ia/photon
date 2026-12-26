@@ -112,6 +112,10 @@ export async function activate(handle: string): Promise<boolean> {
   return (await tool.send(`activate ${handle}`, 1000)) === 'true'
 }
 
+// Clic gauche depuis l'appel précédent (windows.cs › Clicked) : étapes « clic » du mode prof.
+export const leftClicked = async (): Promise<boolean> =>
+  (await tool.send('clicked', 1000)) === 'true'
+
 export function startWindows(): void {
   setTimeout(tool.start, WARM_UP_MS)
 }
