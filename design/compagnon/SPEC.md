@@ -115,6 +115,22 @@ Le compagnon parle dans une bulle de verre accrochée à lui. Elle sert à la fo
 
 **Modes.** Un petit sélecteur Question / Agent / Bypass dans la bulle. Bypass demande une confirmation, met un halo rouge sur la bulle et ne dure que la session : au lancement suivant, le compagnon reprend le mode des réglages (Question ou Agent, jamais Bypass).
 
+## Mode prof
+
+Il apprend une app en montrant, pas en expliquant (V6, `src/main/companion/guide.ts`, `src/renderer/companion/Guide.svelte`).
+
+**Départ.** Le chapeau de diplômé dans la bulle joint l'écran à la question ; ou Claude le décide seul (« comment je… », « où est… »).
+
+**Une étape** (outil `etape`) : une seule action, faite par l'utilisateur. Titre, phrase, raccourci dans la bulle ; à l'écran, un contour et une étiquette autour de l'élément, une flèche pour un glisser-déposer, un voile de 3 s autour. Les repères sont en pixels de la dernière capture. Le compagnon se pose à côté, sur le bon écran, et la bulle évite les repères.
+
+**La suite.** « Suivant », ou un clic dans le repère si l'étape est un simple clic (revenir à la bulle fermerait le menu ouvert). Photon envoie une capture neuve, sans le compagnon ni ses repères ; Claude vérifie, passe à la suite ou corrige. Une question posée en plein guide revient dans la même étape.
+
+**Fin.** `fin_etapes`, « Arrêter », ou une autre conversation. Un clic ailleurs ne ferme pas la bulle pendant un guide.
+
+## Mémoire
+
+L'outil `memoire` retient ou oublie des phrases courtes sur l'utilisateur (60 de 200 caractères au plus, `data/companion-memory.json`), données à Claude avec ses consignes. Relues et modifiables dans Réglages › Compagnon › Mémoire.
+
 ## Actions
 
 Le compagnon agit par trois familles d'outils données à Claude Code. Les outils propres à Photon passent avant PowerShell : ils sont plus sûrs, plus rapides et se décrivent mieux à valider.
@@ -123,7 +139,7 @@ Le compagnon agit par trois familles d'outils données à Claude Code. Les outil
 
 | Outil | Ce qu'il fait | Accord demandé | Étape |
 | --- | --- | --- | --- |
-| Lecture (`Read`, `Glob`, `Grep`) | Déjà dans `claude.ts` | Jamais | V1 |
+| Lecture (`Read`, `Glob`, `Grep`), recherche web (`WebSearch`) | Déjà dans `claude.ts` | Jamais | V1 |
 | `fenetres` | Liste les fenêtres ouvertes : titre, app, écran | Jamais | V2 |
 | `aller_vers` | Le compagnon vole jusqu'à une fenêtre ou un point de l'écran | Jamais | V2 |
 | `montrer` | Il désigne un point ou une zone, avec un halo autour | Jamais | V2 |
@@ -132,7 +148,8 @@ Le compagnon agit par trois familles d'outils données à Claude Code. Les outil
 | `ouvrir` | Ouvre une app, un fichier ou un site trouvé par la recherche de la barre | Non pour une app, oui pour un fichier exécutable | V2 |
 | `musique` | Lecture, pause, suivant, précédent (`music.ts`) | Jamais | V2 |
 | `pomodoro`, `profil` | Démarre ou arrête le pomodoro, change de profil | Jamais | V2 |
-| `Edit`, `Write`, `PowerShell`, web | Déjà dans `claude.ts`, mode Agent seulement | Toujours | V1 |
+| `etape`, `fin_etapes`, `memoire` | Mode prof et mémoire | Jamais | V6 |
+| `Edit`, `Write`, `PowerShell`, `WebFetch` | Déjà dans `claude.ts`, mode Agent seulement | Toujours | V1 |
 
 **Modes.** En mode Question, le compagnon a les outils « Jamais » de la table : il peut bouger, montrer et lire, mais rien lancer. En mode Agent, il a tout ; chaque outil marqué « oui » passe par la carte de validation.
 
@@ -253,6 +270,14 @@ Chaque étape se termine avec `npm run typecheck`, `npm run lint` et `npm test` 
 - [ ] Mode écoute : micro en permanence (menu du clic droit ou Réglages), danse si battements réguliers
 - [ ] Plus tard : karaoké (paroles synchronisées), vinyle de la pochette, geste de DJ
 
+**V6 · Il apprend** (demandé après le V5)
+
+- [x] Processus prélancé et gardé ouvert, modèle rapide
+- [x] Mode prof : étapes et repères à l'écran, vérification par capture, clic reconnu
+- [x] Recherche web en mode Question
+- [x] Mémoire, relue dans les réglages
+- [x] Essai par Hugo dans son Photon (26/12)
+
 ## Questions ouvertes et risques
 
 Le plus gros risque est le coût d'un calque transparent par écran ; le V0 sert à le mesurer avant d'aller plus loin.
@@ -262,7 +287,7 @@ Le plus gros risque est le coût d'un calque transparent par écran ; le V0 sert
 | Calques plein écran | Coût graphique d'une fenêtre transparente par écran, surtout en 4K | Mesurer au V0 ; sinon une petite fenêtre qui suit le compagnon, au risque de saccades en la déplaçant |
 | Lecture des fenêtres | `list` toutes les 33 ms peut coûter, et rater un déplacement très rapide | Plus tard, un outil natif qui écoute les événements de Windows (`SetWinEventHook`) au lieu d'interroger ; il demande un fonctionnement en flux que `nativeTool` n'a pas |
 | Un seul Claude à la fois | `claude.ts` ne lance qu'une réponse à la fois : la barre et le compagnon s'attendent | Accepté au V1 ; le compagnon dit « Je réponds déjà dans Photon » |
-| Délai de réponse | Chaque question relance `claude.exe` (environ 1 s de démarrage, plus le serveur MCP) | Mesurer ; garder le processus ouvert entre deux questions si c'est trop lent |
+| Délai de réponse | Réglé au V6 : processus prélancé à l'ouverture de la bulle et gardé 3 min | Environ 400 Mo de mémoire pendant ce temps |
 | Photon ouvert en plein écran | Le compagnon reste-t-il visible par-dessus le panneau ? | Proposition : oui, posé sur le bas du panneau |
 | Raccourci | `Super+Alt+C` n'est peut-être pas libre sur tous les PC | Vérifier sur Windows 11 ; `registerShortcut` signale déjà un raccourci pris |
 | Bureaux virtuels | Les fenêtres des autres bureaux sont masquées par Windows (`DWMWA_CLOAKED`) | Déjà filtrées ; vérifier au V0 |

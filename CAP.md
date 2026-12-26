@@ -10,11 +10,16 @@ Fait : Photon de Hugo sur ce même code depuis le 23/12, « Ma journée » conne
 Prochaine étape : numéro 1.10.0, installateur et release GitHub ; tester la mise à jour par l'installateur (jamais essayée avec PhotonTools.exe)
 À valider par Hugo : dock immobile au repos, écran filmé à 15 images/s derrière le flou, compagnon qui danse à 30
 À tester à la main : V5 « il vibe » (casque, danse) jamais validé par Hugo, visualiseur sur la vraie musique
-Bloquant : Claude Code de Windows déconnecté (« OAuth session expired ») : Hugo doit lancer `claude` puis `/login` dans PowerShell, sinon le compagnon ne répond pas
+Fait : compagnon V6 fusionné dans main le 26/12 et validé par Hugo dans son Photon : réponses rapides, mode prof à l'écran, web en Question, mémoire
 Prochaine étape : message clair dans la bulle quand Claude Code n'est pas connecté, animations du V5 (design/compagnon/REPRISE.md), traduction anglaise pour la vente
 
 ## Décisions
 
+- 2026-12-25 : processus Claude Code gardé ouvert 3 min et prélancé à l'ouverture de la bulle, au lieu d'un par question (premier mot 2,4-3,6 s → 0,7-0,9 s ; coûte ≈ 400 Mo pendant ce temps)
+- 2026-12-25 : compagnon sur Sonnet effort low, la barre Photon garde le modèle par défaut (mesuré : 2 fois plus rapide qu'Opus, aussi précis sur une capture, ≈ 1 px)
+- 2026-12-25 : repères du mode prof en pixels de la dernière capture, convertis par Photon ; image bornée à ce que Claude voit sans la réduire, sinon ils tombent à côté
+- 2026-12-25 : mode Question = WebSearch sans WebFetch (ce mode lit les fichiers : une page piégée pourrait les faire sortir)
+- 2026-12-25 : l'ancien « Bloquant : Claude Code déconnecté (OAuth) » était faux, session vérifiée active
 - 2026-12-23 : boucles cadencées par `src/renderer/lib/frames.ts` (30 images/s, une seule image par battement pour toute la fenêtre) au lieu de la fréquence de l'écran : à 240 Hz, chaque image recompose une fenêtre transparente, et c'est leur nombre qui coûte, pas leur taille
 - 2026-12-23 : outils C# compilés au build dans un seul `PhotonTools.exe` (un process par outil, les rares s'arrêtent après 60 s) au lieu d'un `powershell.exe` de ~110 Mo chacun (remplace Add-Type à l'exécution) ; exe non signé : un antivirus peut râler
 - 2026-12-23 : applications lancées via l'Explorateur, plus enfants de Photon
@@ -45,6 +50,8 @@ Prochaine étape : message clair dans la bulle quand Claude Code n'est pas conne
 
 ## Journal
 
+2026-12-26 : compagnon V6 installé dans le Photon de Hugo, validé, fusionné dans main → version 1.10.0 (installateur, release GitHub)
+2026-12-25 : compagnon V6 codé sur la branche `assistant` (claude.ts, companion/guide.ts, companion/memory.ts, Guide.svelte) → essai par Hugo sur FL Studio, puis fusion et 1.10.0
 2026-12-25 : `perf` et « Ma journée » vérifiés puis fusionnés dans main (766 tests, chaque outil natif essayé, widget testé de bout en bout contre un faux Cap : connexion, cases, panne, hors ligne, déconnexion), 21 worktrees fusionnées supprimées → reste la 1.10.0 et la mise à jour par l'installateur.
 
 2026-12-23 : performances, 4 agents fusionnés dans `perf` (frames.ts, PhotonTools.exe, calques du compagnon endormis, dock et visualiseur, flou réglable, page à l'arrêt cachée), 753 tests → reste l'essai de Hugo, PERF jamais mesuré, barre des tâches remplacée et mise à jour par l'installateur non testées.

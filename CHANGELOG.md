@@ -5,11 +5,15 @@
 ### Nouveau
 
 - **Ma journée** : ta journée de Cap (l'app d'organisation) dans un widget. En petit : la section en cours, la suivante et les habitudes. En grand : tout l'emploi du temps, les tâches, le texte des sections libres et les habitudes avec leur % du mois et leur série. Cocher une tâche ou une habitude la coche aussi dans Cap. Hors ligne, la dernière journée reste affichée, en lecture seule. On se connecte une fois dans le widget : le mot de passe n'est jamais gardé, la session est chiffrée par Windows et ne part dans aucun export.
+- **Compagnon prof** : clique sur le chapeau de diplômé dans sa bulle (ou demande « montre-moi comment… ») et il te guide sur ton écran, étape par étape. Il entoure le bouton à utiliser, trace une flèche pour un glisser-déposer et affiche les touches à faire. Un clic au bon endroit ou « Suivant » : il regarde ton écran, vérifie, puis montre la suite ou te dit quoi corriger. Tu peux lui poser une question en plein guide.
+- **Compagnon avec mémoire** : il retient ce que tu lui dis de durable (projets, logiciels, goûts) d'une conversation à l'autre. Tout se relit, se corrige et s'efface dans Réglages › Compagnon › Mémoire.
+- **Web en mode Question** : Claude cherche sur le web sans demander, dans la bulle comme dans la barre.
 
 ### Amélioré
 
 - **Photon bien plus léger** : il ne dessine plus à la fréquence de l'écran (240 fois par seconde sur un écran 240 Hz) mais 30 fois par seconde pour ce qui tourne en boucle, et plus du tout quand rien ne bouge. Fenêtre cachée ou couverte : à l'arrêt.
 - **Dock au repos** : sans musique ni souris dessus, le logo et les titres longs finissent leur tour puis s'arrêtent. Ils repartent au survol ou avec la musique.
+- **Compagnon plus rapide** : il se prépare dès que sa bulle s'ouvre et reste prêt 3 minutes. Premier mot en moins d'une seconde, au lieu de 2 à 4.
 - **Compagnon** : ses calques sur les autres écrans dorment tant qu'il ne bouge pas, et il danse à 30 images par seconde.
 - **Flou réglable** (mode fenêtre) : même rendu, écran filmé 15 fois par seconde au lieu de 30.
 - **Moins de mémoire** : les outils Windows tournent dans un petit programme à eux (`PhotonTools.exe`) au lieu d'une dizaine de PowerShell. Ceux qui ne servent pas s'arrêtent.
